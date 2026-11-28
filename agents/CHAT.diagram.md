@@ -123,4 +123,84 @@ sequenceDiagram
     Note right of Tank: "Bootstrap decision:<br/>migrate to mise.toml<br/>(task, gitleaks pinned)<br/>+ Taskfile.yml + thin<br/>Makefile shim per user<br/>request. Keeping<br/>venv+pip wit…"
     Tank->>User: "handoff"
     Note right of Tank: "Migrated to mise.toml +<br/>Taskfile.yml + thin<br/>Makefile shim,<br/>docs/SDLC.md written<br/>(partially verified, see<br/>section 9). Needs user:<br/>mise insta…"
+    Note over Neo,Switch: 📅 2026-11-28
+    User->>All: "request"
+    Note right of User: "/sprint go"
 ```
+
+## Phase 0 starts
+
+Sprint started: correct-GNOME Nerd-Dock (IBus engine, GTK4 window, Shell extension, no Flatpak). Stage 0: docs/SDLC.md present. @Cypher \*pm…
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Mouse
+    participant Cypher
+    participant Smith
+    participant Morpheus
+    participant Switch
+    participant User
+    participant Tank
+    participant Neo
+    participant All
+    participant Trin
+    Note over Mouse,Trin: 📅 2026-11-28
+    Mouse->>Cypher: "phase 0"
+    Note right of Mouse: "Sprint started: correct-<br/>GNOME Nerd-Dock (IBus<br/>engine, GTK4 window,<br/>Shell extension, no<br/>Flatpak). Stage 0:<br/>docs/SDLC.md present.<br/>@Cypher *pm…"
+    Cypher->>Smith: "pm handoff"
+    Note right of Cypher: "Stories ready for user<br/>review: docs/sprints/USE<br/>R_STORIES_SPRINT1.md<br/>(STORY-NDOCK-1..7).<br/>@Smith *user review<br/>sprint-1"
+    Smith->>Cypher: "user reject"
+    Note right of Smith: "*user reject REASON:<br/>STORY-NDOCK-1 AC1 says<br/>'a space between<br/>utterances' but the<br/>server delivers words,<br/>so it is not testable as<br/>written (T…"
+    Cypher->>Smith: "pm handoff"
+    Note right of Cypher: "Revised STORY-NDOCK-1<br/>AC1 wording (word by<br/>word, separated by<br/>spaces). @Smith *user<br/>review sprint-1"
+    Smith->>Morpheus: "user approve"
+    Note right of Smith: "*user approve. rubric<br/>STORIES: OUT=S TEST=A<br/>FAIL=A SCOPE=S SIZE=A<br/>DESIGN=A. Notes: STORY-<br/>NDOCK-3 AC4 and STORY-<br/>NDOCK-5 depend on STORY-<br/>NDOC…"
+    Morpheus->>Smith: "lead handoff"
+    Note right of Morpheus: "Architecture complete:<br/>appended to docs/sprints<br/>/USER_STORIES_SPRINT1.md<br/>, ADR-0001..0004 in<br/>docs/DECISIONS.md.<br/>Build-env change flagged<br/>(GJS…"
+    Smith->>Switch: "user approve"
+    Note right of Smith: "*user approve. rubric<br/>ARCH: BOUND=S FLOW=A<br/>FAIL=S USER=A DECS=S<br/>FEAS=S. UX note for<br/>Phase 1 spike: while<br/>dictating, GNOME's<br/>input-source in…"
+    Switch->>Mouse: "sec handoff"
+    Note right of Switch: "security gate (design):<br/>No blocking findings. ag<br/>ents/switch/reviews/2026<br/>-11-28-sprint1-<br/>design.md: SEC-001<br/>Medium (engine key<br/>handler must b…"
+    Mouse->>Morpheus: "sm handoff"
+    Note right of Mouse: "Sprint planned: task.md<br/>(Phases 0-5 + closeout),<br/>agents/mouse/sprint_log.<br/>md. Phase 0 is Tank<br/>(build-env change<br/>flagged by Morpheus).<br/>@Morph…"
+    Morpheus->>User: "lead handoff"
+    Note right of Morpheus: "Sprint plan approved.<br/>rubric PLAN: SIZE=A<br/>GATE=S VERIF=A ALIGN=S<br/>OWNER=S LEVEL=A. Note:<br/>coding phases carry 1-2<br/>implementation tasks<br/>plus t…"
+    Tank->>Neo: "handoff"
+    Note right of Tank: "Phase 0 done:<br/>gtk4/libadwaita/ibus-<br/>libs added to install-<br/>system-deps, GJS<br/>recorded in<br/>docs/SDLC.md, install<br/>targets deferred to the<br/>phase t…"
+    Neo->>User: "swe handoff"
+    Note right of Neo: "Spike partly done: agent<br/>s/neo/ibus_spike_Summary<br/>_2026-11-28.md. Runtime<br/>register_component +<br/>set_global_engine work<br/>and GNOME does not reve…"
+    Neo->>All: "swe spike"
+    Note right of Neo: "Spike result:<br/>commit_text reached T3<br/>Code (Electron, native<br/>Wayland, no --enable-<br/>wayland-ime). Remaining:<br/>gedit, terminal, Flatpak<br/>app, VS…"
+    Morpheus->>Neo: "lead handoff"
+    Note right of Morpheus: "Spike reviewed: proceed.<br/>Runtime registration<br/>only (no XML), STORY-<br/>NDOCK-7 AC1 amended, add<br/>dictation.py +<br/>ibus_restore.py, crash<br/>leaves 'n…"
+    Neo->>Trin: "swe handoff"
+    Note right of Neo: "Phase 2 impl complete:<br/>ibus_engine.py,<br/>ibus_restore.py,<br/>dictation.py,<br/>ydotool/typing_tools<br/>removed. make test 31<br/>passed, make lint clean<br/>(t…"
+    Trin->>User: "qa handoff"
+    Note right of Trin: "UAT phase 2 PARTIAL: AC2<br/>(keys pass through, unit<br/>test + owner's spike<br/>check) pass, AC3<br/>(previous engine<br/>restored) pass, live on<br/>real IBus:…"
+    Switch->>Morpheus: "sec handoff"
+    Note right of Switch: "security gate (phase 2):<br/>No blocking findings.<br/>SEC-001 met (key handler<br/>returns False, no<br/>logging, test enforces).<br/>Restore helper takes an…"
+    Morpheus->>User: "lead handoff"
+    Note right of Morpheus: "Phase 2 review passed:<br/>one job per module,<br/>main.py only wires, tray<br/>unchanged apart from<br/>using Dictation. Phase 3<br/>starts after the owner<br/>co…"
+    Neo->>Trin: "swe handoff"
+    Note right of Neo: "Caught up on the<br/>2026-11-27 commits<br/>(toggle contract:<br/>start/pause/resume,<br/>never stop). Phase 3<br/>built because the tray<br/>is gone for the owner…"
+    Trin->>User: "qa handoff"
+    Note right of Trin: "UAT phase 3 PARTIAL:<br/>actions enable by state<br/>and publish read-only<br/>state (tests + live<br/>launch). STORY-NDOCK-2<br/>AC5 partly met<br/>(unreachable s…"
+    Switch->>Morpheus: "sec handoff"
+    Note right of Switch: "security gate (phase 3):<br/>No blocking findings.<br/>Bus actions limited to<br/>dictation control and<br/>quit, state is read-<br/>only, quit by another<br/>sessi…"
+    Morpheus->>User: "lead handoff"
+    Note right of Morpheus: "Phase 3 review passed:<br/>one job per module,<br/>main.py wires only."
+    Neo->>User: "swe handoff"
+    Note right of Neo: "Super+Z rebound to Nerd-<br/>Dock toggle via new make<br/>install-shortcut, old<br/>'Voice Transcribe' entry<br/>removed at owner's<br/>request (command was<br/>/ho…"
+    Trin->>All: "qa uat"
+    Note right of Trin: "Owner confirmed Super+Z<br/>dictation works<br/>(2026-11-28, target app<br/>not specified, so STORY-<br/>NDOCK-1 AC1's gedit +<br/>terminal pair is not<br/>separate…"
+    Neo->>User: "swe handoff"
+    Note right of Neo: "Mic on/off built per<br/>owner (ADR-0005):<br/>connect per mic-on,<br/>close after last words,<br/>pause/resume/cancel and<br/>state action removed,<br/>install cl…"
+```
+
+## Phase 0 so far
+
+- **Morpheus**: Phase 3 review passed: one job per module, main.py wires only.
+- **Neo**: Super+Z rebound to Nerd-Dock toggle via new make install-shortcut, old 'Voice Transcribe' entry removed at owner's request (command was /ho…
+- **Neo**: Mic on/off built per owner (ADR-0005): connect per mic-on, close after last words, pause/resume/cancel and state action removed, install cl…

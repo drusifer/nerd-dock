@@ -41,3 +41,7 @@ None
 
 ---
 *Last updated: [timestamp]*
+
+## Sprint 1 (2026-11-28)
+- Phase 2 implemented: ibus_engine.py, ibus_restore.py, dictation.py; typing_tools.py removed. 31 tests and lint pass.
+- Next: owner runs STORY-NDOCK-1 AC1 (speak into gedit and a terminal), then Phase 3 (app.py + window.py + notifications).
