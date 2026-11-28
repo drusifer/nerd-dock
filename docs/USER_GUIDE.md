@@ -3,49 +3,42 @@
 ## Start
 
 ```bash
-nerd-dock --stt-url http://host:8001
+nerd-dock
 ```
 
-| Option | Default | Meaning |
-|---|---|---|
-| `--stt-url` | `$NERD_DOCK_STT_URL` | Server address (required) |
-| `--stt-key-file` | `~/.config/pi-patch/stt.env` | File with `STT_API_KEY=...`; `NERD_DOCK_STT_API_KEY` also works |
-| `--input-tool` | `YDOTOOL` | `YDOTOOL`, `WTYPE`, `XDOTOOL`, `DOTOOL`, `DOTOOLC` or `STDOUT` |
-| `--verbose` | off | Debug logging |
+It takes no options. It connects to `http://superman.lan:8001`, reads the key from the
+`STT_API_KEY=...` line in `~/.config/pi-patch/stt.env`, and enters words through an IBus input method that it switches on while you dictate and
+switches off afterwards. There is nothing to add in Settings.
 
-## Tray menu
+## Using it
 
-| State | Icon | What it means |
-|---|---|---|
-| Stopped | gray | No connection, microphone off |
-| Listening | red | Words are typed as you speak |
-| Paused | amber | Connection open, silence is sent instead of the microphone |
-| Stopping | gray | Typing the last words, then disconnecting |
+Click into a text field, press **Super+Z** and speak. Press **Super+Z** again to turn the mic
+off; the last words arrive within a couple of seconds. If Nerd-Dock is not running, the first
+press starts it in the background and turns the mic on.
 
-**Stop** types the words still on their way. **Cancel** discards them.
+| State | What it means |
+|---|---|
+| Mic on | The mic is open and connected to the server; words appear as you speak |
+| Mic off | The mic is closed and there is no connection |
+
+Nerd-Dock stays running until you quit it. Open **Nerd-Dock** from Activities to see the
+state, switch the mic with a button, or **Quit**. Notifications report each change and error.
 
 ## Keyboard shortcut
 
-The running app exposes a `toggle` action on the session bus: stopped starts, listening pauses, paused resumes. It never stops; use the menu for that.
-
-In GNOME: *Settings, Keyboard, View and Customise Shortcuts, Custom Shortcuts, +*, with this command and the shortcut Super+Z:
+`make install` binds **Super+Z** (`make install-shortcut` does only that). Any other custom
+shortcut on Super+Z is removed; its name and command are printed first. The shortcut runs:
 
 ```bash
 gapplication action io.github.drusifer.NerdDock toggle
 ```
 
-Hold-to-talk is not offered: while a modifier key is held, typed words would act as shortcuts.
-
-## Without the tray
-
-```bash
-nerd-dock-stream --url http://host:8001
-```
-
-Prints words in the terminal (`--input-tool` types them instead). Ctrl-C stops. `pkill -USR1 -f nerd-dock-stream` pauses and resumes.
+Hold-to-talk is not offered: while a modifier key is held, entered words would act as shortcuts.
 
 ## Troubleshooting
 
 - "rejected the API key": the key does not match the server's.
-- Listening but no words: check the server is reachable, and run with `--verbose`. A lost connection is retried with a growing delay.
-- Words recognised but not typed: check `ydotoold` can run, or choose another `--input-tool`.
+- Listening but no words: check the server is reachable and look at the log. A lost connection is retried with a growing delay.
+- Words recognised but nothing appears: click into the text field first. IBus must be running
+  (it is by default on GNOME).
+- Typing in another layout or language stops working after Nerd-Dock crashed: press Super+Space.

@@ -32,12 +32,12 @@ tasks:
   # --- Setup & Hooks ---
 
   check-system-deps:
-    desc: Fail fast when the OS packages (gi, AppIndicator) are missing
+    desc: Fail fast when the OS packages (gi, GTK 4, libadwaita, IBus) are missing
     internal: true
     silent: true
     preconditions:
-      - sh: python3 -c "import gi; gi.require_version('Gtk','3.0'); gi.require_version('AyatanaAppIndicator3','0.1')"
-        msg: "GTK / AppIndicator bindings missing. Run 'make install-system-deps'."
+      - sh: python3 -c "import gi; gi.require_version('Gtk','4.0'); gi.require_version('Adw','1'); gi.require_version('IBus','1.0')"
+        msg: "GTK 4 / libadwaita / IBus bindings missing. Run 'make install-system-deps'."
 
   setup:
     desc: Create the venv (system site packages, needed for gi) and install dev deps
@@ -71,7 +71,21 @@ tasks:
     deps: [check-system-deps]
     cmds:
       - task: install-hooks
+      # Old build output would otherwise ship modules that have since been deleted.
+      - rm -rf build/lib build/bdist.* nerd_dock.egg-info
       - pipx install . --system-site-packages --force
+      - install -Dm644 data/io.github.drusifer.NerdDock.desktop {{.HOME}}/.local/share/applications/io.github.drusifer.NerdDock.desktop
+      - install -Dm644 data/io.github.drusifer.NerdDock.svg {{.HOME}}/.local/share/icons/hicolor/scalable/apps/io.github.drusifer.NerdDock.svg
+      - mkdir -p {{.HOME}}/.local/share/dbus-1/services
+      - sed "s|@HOME@|{{.HOME}}|" data/io.github.drusifer.NerdDock.service > {{.HOME}}/.local/share/dbus-1/services/io.github.drusifer.NerdDock.service
+      - cmd: gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus --method org.freedesktop.DBus.ReloadConfig
+        ignore_error: true
+      - task: install-shortcut
+
+  install-shortcut:
+    desc: Bind Super+Z to Nerd-Dock's toggle in GNOME (removes any other custom shortcut on it)
+    cmds:
+      - PYTHONPATH=. python3 -m nerd_dock.shortcut
 
   # --- Quality Gates ---
 
@@ -115,10 +129,10 @@ tasks:
   # --- Run & Cleanup ---
 
   run:
-    desc: Install, then run the tray app (flags via ARGS="--stt-url http://host:8001")
+    desc: Install, then run the tray app
     deps: [install, setup]
     cmds:
-      - PYTHONPATH=. {{.PY}} -m nerd_dock.main {{.CLI_ARGS}}
+      - PYTHONPATH=. {{.PY}} -m nerd_dock.main
 
   clean:
     desc: Remove caches and build outputs (keeps the venv)

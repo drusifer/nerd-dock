@@ -35,13 +35,12 @@ dev = [
 
 [project.scripts]
 nerd-dock = "nerd_dock.main:main"
-nerd-dock-stream = "nerd_dock.stream_cli:main"
 
 [tool.setuptools]
 packages = ["nerd_dock"]
 
-[tool.setuptools.package-data]
-nerd_dock = ["resources/icons/*.svg"]
+[tool.vulture]
+ignore_names = ["do_*"]  # GObject virtual methods, called by IBus
 
 [tool.ruff]
 line-length = 88

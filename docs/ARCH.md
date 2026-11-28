@@ -2,17 +2,28 @@
 
 | Module | Role |
 |---|---|
-| `main.py` | Tray entry point: options and wiring |
-| `stream_cli.py` | Headless entry point (`nerd-dock-stream`) |
-| `options.py` | Options both entry points share |
-| `stt_stream.py` | Microphone capture, WebSocket protocol, session state |
-| `typing_tools.py` | Typing words; runs `ydotoold` |
-| `ui_indicator.py` | AppIndicator menu, notifications, D-Bus toggle |
+| `main.py` | Entry point: logging and wiring |
+| `app.py` | `Adw.Application`: one instance, notifications, timer, signals |
+| `actions.py` | The `toggle` D-Bus action (Super+Z and the window button) |
+| `shortcut.py` | Install step: binds Super+Z to `toggle` |
+| `window.py` | The window: mic on or off, a switch, Quit |
+| `stt_stream.py` | Server address and key; one stream: microphone capture, WebSocket protocol, flush |
+| `dictation.py` | The mic switch: a new stream per mic-on; input method activated before, restored after |
+| `ibus_engine.py` | IBus input method: activate, commit words, restore. Passes keys through |
+| `ibus_restore.py` | Short-lived helper that sets the previous engine after Nerd-Dock exits |
 
 ## State
 
-`StreamingSTT.state` is the only state: `STOPPED`, `RECORDING`, `SUSPENDED`, `STOPPING`. The tray polls it every 250 ms on the GTK thread, so changes the stream makes itself (flush finished, key rejected) show up without cross-thread calls.
+The user sees two states: mic on and mic off. `Dictation.mic_on` is the truth; the app polls
+it every 250 ms on the GTK thread, so a stream that gives up (key rejected) shows up without
+cross-thread calls.
+
+A `StreamingSTT` is one mic-on period with its own server connection: `RECORDING`, then
+`STOPPING` (mic closed, last words arriving), then `STOPPED`. Connecting takes about 20 ms on
+the LAN, so nothing is held open while the mic is off.
 
 ## Threads
 
-One thread runs the connect/stream loop and reconnects with backoff; one per connection receives words. Pause sends silence so the model stays clocked. Stop sends trailing silence and a `Marker`, then waits for the server to echo it.
+Each stream has one thread that connects, streams, and reconnects with backoff, and one per
+connection that receives words. Stop closes the mic, sends trailing silence and a `Marker`,
+then waits for the server to echo it (about 2 s).

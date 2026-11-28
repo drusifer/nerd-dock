@@ -6,44 +6,48 @@ ask `@Tank *devops sdlc <what and why>` — the mechanism and this document chan
 
 ## 1. Toolchain
 
-| | Python |
-|---|---|
-| Runtime version | OS interpreter (`python3`, `requires-python >=3.10` in `pyproject.toml`); not pinned in mise (see section 9) |
-| Manifest | `pyproject.toml` |
-| Lockfile | None — dev tools and `websockets` use lower bounds; the app is installed via pipx on user machines |
-| Package manager | `pip` in a venv created with `--system-site-packages` |
-| Local environment | `venv/` (gitignored) |
+| | Python (app) | GJS / JavaScript (Shell extension, from Sprint 1 Phase 5) |
+|---|---|---|
+| Runtime version | OS interpreter (`python3`, `requires-python >=3.10` in `pyproject.toml`); not pinned in mise (see section 9) | GJS bundled with `gnome-shell` 51; `shell-version` in the extension's `metadata.json` |
+| Manifest | `pyproject.toml` | `extension/nerd-dock@drusifer.github.io/metadata.json` |
+| Lockfile | None — dev tools and `websockets` use lower bounds; the app is installed via pipx on user machines | None — no third-party JavaScript dependencies |
+| Package manager | `pip` in a venv created with `--system-site-packages` | None; installed with `gnome-extensions` |
+| Local environment | `venv/` (gitignored) | `~/.local/share/gnome-shell/extensions/` (installed copy) |
 
 Other required tools: `task` 3 and `gitleaks` 8 — pinned in `mise.toml`, installed by `mise install`.
-OS packages (not installable by mise): `python3-gobject gtk3 libayatana-appindicator-gtk3 libnotify
-pulseaudio-utils ydotool git curl unzip` — installed by `make install-system-deps`.
+OS packages (not installable by mise): `python3-gobject gtk4 libadwaita ibus-libs pulseaudio-utils
+git curl pipx` — installed by `make install-system-deps`.
+`make` itself must already be present (`sudo dnf install make`).
 
 ## 2. Setup
 
 From a clean checkout:
 
 ```sh
-mise install              # task + gitleaks (no sudo)
-make install-system-deps  # OS packages (sudo, once; pre-Task target)
+make bootstrap            # OS packages (sudo), then mise + task + gitleaks
 make setup
 make test
 ```
 
-Prerequisites not installed by `make setup`: the OS packages above and `mise` itself
-(<https://mise.jdx.dev>). Tests run without a display; running the tray app needs a desktop session.
+`make bootstrap` runs `install-system-deps` then `install-tools`; either can be run alone.
+`install-tools` runs the official installer from <https://mise.run> if `mise` is missing.
+Tests run without a display; running the app needs a desktop session.
 
 ## 3. Make targets
 
 The Makefile is a forwarding shim to `Taskfile.yml`; agents run `bobp make <target>`.
-`ARGS="..."` is passed through (`make run ARGS="--stt-url http://host:8001"`).
+`ARGS="..."` is passed through to `test` (for example `make test ARGS="-k stream"`).
 
 | Target | Runs | Notes |
 |---|---|---|
+| `bootstrap` | `install-system-deps` then `install-tools` | Makefile; one-time setup |
+| `install-tools` | installs mise if missing, then `mise trust` / `install` / `reshim` | Makefile; user-level, no sudo |
 | `install-system-deps` | `sudo dnf install ...` | In the Makefile, not Task: must work before `task` exists. Only target using sudo |
 | `setup` | venv + `pip install -e .[dev]` | checksum-cached on `pyproject.toml` |
-| `install` | `pipx install . --system-site-packages --force`, plus hooks | fails fast if `gi` / AppIndicator are missing |
+| `install` | `pipx install . --system-site-packages --force`, plus hooks, desktop file, icon and D-Bus service | fails fast if `gi` / GTK 4 / libadwaita / IBus are missing |
+| `install-shortcut` | binds Super+Z to the `toggle` action | called by `install` |
 | `install-hooks` | sets `core.hooksPath` to `.githooks` | gitleaks pre-commit |
-| `run` | `install` + `setup`, then `nerd_dock/main.py $ARGS` | |
+| `run` | `install` + `setup`, then `python -m nerd_dock.main` | the app takes no options |
 | `test` | pytest with coverage | `ARGS` passes through |
 | `lint` | ruff, radon, vulture, bandit, pylint duplicate-code | all must pass |
 | `format` | ruff format + fix | |
@@ -122,11 +126,11 @@ Run by Tank at sprint close (`*devops sdlc-check`):
 
 1. `make distclean && make setup && make test && make lint` passes.
 2. Every third-party import is declared in `pyproject.toml`; nothing was installed by hand.
-3. Every target in section 3 exists in `Taskfile.yml` (or the Makefile for `install-system-deps`) and does what the table says.
+3. Every target in section 3 exists in `Taskfile.yml` (or the Makefile for the bootstrap targets) and does what the table says.
 4. No doc or script tells people to bypass `make` or install outside `venv/`.
 5. `mise.toml` pins `task` and `gitleaks`; `.task/` and `venv/` are gitignored.
 6. This sprint's changes followed section 6.
-7. `make run ARGS="--stt-url ..."` starts and the tray icon appears (needs a desktop session).
+7. `make run` starts and the window appears (needs a desktop session).
 
 ---
 *Last verified: 2026-11-25 against the working tree on `main` (uncommitted) by Tank — partially: see section 9.*

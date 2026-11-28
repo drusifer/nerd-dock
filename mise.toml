@@ -1,7 +1,6 @@
 # Project toolchain for Nerd-Dock. Run `mise install` to install pinned CLI tools.
 # Not managed by mise (OS packages, installed with `make install-system-deps`):
-#   python3-gobject, gtk3, libayatana-appindicator-gtk3, libnotify, pulseaudio-utils,
-#   ydotool. Python itself is the OS interpreter, because the venv must see the
+#   python3-gobject, gtk4, libadwaita, ibus-libs, pulseaudio-utils. GJS (the Shell extension) comes with gnome-shell. Python itself is the OS interpreter, because the venv must see the
 #   system `gi` bindings (see docs/SDLC.md, Known deviations).
 
 [tools]

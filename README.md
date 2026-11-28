@@ -1,6 +1,6 @@
 # Nerd-Dock
 
-A GNOME tray indicator for live dictation. It streams your microphone to a Kyutai speech-to-text server (`moshi-server`) and types each word into the focused window while you talk.
+A GNOME app for live dictation. It streams your microphone to a Kyutai speech-to-text server (`moshi-server`) and enters each word into the focused text field while you talk.
 
 It needs a server: see `cluster/docs/stt-superman-setup.md` in the pi-patch repo.
 
@@ -16,11 +16,10 @@ make install               # pipx install, with git hooks
 Put the key in `~/.config/pi-patch/stt.env` as `STT_API_KEY=...`, then:
 
 ```bash
-nerd-dock --stt-url http://host:8001          # tray app
-nerd-dock-stream --url http://host:8001       # terminal only; prints the words
+nerd-dock
 ```
 
-`NERD_DOCK_STT_URL` sets the server for both. See `docs/USER_GUIDE.md` for the options and the keyboard shortcut.
+It connects to SUPERMAN (`http://superman.lan:8001`) and enters the words into the focused text field through its own IBus input method, which it switches on while you dictate and switches off afterwards. Press Super+Z to turn the mic on and off. See `docs/USER_GUIDE.md`.
 
 ## Develop
 

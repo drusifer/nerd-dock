@@ -1,0 +1,90 @@
+# Decisions
+
+Architecture decision records for Nerd-Dock, newest last. Recorded by Oracle; decided by Morpheus with the owner.
+
+## ADR-0001: Commit dictated text through an IBus input-method engine
+
+*   **Status**: Accepted
+*   **Deciders**: Owner, Morpheus
+*   **Date**: 2026-11-28
+
+**Context.** On Wayland an app cannot send keystrokes to other apps. Today Nerd-Dock uses `ydotool`, which needs `/dev/uinput` and a root-like daemon. The RemoteDesktop portal can inject keystrokes, but it is a remote-control mechanism and still fakes key presses.
+
+**Decision.** Nerd-Dock registers an IBus engine and commits recognised words with `commit_text`. Key events pass through untouched.
+
+**Alternatives.**
+- `ydotool`: works everywhere, but needs raw device access.
+- RemoteDesktop portal: sanctioned, but it fakes keys, depends on keyboard layout, and shows a remote-control prompt.
+
+**Consequences.**
+- No device access is needed, and text arrives as text.
+- Chromium and Electron apps on native Wayland need `--enable-wayland-ime`.
+- The engine sees key events, so it must never log them.
+
+## ADR-0002: Host install, no Flatpak
+
+*   **Status**: Accepted
+*   **Deciders**: Owner, Morpheus
+*   **Date**: 2026-11-28
+
+**Context.** The Flatpak sandbox exposes only IBus's client side (`CreateInputContext`, via `org.freedesktop.portal.ibus`), so an engine cannot register from inside it.
+
+**Decision.** Nerd-Dock stays a host install (`make install` via pipx), with its desktop file and IBus component installed alongside.
+
+**Alternatives.**
+- Flatpak with a separate host engine: two installs, with D-Bus plumbing between them.
+- Flatpak with host-bus access: unverified, and it weakens the sandbox.
+
+**Consequences.** One install, but no sandbox and no Flathub distribution.
+
+## ADR-0003: Window plus Shell extension instead of the AppIndicator tray
+
+*   **Status**: Accepted
+*   **Deciders**: Owner, Morpheus
+*   **Date**: 2026-11-28
+
+**Context.** GNOME's Status Icon Migration guidelines say status icons "should be avoided" and that all functionality should be reachable from the app's windows. A top-bar icon is possible only from GNOME Shell code.
+
+**Decision.** Nerd-Dock uses:
+- a libadwaita window for all controls;
+- `GApplication` notifications;
+- portal shortcut and background status;
+- a small Quick Settings extension for the live-microphone icon and toggle.
+
+AppIndicator is removed.
+
+**Alternatives.**
+- Keep AppIndicator: depends on a third-party extension and a deprecated library.
+- App only, with no icon: no always-visible microphone state.
+
+**Consequences.** There is a GJS component to maintain per GNOME release.
+
+## ADR-0004: `org.gtk.Actions` as the app↔extension contract
+
+*   **Status**: Accepted
+*   **Deciders**: Morpheus
+*   **Date**: 2026-11-28
+
+**Context.** The extension must read the dictation state and toggle it.
+
+**Decision.** The app exports its `GApplication` actions, including a stateful `state` action (type `s`). The extension uses `org.gtk.Actions` (`DescribeAll`, `Changed`, `Activate`) on `io.github.drusifer.NerdDock`.
+
+**Alternatives.** A custom D-Bus interface: more code, and duplicates what `GApplication` already exports.
+
+**Consequences.**
+- No new interface to define or version.
+- `gapplication action` keeps working for scripts and GNOME custom shortcuts.
+
+## ADR-0005: Two states, and a server connection only while the mic is on
+
+*   **Status**: Accepted
+*   **Deciders**: Owner
+*   **Date**: 2026-11-28
+
+**Context.** Pause left the mic open and held a server slot (`batch_size` 2). The server drops a connection after 120 s without audio. Reconnecting measured about 20 ms (65 ms to first processing).
+
+**Decision.** Super+Z opens and closes the mic; there is no pause, resume or cancel. Each mic-on makes its own connection, closed after the last words arrive. Nerd-Dock itself keeps running until Quit.
+
+**Alternatives.** Hold one connection while running, with a keep-alive frame each minute: more state for a saving too small to notice.
+
+**Consequences.** The mic indicator is off whenever Nerd-Dock is not listening, and no slot is held. This supersedes the `state` action contract of ADR-0004: the only actions are `toggle` and `quit`.

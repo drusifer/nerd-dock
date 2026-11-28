@@ -1,0 +1,59 @@
+"""Binds Super+Z to Nerd-Dock's toggle action in GNOME. Run by ``make install``.
+
+Usage: ``python3 -m nerd_dock.shortcut``. Safe to run repeatedly. Any other custom
+shortcut holding the key is removed; its values are printed first.
+"""
+
+import ast
+import os
+import subprocess  # nosec B404
+from collections.abc import Callable
+
+LIST_SCHEMA = "org.gnome.settings-daemon.plugins.media-keys"
+ITEM_SCHEMA = f"{LIST_SCHEMA}.custom-keybinding"
+OUR_PATH = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/nerd-dock/"
+BINDING = "<Super>z"
+COMMAND = "gapplication action io.github.drusifer.NerdDock toggle"
+
+
+def run_gsettings(*args: str) -> str:
+    """Runs gsettings on the host, even from inside a toolbox."""
+    in_toolbox = os.path.exists("/run/.containerenv")
+    command = ["flatpak-spawn", "--host"] if in_toolbox else []
+    command += ["gsettings", *args]
+    done = subprocess.run(command, check=True, capture_output=True, text=True)  # nosec
+    return done.stdout.strip()
+
+
+def _value(text: str):
+    return ast.literal_eval(text.removeprefix("@as "))
+
+
+def _remove_if_holding_key(path: str, gsettings: Callable[..., str]) -> bool:
+    item = f"{ITEM_SCHEMA}:{path}"
+    if _value(gsettings("get", item, "binding")) != BINDING:
+        return False
+    name = _value(gsettings("get", item, "name"))
+    command = _value(gsettings("get", item, "command"))
+    print(f"Removing the shortcut on Super+Z: name={name!r} command={command!r}")
+    gsettings("reset-recursively", item)
+    return True
+
+
+def install(gsettings: Callable[..., str] = run_gsettings) -> None:
+    paths = _value(gsettings("get", LIST_SCHEMA, "custom-keybindings"))
+    kept = [
+        p for p in paths if p == OUR_PATH or not _remove_if_holding_key(p, gsettings)
+    ]
+    ours = f"{ITEM_SCHEMA}:{OUR_PATH}"
+    for key, value in (("name", "Nerd-Dock"), ("command", COMMAND)):
+        gsettings("set", ours, key, repr(value))
+    gsettings("set", ours, "binding", repr(BINDING))
+    wanted = kept if OUR_PATH in kept else [*kept, OUR_PATH]
+    if wanted != paths:
+        gsettings("set", LIST_SCHEMA, "custom-keybindings", repr(wanted))
+    print(f"Super+Z now runs: {COMMAND}")
+
+
+if __name__ == "__main__":
+    install()

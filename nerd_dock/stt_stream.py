@@ -9,7 +9,7 @@ are typed while you talk. Protocol (kyutai-labs/delayed-streams-modeling):
   and the ``Marker`` echoed once all audio sent before it has been transcribed.
 * auth: header ``kyutai-api-key: <key>``.
 
-No GTK imports: usable headless (``nerd-dock-stream``) and from the tray.
+No GTK imports, so it is testable without a display.
 """
 
 import array
@@ -28,7 +28,6 @@ logger = logging.getLogger("nerd_dock.stt")
 
 STATE_STOPPED = "STOPPED"
 STATE_RECORDING = "RECORDING"
-STATE_SUSPENDED = "SUSPENDED"
 STATE_STOPPING = "STOPPING"  # flushing the last words
 
 SAMPLE_RATE = 24000
@@ -40,22 +39,18 @@ FLUSH_TIMEOUT = 5.0  # stop: max wait for the marker echo
 FLUSH_TAIL_S = 1.5  # stop: silence before the marker so the last word completes
 MAX_BACKOFF = 15.0
 ASR_PATH = "/api/asr-streaming"
-DEFAULT_KEY_FILE = "~/.config/pi-patch/stt.env"
-KEY_VARS = ("NERD_DOCK_STT_API_KEY", "STT_API_KEY")
+KEY_FILE = "~/.config/pi-patch/stt.env"
+KEY_VAR = "STT_API_KEY"
+SERVER_URL = "http://superman.lan:8001"
 
 
-def load_api_key(key_file: str | None = DEFAULT_KEY_FILE) -> str | None:
-    """Returns the API key from the environment, else from the key file."""
-    for var in KEY_VARS:
-        if os.environ.get(var):
-            return os.environ[var]
-    if not key_file:
-        return None
+def load_api_key(key_file: str = KEY_FILE) -> str | None:
+    """Returns the API key from the key file's ``STT_API_KEY=...`` line."""
     try:
         with open(os.path.expanduser(key_file), encoding="utf-8") as f:
             for line in f:
                 name, _, value = line.strip().removeprefix("export ").partition("=")
-                if name in KEY_VARS and value:
+                if name == KEY_VAR and value:
                     return value.strip("'\"")
     except OSError as e:
         logger.debug("No STT key file: %s", e)
@@ -101,11 +96,10 @@ def audio_message(samples: list[float]) -> bytes:
 
 
 class StreamingSTT:
-    """One dictation session streamed to the server.
+    """One stretch of dictation: the microphone and a server connection of its own.
 
-    Pause keeps the connection open and clocked with silence, so the last words before
-    the pause are still delivered; stop sends a Marker and keeps feeding silence until
-    the server echoes it.
+    stop() releases the microphone at once, then sends a Marker and silence until the
+    server echoes it, so the last words still arrive before the connection closes.
     """
 
     def __init__(
@@ -121,9 +115,6 @@ class StreamingSTT:
         self._capture_cmd = capture_cmd
         self.state: str = STATE_STOPPED
         self.last_error: str | None = None
-        self.words = 0
-        self._paused = False
-        self._finish = False  # flush on exit (stop), not cancel
         self._stop = threading.Event()
         self._marker_seen = threading.Event()
         self._capture: subprocess.Popen | None = None
@@ -149,48 +140,22 @@ class StreamingSTT:
             logger.error(self.last_error)
             return False
         self.last_error = None
-        self._paused = False
-        self._finish = False
         self._stop.clear()
         self.state = STATE_RECORDING
         threading.Thread(target=self._run, daemon=True).start()
         return True
 
-    def suspend(self) -> bool:
-        """Sends silence instead of the microphone; the connection stays open."""
+    def stop(self) -> bool:
+        """Closes the microphone; the words still on their way are delivered."""
         if self.state != STATE_RECORDING:
             return False
-        self._paused = True
-        self.state = STATE_SUSPENDED
-        return True
-
-    def resume(self) -> bool:
-        """Sends the microphone again."""
-        if self.state != STATE_SUSPENDED:
-            return False
-        self._paused = False
-        self.state = STATE_RECORDING
-        return True
-
-    def stop(self) -> bool:
-        """Ends the session after typing the words still on their way."""
-        return self._shutdown(finish=True)
-
-    def cancel(self) -> bool:
-        """Ends the session immediately, discarding pending words."""
-        return self._shutdown(finish=False)
-
-    # Internals --------------------------------------------------------------
-
-    def _shutdown(self, finish: bool) -> bool:
-        if self.state == STATE_STOPPED:
-            return False
-        self._finish = finish
         self.state = STATE_STOPPING
         self._stop.set()
         self._kill_capture()
         # Non-blocking: the stream thread flushes, then reports STOPPED itself.
         return True
+
+    # Internals --------------------------------------------------------------
 
     def _kill_capture(self) -> None:
         proc, self._capture = self._capture, None
@@ -245,12 +210,12 @@ class StreamingSTT:
             raise
         with ws:
             self._ws = ws
+            self.last_error = None  # connected: drop any earlier failure
             receiver = threading.Thread(target=self._receive, args=(ws,), daemon=True)
             receiver.start()
             try:
                 self._stream_audio(receiver)
-                if self._finish:
-                    self._flush(receiver)
+                self._flush(receiver)  # _stream_audio only returns after stop()
             finally:
                 self._ws = None
 
@@ -262,8 +227,7 @@ class StreamingSTT:
                 if self._stop.is_set():
                     return
                 raise ConnectionError("microphone capture ended")
-            samples = SILENCE if self._paused else pcm16_to_floats(chunk)
-            self._send(audio_message(samples))
+            self._send(audio_message(pcm16_to_floats(chunk)))
         if not self._stop.is_set():
             raise ConnectionError("server closed the connection")
 
@@ -299,7 +263,6 @@ class StreamingSTT:
         if kind == "Word":
             text = (event.get("text") or "").strip()
             if text:
-                self.words += 1
                 self._type_text(text + " ")
         elif kind == "Marker":
             self._marker_seen.set()

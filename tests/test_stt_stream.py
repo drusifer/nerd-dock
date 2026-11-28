@@ -1,20 +1,17 @@
-"""Streaming client and headless CLI against a fake server (no gi)."""
+"""Streaming client against a fake server (no gi)."""
 
 import os
 import tempfile
 import threading
 import unittest
-from unittest.mock import patch
 
 import msgpack
 from websockets.sync.server import serve
 
-from nerd_dock import stream_cli
 from nerd_dock.stt_stream import (
     FRAME_SAMPLES,
     STATE_STOPPED,
     STATE_STOPPING,
-    STATE_SUSPENDED,
     StreamingSTT,
     asr_url,
     audio_message,
@@ -45,9 +42,8 @@ class TestHelpers(unittest.TestCase):
         with tempfile.NamedTemporaryFile("w", delete=False) as f:
             f.write("export STT_API_KEY='abc'\n")
         self.addCleanup(os.remove, f.name)
-        with patch.dict(os.environ, {}, clear=True):
-            self.assertEqual(load_api_key(f.name), "abc")
-            self.assertIsNone(load_api_key("/nonexistent"))
+        self.assertEqual(load_api_key(f.name), "abc")
+        self.assertIsNone(load_api_key("/nonexistent"))
 
 
 class TestStream(unittest.TestCase):
@@ -62,7 +58,7 @@ class TestStream(unittest.TestCase):
         )
 
     def tearDown(self) -> None:
-        self.stt.cancel()
+        self.stt.stop()
         wait_for(lambda: self.stt.state == STATE_STOPPED)
         self.server.close()
 
@@ -74,34 +70,16 @@ class TestStream(unittest.TestCase):
         self.assertEqual(len(self.server.audio[0]), FRAME_SAMPLES)
         self.assertAlmostEqual(self.server.audio[0][0], 4096 / 32768)
 
-    def test_pause_sends_silence_and_resume_sends_mic(self) -> None:
-        self.stt.start()
-        wait_for(lambda: len(self.server.audio) > 2)
-        self.assertTrue(self.stt.suspend())
-        self.assertEqual(self.stt.state, STATE_SUSPENDED)
-        n = len(self.server.audio)
-        self.assertTrue(wait_for(lambda: len(self.server.audio) > n + 3))
-        self.assertFalse(any(self.server.audio[-1]))  # silence keeps the model clocked
-        self.assertTrue(self.stt.resume())
-        n = len(self.server.audio)
-        self.assertTrue(wait_for(lambda: len(self.server.audio) > n + 2))
-        self.assertTrue(any(self.server.audio[-1]))
-
-    def test_stop_flushes_with_marker(self) -> None:
+    def test_stop_closes_the_mic_then_flushes_with_marker(self) -> None:
         self.stt.start()
         wait_for(lambda: len(self.server.audio) > 2)
         self.assertTrue(self.stt.stop())
         self.assertEqual(self.stt.state, STATE_STOPPING)
-        self.assertFalse(self.stt.start())  # not until the flush is done
+        self.assertIsNone(self.stt._capture)  # microphone released at once
+        self.assertFalse(self.stt.stop())
         self.assertTrue(wait_for(lambda: self.stt.state == STATE_STOPPED, timeout=3))
         self.assertEqual(self.server.markers, 1)
-
-    def test_cancel_skips_flush(self) -> None:
-        self.stt.start()
-        wait_for(lambda: len(self.server.audio) > 2)
-        self.assertTrue(self.stt.cancel())
-        self.assertTrue(wait_for(lambda: self.stt.state == STATE_STOPPED))
-        self.assertEqual(self.server.markers, 0)
+        self.assertFalse(any(self.server.audio[-1]))  # only silence after stop
 
     def test_wrong_key_stops_without_retry(self) -> None:
         def reject(connection, _request):
@@ -119,27 +97,6 @@ class TestStream(unittest.TestCase):
         self.assertTrue(wait_for(lambda: stt.state == STATE_STOPPED))
         self.assertIn("rejected the API key", stt.last_error)
         srv.shutdown()
-
-
-class TestCli(unittest.TestCase):
-    def test_missing_url_is_usage_error(self) -> None:
-        with patch.dict(os.environ, {}, clear=True):
-            self.assertEqual(stream_cli.main(["--key-file", "/nonexistent"]), 2)
-
-    def test_run_prints_words_and_stops_cleanly(self) -> None:
-        server = FakeKyutai()
-        typed: list[str] = []
-        stt = StreamingSTT(
-            f"http://127.0.0.1:{server.port}", "k", typed.append, capture_cmd=FAKE_MIC
-        )
-        threading.Timer(1.0, stt.stop).start()
-        self.assertEqual(stream_cli.run(stt, poll=0.02), 0)
-        self.assertEqual(typed, ["Hello, ", "world. "])
-        server.close()
-
-    def test_run_fails_when_capture_missing(self) -> None:
-        stt = StreamingSTT("http://x", None, print, capture_cmd=["/nonexistent/mic"])
-        self.assertEqual(stream_cli.run(stt), 1)
 
 
 if __name__ == "__main__":
