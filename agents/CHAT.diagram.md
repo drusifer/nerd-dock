@@ -197,10 +197,31 @@ sequenceDiagram
     Note right of Trin: "Owner confirmed Super+Z<br/>dictation works<br/>(2026-11-28, target app<br/>not specified, so STORY-<br/>NDOCK-1 AC1's gedit +<br/>terminal pair is not<br/>separate…"
     Neo->>User: "swe handoff"
     Note right of Neo: "Mic on/off built per<br/>owner (ADR-0005):<br/>connect per mic-on,<br/>close after last words,<br/>pause/resume/cancel and<br/>state action removed,<br/>install cl…"
+    Note over Mouse,Trin: 📅 2026-12-02
+    User->>All: "request"
+    Note right of User: "/bob-protocol init add a<br/>toggle to the nerd-doc<br/>ux that switch it to<br/>hold to talk on rather<br/>than toggle on/off.<br/>Owner: keep Super+Z, use<br/>Gl…"
+    Cypher->>Morpheus: "pm handoff"
+    Note right of Cypher: "Plan: Mode toggle in<br/>window (Toggle|Hold) +<br/>shortcuts.py<br/>(GlobalShortcuts portal<br/>Activated/Deactivated on<br/>Super+Z), fallback to<br/>custom keyb…"
+    Morpheus->>Neo: "lead handoff"
+    Note right of Morpheus: "Spike done: portal<br/>GlobalShortcuts delivers<br/>Activated+Deactivated<br/>for Super+Z once the<br/>custom keybinding is<br/>cleared, autorepeat re-<br/>sends Ac…"
+    Neo->>Trin: "swe handoff"
+    Note right of Neo: "Built hold-to-talk<br/>(ADR-0006). 41 tests,<br/>lint pass. @Trin<br/>findings fixed. Live<br/>D-Bus smoke: portal<br/>bound, keybinding<br/>cleared and restored."
+    Trin->>User: "qa handoff"
+    Note right of Trin: "QA (subagent review)<br/>done, findings<br/>addressed, real key<br/>hold, live typing and<br/>release order NOT RUN:<br/>need owner. @User<br/>*verify"
+    User->>All: "feedback"
+    Note right of User: "Looks good to me. Good<br/>job, team."
+    Mouse->>User: "status"
+    Note right of Mouse: "Owner approved hold-to-<br/>talk (individual UAT<br/>checks not reported).<br/>Not committed or<br/>installed, autostart-in-<br/>hold-mode question open."
+    Morpheus->>User: "lead handoff"
+    Note right of Morpheus: "Lead review: APPROVE, no<br/>blockers. Follow-ups:<br/>make install while a<br/>hold-mode app runs gives<br/>Super+Z back until<br/>restart, a release<br/>before t…"
+    Switch->>User: "sec handoff"
+    Note right of Switch: "Security gate: PASS, no<br/>blocking findings."
+    Neo->>User: "swe handoff"
+    Note right of Neo: "Committed b3bdf76 on<br/>feat/hold-to-talk (not<br/>pushed). Installed with<br/>make install, installed<br/>copy running in hold<br/>mode, portal bound,<br/>autost…"
 ```
 
 ## Phase 0 so far
 
-- **Morpheus**: Phase 3 review passed: one job per module, main.py wires only.
-- **Neo**: Super+Z rebound to Nerd-Dock toggle via new make install-shortcut, old 'Voice Transcribe' entry removed at owner's request (command was /ho…
-- **Neo**: Mic on/off built per owner (ADR-0005): connect per mic-on, close after last words, pause/resume/cancel and state action removed, install cl…
+- **Neo**: Built hold-to-talk (ADR-0006). 41 tests, lint pass. @Trin findings fixed. Live D-Bus smoke: portal bound, keybinding cleared and restored.
+- **Mouse**: Owner approved hold-to-talk (individual UAT checks not reported). Not committed or installed, autostart-in-hold-mode question open.
+- **Switch**: Security gate: PASS, no blocking findings.

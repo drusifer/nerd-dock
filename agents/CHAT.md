@@ -341,3 +341,43 @@ Report bugs to <bug-make@gnu.org>
 ---
 [<small>2026-11-28 16:53:15</small>] [**Neo**]->[**User**] *swe handoff*:
  Mic on/off built per owner (ADR-0005): connect per mic-on, close after last words; pause/resume/cancel and state action removed; install clears stale build output. 27 tests, lint, secret scan pass; live server: stream closed cleanly 1.8s after mic off. Installed and restarted with mic off. @User *verify
+
+---
+[<small>2026-12-02 10:06:44</small>] [**User**]->[**all**] *request*:
+ /bob-protocol init add a toggle to the nerd-doc ux that switch it to hold to talk on rather than toggle on/off. Owner: keep Super+Z; use GlobalShortcuts portal (press/release); verify live typing while Super held; personas may run as subagents.
+
+---
+[<small>2026-12-02 10:06:45</small>] [**Cypher**]->[**Morpheus**] *pm handoff*:
+ Plan: Mode toggle in window (Toggle|Hold) + shortcuts.py (GlobalShortcuts portal Activated/Deactivated on Super+Z), fallback to custom keybinding. First: spike portal from a host app. @Morpheus *lead arch hold-to-talk
+
+---
+[<small>2026-12-02 10:44:58</small>] [**Morpheus**]->[**Neo**] *lead handoff*:
+ Spike done: portal GlobalShortcuts delivers Activated+Deactivated for Super+Z once the custom keybinding is cleared; autorepeat re-sends Activated. Binding restored. Design (ADR-0006): toggle mode unchanged (custom keybinding, launches app); hold mode clears it and binds the portal; Dictation gets start()/stop() safe against release-before-open. @Neo *swe impl
+
+---
+[<small>2026-12-02 10:49:04</small>] [**Neo**]->[**Trin**] *swe handoff*:
+ Built hold-to-talk (ADR-0006). 41 tests, lint pass. @Trin findings fixed. Live D-Bus smoke: portal bound, keybinding cleared and restored.
+
+---
+[<small>2026-12-02 10:49:04</small>] [**Trin**]->[**User**] *qa handoff*:
+ QA (subagent review) done, findings addressed; real key hold, live typing and release order NOT RUN: need owner. @User *verify
+
+---
+[<small>2026-12-02 10:52:51</small>] [**User**]->[**all**] *feedback*:
+ Looks good to me. Good job, team.
+
+---
+[<small>2026-12-02 10:52:51</small>] [**Mouse**]->[**User**] *status*:
+ Owner approved hold-to-talk (individual UAT checks not reported). Not committed or installed; autostart-in-hold-mode question open.
+
+---
+[<small>2026-12-02 10:55:26</small>] [**Morpheus**]->[**User**] *lead handoff*:
+ Lead review: APPROVE, no blockers. Follow-ups: make install while a hold-mode app runs gives Super+Z back until restart; a release before the server connects loses that audio.
+
+---
+[<small>2026-12-02 10:55:26</small>] [**Switch**]->[**User**] *sec handoff*:
+ Security gate: PASS, no blocking findings.
+
+---
+[<small>2026-12-02 10:55:26</small>] [**Neo**]->[**User**] *swe handoff*:
+ Committed b3bdf76 on feat/hold-to-talk (not pushed). Installed with make install; installed copy running in hold mode, portal bound, autostart entry written. Login start NOT yet verified by a real re-login.
