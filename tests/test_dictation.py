@@ -89,6 +89,23 @@ class TestDictation(unittest.TestCase):
         self.dictation.toggle()
         self.entry.activate.assert_called_once()
 
+    def test_start_twice_opens_one_microphone(self) -> None:
+        self.dictation.start()
+        self.dictation.start()
+        self.assertEqual(len(self.streams), 1)
+        self.dictation.stop()
+        self.assertFalse(self.dictation.mic_on)
+
+    def test_release_before_the_mic_opens_leaves_it_closed(self) -> None:
+        done: list = []
+        self.entry.activate.side_effect = done.append
+        self.dictation.start()
+        self.dictation.stop()
+        done[0](None)
+        self.assertEqual(self.streams, [])
+        self.dictation.sync()
+        self.entry.restore.assert_called_once()
+
     def test_shutdown_releases_microphone_and_input_method(self) -> None:
         self.dictation.toggle()
         self.dictation.shutdown()

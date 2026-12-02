@@ -88,3 +88,17 @@ AppIndicator is removed.
 **Alternatives.** Hold one connection while running, with a keep-alive frame each minute: more state for a saving too small to notice.
 
 **Consequences.** The mic indicator is off whenever Nerd-Dock is not listening, and no slot is held. This supersedes the `state` action contract of ADR-0004: the only actions are `toggle` and `quit`.
+
+## ADR-0006: Hold to talk through the GlobalShortcuts portal
+
+*   **Status**: Accepted
+*   **Deciders**: Owner
+*   **Date**: 2026-12-02
+
+**Context.** A GNOME custom keybinding only reports the press. The portal reports `Activated` and `Deactivated` for Super+Z (checked on the owner's machine), re-sending `Activated` on key repeat, and only while the custom keybinding no longer holds the key.
+
+**Decision.** Toggle mode is unchanged. Hold mode clears the custom keybinding, binds Super+Z through the portal, and restores the keybinding on quit. `toggle` can then only turn the mic off.
+
+**Alternatives.** The portal for both modes: Super+Z could no longer start Nerd-Dock.
+
+**Consequences.** In hold mode Super+Z does not start Nerd-Dock, so an autostart entry starts it at login. After an unclean exit the key stays unbound until Nerd-Dock is opened. This adds a third action to ADR-0005's list.

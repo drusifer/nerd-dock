@@ -26,6 +26,8 @@ def _run_app() -> int:
     from nerd_dock.app import NerdDockApp
     from nerd_dock.dictation import Dictation
     from nerd_dock.ibus_engine import IBusTextEntry
+    from nerd_dock.portal_shortcut import PortalShortcut
+    from nerd_dock.talk_mode import TalkMode
 
     text_entry = IBusTextEntry()
     api_key = load_api_key()
@@ -35,7 +37,9 @@ def _run_app() -> int:
 
     logger.info("Dictation server: %s", asr_url(SERVER_URL))
     # argv carries --gapplication-service when D-Bus starts us: no window then.
-    return NerdDockApp(Dictation(new_stream, text_entry)).run(sys.argv)
+    dictation = Dictation(new_stream, text_entry)
+    talk_mode = TalkMode(dictation, PortalShortcut())
+    return NerdDockApp(dictation, talk_mode).run(sys.argv)
 
 
 def main() -> int:

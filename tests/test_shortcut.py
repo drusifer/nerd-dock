@@ -43,6 +43,21 @@ class TestShortcut(unittest.TestCase):
         )
         self.assertEqual(paths, [shortcut.OUR_PATH])
 
+    def test_the_key_is_taken_and_given_back(self) -> None:
+        settings = FakeSettings()
+        shortcut.set_enabled(False, settings)  # not installed: nothing to change
+        self.assertNotIn(shortcut.OUR_PATH, str(settings.values))
+        shortcut.install(settings)
+        shortcut.set_enabled(False, settings)
+        self.assertEqual(settings.read(shortcut.OUR_PATH, "binding"), "")
+        shortcut.set_enabled(True, settings)
+        self.assertEqual(settings.read(shortcut.OUR_PATH, "binding"), "<Super>z")
+        item = f"{shortcut.ITEM_SCHEMA}:{shortcut.OUR_PATH}"
+        settings("set", item, "binding", repr("F9"))  # moved by the user
+        shortcut.set_enabled(False, settings)
+        shortcut.set_enabled(True, settings)
+        self.assertEqual(settings.read(shortcut.OUR_PATH, "binding"), "F9")
+
 
 if __name__ == "__main__":
     unittest.main()

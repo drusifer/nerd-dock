@@ -40,6 +40,20 @@ def _remove_if_holding_key(path: str, gsettings: Callable[..., str]) -> bool:
     return True
 
 
+def set_enabled(enabled: bool, gsettings: Callable[..., str] = run_gsettings) -> None:
+    """Gives Super+Z to, or takes it from, the installed toggle shortcut.
+
+    Hold-to-talk takes it, because this kind of shortcut never reports a release.
+    A shortcut the user has moved to another key is left alone.
+    """
+    if OUR_PATH not in _value(gsettings("get", LIST_SCHEMA, "custom-keybindings")):
+        return
+    ours = f"{ITEM_SCHEMA}:{OUR_PATH}"
+    old, new = ("", BINDING) if enabled else (BINDING, "")
+    if _value(gsettings("get", ours, "binding")) == old:
+        gsettings("set", ours, "binding", repr(new))
+
+
 def install(gsettings: Callable[..., str] = run_gsettings) -> None:
     paths = _value(gsettings("get", LIST_SCHEMA, "custom-keybindings"))
     kept = [

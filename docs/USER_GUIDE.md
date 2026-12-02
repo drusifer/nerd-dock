@@ -21,6 +21,16 @@ press starts it in the background and turns the mic on.
 | Mic on | The mic is open and connected to the server; words appear as you speak |
 | Mic off | The mic is closed and there is no connection |
 
+### Hold to talk
+
+Turn on **Hold to talk** in the Nerd-Dock window. The mic is then open only while you hold
+**Super+Z**. The choice is remembered. GNOME may ask once to approve the shortcut.
+
+While it is on, Super+Z cannot start Nerd-Dock, so Nerd-Dock starts by itself at login
+(`~/.config/autostart/io.github.drusifer.NerdDock.desktop`, removed when you switch back).
+If it ends without quitting, Super+Z does nothing until you open it from Activities. Only
+errors are notified.
+
 Nerd-Dock stays running until you quit it. Open **Nerd-Dock** from Activities to see the
 state, switch the mic with a button, or **Quit**. Notifications report each change and error.
 
@@ -33,7 +43,8 @@ shortcut on Super+Z is removed; its name and command are printed first. The shor
 gapplication action io.github.drusifer.NerdDock toggle
 ```
 
-Hold-to-talk is not offered: while a modifier key is held, entered words would act as shortcuts.
+In hold-to-talk mode Nerd-Dock takes the key from this shortcut and binds it through the
+desktop's GlobalShortcuts portal, which reports the release. It gives the key back on Quit.
 
 ## Troubleshooting
 

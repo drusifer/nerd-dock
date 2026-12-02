@@ -18,9 +18,14 @@ APP_ID = "io.github.drusifer.NerdDock"
 POLL_MS = 250
 
 
-def notice(was_on: bool | None, mic_on: bool, error: str | None) -> str | None:
-    """The notification for a change, or None when there is nothing to say."""
-    if was_on is None or was_on == mic_on:
+def notice(
+    was_on: bool | None, mic_on: bool, error: str | None, hold: bool = False
+) -> str | None:
+    """The notification for a change, or None when there is nothing to say.
+
+    In hold mode every press changes the mic, so only errors are worth saying.
+    """
+    if was_on is None or was_on == mic_on or (hold and not error):
         return None
     if mic_on:
         return "Mic on"
@@ -28,11 +33,12 @@ def notice(was_on: bool | None, mic_on: bool, error: str | None) -> str | None:
 
 
 class NerdDockApp(Adw.Application):
-    """Stays running until Quit, so the toggle shortcut always reaches it."""
+    """Stays running until Quit, so Super+Z always reaches it."""
 
-    def __init__(self, dictation) -> None:
+    def __init__(self, dictation, talk_mode) -> None:
         super().__init__(application_id=APP_ID)
         self._dictation = dictation
+        self._talk_mode = talk_mode
         self._actions: DictationActions | None = None
         self._window: NerdDockWindow | None = None
 
@@ -43,9 +49,15 @@ class NerdDockApp(Adw.Application):
         self.add_action(quit_action)
         self._window = NerdDockWindow(self)
         self._dictation.on_error = self._failed
-        self._actions = DictationActions(self._dictation, self, self._changed)
+        self._actions = DictationActions(
+            self._dictation, self._talk_mode, self, self._changed
+        )
+        self._talk_mode.on_change = self._mode_changed
+        self._talk_mode.on_error = self._notify
+        self._mode_changed()
+        self._talk_mode.start()
         GLib.timeout_add(POLL_MS, self._actions.refresh)
-        for number in (signal.SIGINT, signal.SIGTERM):
+        for number in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
             GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, number, self.quit)
         self.hold()
         logger.info("Ready. D-Bus actions on %s", APP_ID)
@@ -54,14 +66,19 @@ class NerdDockApp(Adw.Application):
         self._window.present()
 
     def do_shutdown(self) -> None:
+        self._talk_mode.shutdown()
         self._dictation.shutdown()
         Adw.Application.do_shutdown(self)
 
     def _changed(self, was_on: bool | None, mic_on: bool, error: str | None) -> None:
         self._window.show_state(mic_on, error)
-        message = notice(was_on, mic_on, error)
+        message = notice(was_on, mic_on, error, self._talk_mode.hold)
         if message:
             self._notify(message)
+
+    def _mode_changed(self) -> None:
+        self._actions.show_mode()
+        self._window.show_mode(self._talk_mode.hold)
 
     def _failed(self, reason: str) -> None:
         self._notify(reason)

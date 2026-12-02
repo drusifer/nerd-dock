@@ -21,6 +21,7 @@ class Dictation:
         self._stream = None  # the stream the microphone is feeding
         self._closing: list = []  # streams still delivering their last words
         self._starting = False
+        self._wanted = False  # False: the key was released before the mic opened
         self._error: str | None = None
         self.on_error: Callable[[str], None] = lambda _reason: None
 
@@ -33,18 +34,31 @@ class Dictation:
         return self._error or (self._stream.last_error if self._stream else None)
 
     def toggle(self) -> None:
-        """Turns the microphone off if it is on, otherwise on.
-
-        Turning on finishes later; a failure is reported through on_error.
-        """
+        """Turns the microphone off if it is on, otherwise on."""
         if self._starting:
             return
         if self.mic_on:
-            self._close()
+            self.stop()
         else:
-            self._starting = True
-            self._error = None
-            self._text_entry.activate(self._activated)
+            self.start()
+
+    def start(self) -> None:
+        """Turns the microphone on, if it is not already.
+
+        Turning on finishes later; a failure is reported through on_error.
+        """
+        self._wanted = True
+        if self.mic_on or self._starting:
+            return
+        self._starting = True
+        self._error = None
+        self._text_entry.activate(self._activated)
+
+    def stop(self) -> None:
+        """Turns the microphone off, also while it is still opening."""
+        self._wanted = False
+        if self._stream:
+            self._close()
 
     def sync(self) -> None:
         """Notices streams that ended and releases the input method. Poll this."""
@@ -57,8 +71,7 @@ class Dictation:
 
     def shutdown(self) -> None:
         """Releases the microphone and the input method."""
-        if self._stream:
-            self._close()
+        self.stop()
         self._text_entry.close()
 
     def _close(self) -> None:
@@ -68,6 +81,8 @@ class Dictation:
 
     def _activated(self, error: str | None) -> None:
         self._starting = False
+        if not (error or self._wanted):
+            return  # released while opening; sync() restores the input method
         if not error:
             stream = self._new_stream()
             if stream.start():

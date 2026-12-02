@@ -4,7 +4,9 @@
 |---|---|
 | `main.py` | Entry point: logging and wiring |
 | `app.py` | `Adw.Application`: one instance, notifications, timer, signals |
-| `actions.py` | The `toggle` D-Bus action (Super+Z and the window button) |
+| `actions.py` | The `toggle` and `hold-to-talk` D-Bus actions |
+| `talk_mode.py` | Toggle or hold: saved choice, who owns Super+Z, start at login |
+| `portal_shortcut.py` | GlobalShortcuts portal: Super+Z press and release |
 | `shortcut.py` | Install step: binds Super+Z to `toggle` |
 | `window.py` | The window: mic on or off, a switch, Quit |
 | `stt_stream.py` | Server address and key; one stream: microphone capture, WebSocket protocol, flush |
