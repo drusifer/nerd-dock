@@ -381,3 +381,7 @@ Report bugs to <bug-make@gnu.org>
 ---
 [<small>2026-12-02 10:55:26</small>] [**Neo**]->[**User**] *swe handoff*:
  Committed b3bdf76 on feat/hold-to-talk (not pushed). Installed with make install; installed copy running in hold mode, portal bound, autostart entry written. Login start NOT yet verified by a real re-login.
+
+---
+[<small>2026-12-02 11:13:49</small>] [**User**]->[**all**] *request*:
+ Sanitize the stt notes and commit; then: yes push (merge feat/hold-to-talk into main and push).
