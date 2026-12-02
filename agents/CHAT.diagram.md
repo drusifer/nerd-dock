@@ -220,6 +220,8 @@ sequenceDiagram
     Note right of Neo: "Committed b3bdf76 on<br/>feat/hold-to-talk (not<br/>pushed). Installed with<br/>make install, installed<br/>copy running in hold<br/>mode, portal bound,<br/>autost…"
     User->>All: "request"
     Note right of User: "Sanitize the stt notes<br/>and commit, then: yes<br/>push (merge feat/hold-<br/>to-talk into main and<br/>push)."
+    User->>All: "request"
+    Note right of User: "new version, commit and<br/>push. Bumped 0.2.0 -><br/>0.3.0 (hold to talk)."
 ```
 
 ## Phase 0 so far

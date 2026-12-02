@@ -385,3 +385,7 @@ Report bugs to <bug-make@gnu.org>
 ---
 [<small>2026-12-02 11:13:49</small>] [**User**]->[**all**] *request*:
  Sanitize the stt notes and commit; then: yes push (merge feat/hold-to-talk into main and push).
+
+---
+[<small>2026-12-02 11:15:28</small>] [**User**]->[**all**] *request*:
+ new version; commit and push. Bumped 0.2.0 -> 0.3.0 (hold to talk).
