@@ -27,6 +27,7 @@ class Dictation:
         self._wanted = False  # False: the key was released before the mic opened
         self._error: str | None = None
         self.on_error: Callable[[str], None] = lambda _reason: None
+        self.on_failed: Callable[[], None] = lambda: None  # audible cue
 
     @property
     def mic_on(self) -> bool:
@@ -105,6 +106,9 @@ class Dictation:
 
     def _close(self) -> None:
         self._stream.stop()
+        session = self._passages.get(self._stream)
+        if session:
+            self._cleanup.release(session)
         self._closing.append(self._stream)
         self._stream = None
 
@@ -128,4 +132,5 @@ class Dictation:
             self._text_entry.restore()
         self._error = error
         logger.error("Mic not turned on: %s", error)
+        self.on_failed()
         self.on_error(error)

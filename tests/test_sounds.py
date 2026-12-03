@@ -1,38 +1,37 @@
-"""Bundled click assets and bounded playback, without actual audio."""
+"""System click sound and bounded playback, without actual audio."""
 
 import subprocess
 import threading
 import unittest
-import wave
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from nerd_dock import sounds as sound_module
-from nerd_dock.sounds import CLEANUP, CLOSED, READY, Sounds
+from nerd_dock.sounds import CLEANUP, CLOSED, FAILED, READY, Sounds
+from nerd_dock.sounds import _first_file as real_first_file
+
+START = "/fake/network-connectivity-established.oga"
 
 
-class TestSoundAssets(unittest.TestCase):
-    def test_playback_uses_bundled_downloaded_clicks(self):
-        directory = Path(sound_module.__file__).parent / "assets" / "sounds"
-        with patch("nerd_dock.sounds.shutil.which", return_value="/fake/paplay"):
-            sounds = Sounds()
-        try:
-            for cue in (READY, CLOSED, CLEANUP):
-                with self.subTest(cue=cue):
-                    path = Path(sounds._paths[cue])
-                    self.assertEqual(path.parent, directory)
-                    self.assertTrue(path.name.startswith("click_"))
-                    with wave.open(str(path), "rb") as audio:
-                        self.assertEqual(audio.getsampwidth(), 2)
-                        self.assertGreater(audio.getnframes(), 0)
-                        self.assertLessEqual(
-                            audio.getnframes() / audio.getframerate(), 0.2
-                        )
-            license_text = (directory / "LICENSE.txt").read_text()
-            self.assertIn("Kenney", license_text)
-            self.assertIn("CC0", license_text)
-        finally:
-            sounds.close()
+def setUpModule():
+    patcher = patch(
+        "nerd_dock.sounds._first_file",
+        side_effect=lambda paths: f"/fake/{paths[0].name}",
+    )
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
+
+
+class TestSystemSounds(unittest.TestCase):
+    def test_first_existing_system_file_is_used(self):
+        missing = Path("/nonexistent/click.ogg")
+        self.assertEqual(real_first_file((missing, Path(__file__))), __file__)
+        self.assertIsNone(real_first_file((missing,)))
+
+    def test_each_status_has_its_own_sound(self):
+        with patch("nerd_dock.sounds.shutil.which", return_value=None):
+            paths = Sounds()._paths
+        self.assertEqual(len({paths[c] for c in (READY, CLOSED, CLEANUP, FAILED)}), 4)
+        self.assertEqual(paths[READY], START)
 
 
 class TestSounds(unittest.TestCase):
@@ -74,7 +73,7 @@ class TestSounds(unittest.TestCase):
                     sounds.play(CLOSED)
                     sounds.play(CLEANUP)
                 self.assertEqual(popen.call_count, 1)
-                self.assertLessEqual(len(sounds._queue), 3)
+                self.assertLessEqual(len(sounds._queue), 4)
                 sounds.close()
                 process.kill.assert_called_once()
                 self.assertFalse(sounds._worker.is_alive())
@@ -82,7 +81,7 @@ class TestSounds(unittest.TestCase):
                 self.assertEqual(popen.call_count, 1)
                 command = popen.call_args.args[0]
                 self.assertEqual(command[0], "/fake/paplay")
-                self.assertIn("--volume=65536", command)
+                self.assertEqual(command[1:], ["--volume=65536", START])
             finally:
                 released.set()
                 sounds.close()
@@ -154,31 +153,16 @@ class TestSounds(unittest.TestCase):
                 allow_spawn.set()
                 sounds.close()
 
-    def test_aplay_fallback_plays_downloaded_wav(self):
-        started = threading.Event()
-        process = MagicMock(returncode=0)
-        process.wait.return_value = 0
-        process.poll.return_value = 0
-
-        def spawn(*args, **kwargs):
-            started.set()
-            return process
-
+    def test_missing_system_click_is_silent(self):
         with (
-            patch(
-                "nerd_dock.sounds.shutil.which",
-                side_effect=lambda name: "/fake/aplay" if name == "aplay" else None,
-            ),
-            patch("nerd_dock.sounds.subprocess.Popen", side_effect=spawn) as popen,
+            patch("nerd_dock.sounds.shutil.which", return_value="/fake/paplay"),
+            patch("nerd_dock.sounds._first_file", return_value=None),
+            patch("nerd_dock.sounds.subprocess.Popen") as popen,
         ):
             sounds = Sounds()
-            try:
-                sounds.play(CLOSED)
-                self.assertTrue(started.wait(1))
-            finally:
-                sounds.close()
-            self.assertEqual(popen.call_args.args[0][:2], ["/fake/aplay", "-q"])
-            self.assertTrue(popen.call_args.args[0][-1].endswith("click_002.wav"))
+            sounds.play(READY)
+            sounds.close()
+            popen.assert_not_called()
 
     def test_stalled_audio_process_is_killed_and_reaped(self):
         killed = threading.Event()

@@ -32,7 +32,7 @@ cleaned result from the window.
 
 Cleanup uses your signed-in Antigravity CLI (`agy` 1.5.22), with
 `gemini-4-hydrogen-low` selected from short latency probes. The process stays warm
-between cleanups, with a fresh conversation for each passage. Short click sounds
+between cleanups, with a fresh conversation for each passage. Distinct desktop sounds
 mark connection open, connection close and applied cleanup. It sends the transcript
 to Gemini. See the [user guide](docs/USER_GUIDE.md#cleanup) for setup, timing and
 CLI record-retention limits. Use `make run` to stop the previous background

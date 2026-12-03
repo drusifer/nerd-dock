@@ -32,7 +32,8 @@ class Passage:
     valid: bool = True
     original: str = ""
     preedit_active: bool = False
-    sealed: bool = False
+    released: bool = False  # the mic is off; final words may still be coming
+    abandoned: bool = False  # the user moved on: add nothing more to the field
     reason: str = "preview_unavailable"
 
 
@@ -59,6 +60,8 @@ def _native_finished(engine, reason: str) -> None:
     if isinstance(token, Passage):
         if token.valid:
             token.reason = reason
+        if token.released and token.preedit_active:
+            token.abandoned = True  # e.g. submitted or left after speaking
         token.valid = False
         token.preedit_active = False
 
@@ -105,8 +108,11 @@ class NerdDockEngine(IBus.Engine):
     def do_process_key_event(self, _keyval: int, _keycode: int, _state: int) -> bool:
         token = getattr(self, "_passage", None)
         # Read only press/release state. Recording control keys must pass through.
-        if isinstance(token, Passage) and token.sealed and not _state & (1 << 30):
-            _finish_raw(token, "interaction")
+        if isinstance(token, Passage) and token.released and not _state & (1 << 30):
+            # Enter or typing after speaking: keep what is shown, add nothing later.
+            if token.preedit_active:
+                token.abandoned = True
+                _finish_raw(token, "interaction")
         return False
 
 
@@ -176,6 +182,8 @@ class IBusTextEntry:
 
     def commit_passage(self, token: Passage, text: str) -> None:
         """Show raw words as live composition, or ordinary text if unsupported."""
+        if token.abandoned:
+            return  # late words must not land in a submitted, now empty, box
         engine = NerdDockEngine.current
         if engine is not None and getattr(engine, "_sensitive", False):
             token.sensitive = True
@@ -201,9 +209,13 @@ class IBusTextEntry:
         """Keep the original composition as ordinary text; never duplicate it."""
         _finish_raw(token)
 
+    def release_passage(self, token: Passage) -> None:
+        """The mic is off; from now on, interaction means the user has moved on."""
+        token.released = True
+
     def seal_passage(self, token: Passage) -> None:
         """After final words, normal typing finalizes raw composition."""
-        token.sealed = True
+        token.released = True
 
     def replace_passage(self, token: Passage, original: str, cleaned: str) -> bool:
         """Commit corrected engine-owned composition; never delete document text."""

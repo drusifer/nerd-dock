@@ -4,8 +4,10 @@ import os
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 
 import msgpack
+from websockets.sync.client import connect
 from websockets.sync.server import serve
 
 from nerd_dock.stt_stream import (
@@ -146,12 +148,53 @@ class TestStream(unittest.TestCase):
             capture_cmd=FAKE_MIC,
             on_open=lambda: events.append("open"),
             on_close=lambda: events.append("closed"),
+            on_fail=lambda: events.append("failed"),
         )
         self.assertTrue(stt.start())
         self.assertTrue(wait_for(lambda: stt.state == STATE_STOPPED))
         self.assertIn("rejected the API key", stt.last_error)
-        self.assertEqual(events, [])
+        self.assertEqual(events, ["failed"])
         srv.shutdown()
+
+    def test_release_while_connecting_never_says_ready(self) -> None:
+        events = []
+        stt = StreamingSTT(
+            f"http://127.0.0.1:{self.server.port}",
+            None,
+            self.typed.append,
+            capture_cmd=FAKE_MIC,
+            on_open=lambda: events.append("open"),
+            on_close=lambda: events.append("closed"),
+            on_fail=lambda: events.append("failed"),
+        )
+        real_connect = connect
+
+        def release_then_connect(*args, **kwargs):
+            stt.stop()
+            return real_connect(*args, **kwargs)
+
+        with patch("websockets.sync.client.connect", release_then_connect):
+            self.assertTrue(stt.start())
+            self.assertTrue(wait_for(lambda: stt.state == STATE_STOPPED))
+        self.assertEqual(events, ["failed"])
+
+    def test_unconfirmed_final_words_sound_failure_instead_of_close(self) -> None:
+        events = []
+        stt = StreamingSTT(
+            f"http://127.0.0.1:{self.server.port}",
+            None,
+            self.typed.append,
+            capture_cmd=FAKE_MIC,
+            on_open=lambda: events.append("open"),
+            on_close=lambda: events.append("closed"),
+            on_fail=lambda: events.append("failed"),
+        )
+        with patch.object(stt, "_flush", return_value=False):
+            self.assertTrue(stt.start())
+            self.assertTrue(wait_for(lambda: events == ["open"]))
+            stt.stop()
+            self.assertTrue(wait_for(lambda: stt.state == STATE_STOPPED))
+        self.assertEqual(events, ["open", "failed"])
 
 
 if __name__ == "__main__":

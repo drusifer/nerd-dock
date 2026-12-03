@@ -106,6 +106,16 @@ class TestPassage(unittest.TestCase):
         self.assertFalse(token.valid)
         self.field.commit_text.assert_called_once()
 
+    def test_submit_before_final_words_drops_everything_later(self) -> None:
+        token = self.entry.begin_passage()
+        self.entry.commit_passage(token, "hello ")
+        self.entry.release_passage(token)
+        NerdDockEngine.do_process_key_event(self.field, object(), object(), 0)
+        self.entry.commit_passage(token, "late ")
+        self.assertTrue(token.abandoned)
+        self.assertFalse(self.entry.replace_passage(token, "hello ", "Hello."))
+        self.field.commit_text.assert_called_once()
+
     def test_shortcut_release_after_stop_keeps_composition(self) -> None:
         token = self.dictate()
         self.entry.seal_passage(token)

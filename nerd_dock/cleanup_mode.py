@@ -9,6 +9,7 @@ from pathlib import Path
 from queue import Empty, Full, Queue
 
 from nerd_dock.cleanup import MAX_INPUT_CHARS, CleanupError
+from nerd_dock.text_diff import changes
 
 logger = logging.getLogger("nerd_dock.cleanup_mode")
 
@@ -59,8 +60,9 @@ class CleanupMode:
         self.error: str | None = None
         self.status = ""
         self.result = ""
-        self.original = ""
+        self.diff = ()  # what cleanup changed; memory only
         self.on_applied: Callable[[], None] = lambda: None
+        self.on_failed: Callable[[], None] = lambda: None
         try:
             self.enabled = path.read_text().strip() == "on"
         except (OSError, UnicodeError):
@@ -108,7 +110,7 @@ class CleanupMode:
         self._pending = None
         self.error = None
         self.status = ""
-        self.result = self.original = ""
+        self.result, self.diff = "", ()
         return session
 
     def drain(self, session: Session) -> None:
@@ -129,6 +131,22 @@ class CleanupMode:
             else:
                 self._entry.commit(text)
 
+    def release(self, session: Session) -> None:
+        """Mic off: show what has arrived, then watch for the user moving on."""
+        self.drain(session)
+        if session.enabled:
+            self._entry.release_passage(session.token)
+
+    def _abandoned(self, session: Session) -> bool:
+        """Silently drop cleanup that no longer belongs in the field."""
+        if getattr(session.token, "abandoned", False) is not True:
+            return False
+        self.error = None
+        self.status = "Cleanup dropped: you had already moved on."
+        self.result, self.diff = "", ()
+        logger.info("Cleanup phase=skipped reason=abandoned")
+        return True
+
     def finish(self, session: Session, failed: bool = False) -> None:
         self.drain(session)
         session.closed = True
@@ -136,6 +154,8 @@ class CleanupMode:
             self._sessions.remove(session)
         if self._closed or session is not self._latest or not session.enabled:
             logger.info("Cleanup phase=skipped reason=inactive_or_superseded")
+            return
+        if self._abandoned(session):
             return
         if failed or session.overflow or getattr(session.token, "sensitive", False):
             self._entry.invalidate_passage(session.token)
@@ -154,12 +174,13 @@ class CleanupMode:
                 reason = "sensitive"
                 self.error = "Cleanup skipped in a private field. Original text kept."
             logger.info("Cleanup phase=skipped reason=%s", reason)
+            if not failed:  # the stream already sounded its own failure
+                self._feedback(self.on_failed)
             return
         if not session.text.strip():
             self._entry.invalidate_passage(session.token)
             return
         self._entry.seal_passage(session.token)
-        self.original = session.text
         if self._busy:
             self._pending = session
         else:
@@ -208,25 +229,32 @@ class CleanupMode:
 
     def _accept(self, session: Session, value: str, error: str | None) -> None:
         """Complete owned preview or finalize the original and offer recovery."""
+        if self._abandoned(session):
+            return
         self.error = error
         self.status = ""
         if error:
             logger.info("Cleanup phase=skipped reason=model_error")
             self._entry.invalidate_passage(session.token)
+            self._feedback(self.on_failed)
             return
         if not value:
             return
+        if value.strip() == session.text.strip():
+            # Nothing improved: just drop the underline, with no "improved" sound.
+            self._entry.invalidate_passage(session.token)
+            self.status = "No edits needed."
+            self.result, self.diff = "", ()
+            logger.info("Cleanup phase=applied changed=False")
+            return
         trailing = session.text[len(session.text.rstrip()) :]
         replacement = value.rstrip() + trailing
+        self.diff = changes(session.text, value)
         if self._entry.replace_passage(session.token, session.text, replacement):
-            changed = value.strip() != session.text.strip()
-            self.status = "Cleanup applied." if changed else "No edits needed."
-            logger.info("Cleanup phase=applied changed=%s", changed)
-            self.result = self.original = ""
-            try:
-                self.on_applied()
-            except Exception:
-                logger.debug("Cleanup audio feedback unavailable.")
+            self.status = "Cleanup applied."
+            logger.info("Cleanup phase=applied changed=True")
+            self.result = ""
+            self._feedback(self.on_applied)
             return
         self._entry.invalidate_passage(session.token)
         self.result = value
@@ -235,6 +263,14 @@ class CleanupMode:
             "Cleanup phase=recovery reason=%s",
             getattr(session.token, "reason", "preview_unavailable"),
         )
+        self._feedback(self.on_failed)
+
+    @staticmethod
+    def _feedback(callback: Callable[[], None]) -> None:
+        try:
+            callback()
+        except Exception:
+            logger.debug("Cleanup audio feedback unavailable.")
 
     def shutdown(self) -> None:
         """No late result may touch a field after Quit."""
@@ -244,7 +280,7 @@ class CleanupMode:
             session.closed = True
         self._sessions.clear()
         self._pending = self._latest = None
-        self.result = self.original = ""
+        self.result, self.diff = "", ()
         try:
             self._cleaner.cancel()
         finally:

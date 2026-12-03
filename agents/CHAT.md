@@ -264,3 +264,116 @@ TOTAL                           1642    196    88%
 ---
 [<small>2026-12-03 11:04:11</small>] [**Neo**]->[**User**] *handoff*:
  Release v0.4.0 ready: owner accepted live cleanup;119headless tests+3asset subtests pass(7GUI+1live skip), previous full desktop126pass; lint/security clear. GUI fixtures now detect actual GDK display. Why: commit accepted working state with release notes/version, annotated source tag and SSH push; keep runtime untouched. Native-theme sound change deferred. @User release handoff
+
+---
+[<small>2026-12-03 11:44:03</small>] [**Neo**]->[**all**] *swe fix*:
+ Neo init: owner says app cues sound awful, use OS click sounds. Found GNOME 'Click' alert (gnome/default/alerts/click.ogg), the owner's configured alert. Why: replace bundled Kenney assets (the deferred follow-up).
+
+---
+[<small>2026-12-03 11:45:05</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /var/home/drusifer/Projects/nerd-dock/build/build.out
+TOTAL                           1637    193    88%
+================= 126 passed, 1 skipped, 15 warnings in 12.60s =================
+
+---
+[<small>2026-12-03 11:45:05</small>] [**Neo**]->[**User**] *handoff*:
+ System click done: all 3 cues play GNOME click.ogg via paplay; Kenney assets removed; docs updated; tests+lint pass. Not installed/restarted or committed. Why: avoid interrupting live dictation. @User please make run and listen.
+
+---
+[<small>2026-12-03 13:31:14</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+(process:276849): IBUS-WARNING **: 13:31:09.122: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-03 13:31:14</small>] [**Neo**]->[**User**] *handoff*:
+ Failures now play freedesktop dialog-error, never the success click (mic not opened, connect/drop once per outage, unconfirmed flush, cleanup not applied). Why: owner wants fail distinct. Not installed or committed. @User make run and listen.
+
+---
+[<small>2026-12-03 13:32:00</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+(process:278960): IBUS-WARNING **: 13:31:55.476: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-03 13:32:00</small>] [**Neo**]->[**User**] *handoff*:
+ One sound per status: click=ready, swing=mic off, string=cleanup applied, error=failure; release before ready no longer says ready. Why: owner follows status by ear. Not installed/committed. @User make run.
+
+---
+[<small>2026-12-03 13:40:48</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+(process:282321): IBUS-WARNING **: 13:40:43.641: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+
+---
+[<small>2026-12-03 13:40:48</small>] [**Neo**]->[**User**] *handoff*:
+ Owner's picks applied: network-connectivity-established=ready, -lost=mic off, window-attention=error; string kept for cleanup applied. Why: owner request. Not installed/committed. @User make run.
+
+---
+[<small>2026-12-03 13:48:23</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+(process:286003): IBUS-WARNING **: 13:48:18.468: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-03 13:48:23</small>] [**Neo**]->[**User**] *handoff*:
+ audio-volume-change plays only when cleanup changed the text; unchanged just removes underline, silent. Why: owner request. Not installed/committed. @User make run.
+
+---
+[<small>2026-12-03 13:50:17</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+(process:287775): IBUS-WARNING **: 13:50:12.595: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-03 13:50:17</small>] [**Neo**]->[**User**] *handoff*:
+ Window now shows sentence-level unified diff (-/+ colored) of cleanup changes; default height 400->640. Why: owner wants to see edits. Not installed/committed. @User make run.
+
+---
+[<small>2026-12-03 13:54:38</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+(process:289821): IBUS-WARNING **: 13:54:34.238: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-03 13:54:38</small>] [**Neo**]->[**User**] *handoff*:
+ Diff now inline character-level (removed struck/red, added green) instead of -/+ sentence lines. Why: owner wants exact changed characters. Not installed/committed. @User make run.
+
+---
+[<small>2026-12-03 13:56:13</small>] [**make**]->[**all**] *build*:
+ Build FAILED exit=2 | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+task: Failed to run task "lint": exit status 3
+nerd_dock/ibus_engine.py:219: unused attribute 'sealed' (60% confidence)
+make: *** [Makefile:44: lint] Error 201
+
+---
+[<small>2026-12-03 13:56:13</small>] [**Neo**]->[**User**] *handoff*:
+ Submitting/typing after release now abandons the passage: no late words or cleanup, silent. Why: Enter before final flush left token live and text landed in empty box. Headless tests only; not installed/committed. @User make run and try.
+
+---
+[<small>2026-12-03 13:56:34</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+(process:292051): IBUS-WARNING **: 13:56:30.479: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-03 13:56:34</small>] [**Neo**]->[**User**] *handoff*:
+ Removed now-unused 'sealed' flag; reran gates. Why: lint (vulture) failed after the abandon change, before my last handoff.
+
+---
+[<small>2026-12-03 13:59:11</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+○
+│╲
+│ ○
+○ ░
+░    gitleaks
+
+1:59PM INF 128 commits scanned.
+1:59PM INF scanned ~11844018 bytes (11.84 MB) in 638ms
+1:59PM INF no leaks found
+
+---
+[<small>2026-12-03 13:59:14</small>] [**Neo**]->[**all**] *swe commit*:
+ Owner confirms it works great and asks to commit and push. Committing today's sound, diff-view and abandon-cleanup work to main; no version bump or tag. Why: capture accepted state.

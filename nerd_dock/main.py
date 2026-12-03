@@ -33,7 +33,7 @@ def _run_app() -> int:
     from nerd_dock.dictation import Dictation
     from nerd_dock.ibus_engine import IBusTextEntry
     from nerd_dock.portal_shortcut import PortalShortcut
-    from nerd_dock.sounds import CLEANUP, CLOSED, READY, Sounds
+    from nerd_dock.sounds import CLEANUP, CLOSED, FAILED, READY, Sounds
     from nerd_dock.talk_mode import TalkMode
 
     text_entry = IBusTextEntry()
@@ -47,6 +47,7 @@ def _run_app() -> int:
             on_text or text_entry.commit_from_thread,
             on_open=lambda: sounds.play(READY),
             on_close=lambda: sounds.play(CLOSED),
+            on_fail=lambda: sounds.play(FAILED),
         )
 
     logger.info("Dictation server: %s", asr_url(SERVER_URL))
@@ -54,7 +55,9 @@ def _run_app() -> int:
     mode_file = Path(GLib.get_user_config_dir()) / "nerd-dock" / "cleanup-mode"
     cleanup = CleanupMode(AgyCleaner(), text_entry, mode_file)
     cleanup.on_applied = lambda: sounds.play(CLEANUP)
+    cleanup.on_failed = lambda: sounds.play(FAILED)
     dictation = Dictation(new_stream, text_entry, cleanup)
+    dictation.on_failed = lambda: sounds.play(FAILED)
     talk_mode = TalkMode(dictation, PortalShortcut())
     try:
         return NerdDockApp(dictation, talk_mode, cleanup).run(sys.argv)

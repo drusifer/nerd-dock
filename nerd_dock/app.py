@@ -94,7 +94,7 @@ class NerdDockApp(Adw.Application):
                 self._cleanup.processing,
                 self._cleanup.error,
                 self._cleanup.result,
-                self._cleanup.original,
+                self._cleanup.diff,
                 self._cleanup.status,
             )
             if self._cleanup.error and self._cleanup.error != self._cleanup_error:

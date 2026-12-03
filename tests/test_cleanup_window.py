@@ -47,7 +47,7 @@ class TestCleanupWindow(unittest.TestCase):
             loop = GLib.MainLoop()
             GLib.timeout_add(120, lambda: (loop.quit(), False)[1])
             loop.run()
-            self.assertLessEqual(window.get_height(), 400)
+            self.assertLessEqual(window.get_height(), 640)
             for name in ("app.hold-to-talk", "app.cleanup", "app.quit"):
                 control = find_action(window, name)
                 self.assertIsNotNone(control)
@@ -86,20 +86,29 @@ class TestCleanupWindow(unittest.TestCase):
         app.register(None)
         window = NerdDockWindow(app)
         try:
-            window.show_cleanup(True, True, None, "", "")
+            window.show_cleanup(True, True, None, "", ())
             self.assertIn("Cleaning", window._cleanup_status.get_label())
-            self.assertFalse(window._recovery.get_visible())
-            window.show_cleanup(True, False, "Original text kept.", "Hello.", "hello ")
-            self.assertTrue(window._recovery.get_visible())
+            self.assertFalse(window._diff_scroll.get_visible())
+            window.show_cleanup(
+                True,
+                False,
+                "Original text kept.",
+                "Hello.",
+                (("-", "h"), ("+", "H"), (" ", "ello")),
+            )
+            self.assertTrue(window._diff_scroll.get_visible())
+            buffer = window._diff_text.get_buffer()
+            self.assertEqual(buffer.get_text(*buffer.get_bounds(), False), "hHello")
             self.assertTrue(window._copy.get_sensitive())
             clipboard = MagicMock()
             with patch.object(window, "get_clipboard", return_value=clipboard):
                 clipboard.set.assert_not_called()
                 window._copy.emit("clicked")
                 clipboard.set.assert_called_once_with("Hello.")
-            window.show_cleanup(False, False, None, "", "")
-            self.assertFalse(window._recovery.get_visible())
-            window.show_cleanup(True, False, None, "", "", status="No edits needed.")
+            window.show_cleanup(False, False, None, "", ())
+            self.assertFalse(window._diff_scroll.get_visible())
+            self.assertFalse(window._copy.get_visible())
+            window.show_cleanup(True, False, None, "", (), status="No edits needed.")
             self.assertEqual(window._cleanup_status.get_label(), "No edits needed.")
         finally:
             window.destroy()

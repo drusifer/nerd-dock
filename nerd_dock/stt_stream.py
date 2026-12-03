@@ -110,6 +110,7 @@ class StreamingSTT:
         capture_cmd: list[str] | None = None,
         on_open: Callable[[], None] | None = None,
         on_close: Callable[[], None] | None = None,
+        on_fail: Callable[[], None] | None = None,
     ) -> None:
         self.url = asr_url(url)
         self._api_key = api_key
@@ -117,6 +118,8 @@ class StreamingSTT:
         self._capture_cmd = capture_cmd
         self._on_open = on_open
         self._on_close = on_close
+        self._on_fail = on_fail
+        self._failure_reported = False  # once per outage, not once per retry
         self.state: str = STATE_STOPPED
         self.last_error: str | None = None
         self._stop = threading.Event()
@@ -187,10 +190,12 @@ class StreamingSTT:
             except PermissionError as e:
                 self.last_error = str(e)
                 logger.error("STT: %s", e)
+                self._report_failure()
                 break
             except Exception as e:
                 self.last_error = f"STT connection failed: {e}"
                 logger.warning("%s; retrying in %.0fs", self.last_error, backoff)
+                self._report_failure()
                 self._stop.wait(backoff)
                 backoff = min(backoff * 2, MAX_BACKOFF)
         self._kill_capture()
@@ -215,14 +220,22 @@ class StreamingSTT:
                 ) from e
             raise
         with ws:
+            if self._stop.is_set():
+                # Released while connecting: never say "ready" with the mic off,
+                # and say that nothing spoken was sent.
+                self._report_failure()
+                return
             self._ws = ws
+            self._failure_reported = False
             self._feedback(self._on_open)
             self.last_error = None  # connected: drop any earlier failure
             receiver = threading.Thread(target=self._receive, args=(ws,), daemon=True)
             receiver.start()
+            confirmed = False
             try:
                 self._stream_audio(receiver)
-                if not self._flush(receiver):
+                confirmed = self._flush(receiver)
+                if not confirmed:
                     self.last_error = "Final transcription could not be confirmed."
             finally:
                 self._ws = None
@@ -230,7 +243,15 @@ class StreamingSTT:
                     ws.close()
                 finally:
                     receiver.join()  # STOPPED follows the last word callback
-                    self._feedback(self._on_close)
+                    if confirmed:
+                        self._feedback(self._on_close)
+                    else:
+                        self._report_failure()
+
+    def _report_failure(self) -> None:
+        if not self._failure_reported:
+            self._failure_reported = True
+            self._feedback(self._on_fail)
 
     @staticmethod
     def _feedback(callback: Callable[[], None] | None) -> None:

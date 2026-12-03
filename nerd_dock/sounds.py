@@ -1,4 +1,4 @@
-"""Downloaded click assets with bounded, asynchronous playback."""
+"""The desktop's own sounds, one per status, with bounded, asynchronous playback."""
 
 import contextlib
 import shutil
@@ -10,13 +10,31 @@ from pathlib import Path
 READY = "ready"
 CLOSED = "closed"
 CLEANUP = "cleanup"
-SOUND_DIRECTORY = Path(__file__).parent / "assets" / "sounds"
-# Kenney Interface Sounds (CC0): one existing click per event, no synthesis.
-CUE_FILES = {
-    READY: "click_001.wav",
-    CLOSED: "click_002.wav",
-    CLEANUP: "click_003.wav",
+FAILED = "failed"
+
+
+def _system(name: str) -> tuple[Path, ...]:
+    """A system sound; inside a toolbox the host's copy is under /run/host."""
+    return tuple(
+        Path(root) / name
+        for root in ("/usr/share/sounds", "/run/host/usr/share/sounds")
+    )
+
+
+# One sound per status, so it can be told by ear while looking at the text field.
+CUE_PATHS = {
+    READY: _system("freedesktop/stereo/network-connectivity-established.oga"),
+    CLOSED: _system("freedesktop/stereo/network-connectivity-lost.oga"),
+    CLEANUP: _system("freedesktop/stereo/audio-volume-change.oga"),
+    FAILED: _system("freedesktop/stereo/window-attention.oga"),
 }
+
+
+def _first_file(paths: tuple[Path, ...]) -> str | None:
+    try:
+        return next((str(path) for path in paths if path.is_file()), None)
+    except OSError:
+        return None
 
 
 def _stop(process: subprocess.Popen) -> None:
@@ -29,28 +47,20 @@ def _stop(process: subprocess.Popen) -> None:
 
 
 class Sounds:
-    """At most one worker/process and three pending coalesced event cues."""
+    """At most one worker/process and four pending coalesced event cues."""
 
     def __init__(self) -> None:
-        pulse = shutil.which("paplay")
-        self._player = pulse or shutil.which("aplay")
-        self._pulse = bool(pulse)
+        # paplay only: aplay cannot decode the system's Ogg files.
+        self._player = shutil.which("paplay")
+        found = {cue: _first_file(paths) for cue, paths in CUE_PATHS.items()}
+        self._paths = {cue: path for cue, path in found.items() if path}
         self._condition = threading.Condition()
-        self._queue: deque[str] = deque(maxlen=3)
+        self._queue: deque[str] = deque(maxlen=4)
         self._current: str | None = None
         self._closed = False
         self._process: subprocess.Popen | None = None
-        self._paths = {
-            cue: str(SOUND_DIRECTORY / filename) for cue, filename in CUE_FILES.items()
-        }
         self._worker: threading.Thread | None = None
-        if not self._player:
-            return
-        try:
-            if not all(Path(path).is_file() for path in self._paths.values()):
-                self._player = None
-                return
-        except OSError:
+        if not self._player or not self._paths:
             self._player = None
             return
         self._worker = threading.Thread(target=self._run, daemon=True)
@@ -58,7 +68,7 @@ class Sounds:
 
     def play(self, cue: str) -> None:
         """Enqueue an event without waiting for audio; never play per-word sounds."""
-        if cue not in CUE_FILES:
+        if cue not in self._paths:
             return
         with self._condition:
             if self._closed or not self._player:
@@ -115,10 +125,8 @@ class Sounds:
         return not self._closed
 
     def _spawn(self, cue: str) -> subprocess.Popen | None:
-        command = [self._player]
-        # Play the downloaded asset at normal volume, respecting the user's sink.
-        command.append("--volume=65536" if self._pulse else "-q")
-        command.append(self._paths[cue])
+        # Normal stream volume, respecting the user's sink.
+        command = [self._player, "--volume=65536", self._paths[cue]]
         try:
             return subprocess.Popen(  # nosec B603
                 command,

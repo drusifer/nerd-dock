@@ -58,11 +58,15 @@ make room for a rewrite. With Cleanup off, words are inserted immediately as bef
 The window then reports **Cleanup applied.** or **No edits needed.** Skipped or
 failed cleanup also sends a notification, including when the window is hidden.
 
-Stay in the original field while cleanup finishes. If you change the input context,
+You don't have to wait for cleanup. If you press Enter or type after releasing the mic,
+or the app resets or leaves the field, the cleanup is dropped silently and nothing more
+is added, including final words still on their way.
+
+Stay in the original field if you want the cleanup. If you change the input context,
 begin another dictation or quit, the owned preview is finalized as raw text instead
 of applying a late correction. A service failure also preserves the raw passage
 and shows a reason. If automatic delivery is unavailable, open the window to view
-the original and cleaned result, then choose **Copy cleaned text** to paste it
+what changed, then choose **Copy cleaned text** to paste it
 yourself. Copying never happens automatically; raw words are not inserted twice.
 
 Some applications cannot show an inline preview. They receive ordinary raw words
@@ -100,13 +104,23 @@ The process is recycled after 32 sessions and stopped on Quit. It is not kept wa
 until Cleanup has been enabled; turning the preference off prevents cleanup for
 new passages, while the existing process can remain warm until Quit or recycling.
 
-#### Quiet feedback
+When cleanup changes your text, the window shows it inline: removed characters are
+struck through on red and added characters are on green. It stays until the next
+dictation and is never saved to disk.
 
-Downloaded [Kenney Interface Sounds](https://kenney.nl/assets/interface-sounds)
-clicks mark actual events: a different single click when the speech connection
-opens, closes (normally after the final-word flush), or cleanup is successfully
-applied. These CC0 assets are bundled with the app; there are no generated sounds,
-beeps, repeating click patterns or per-word sounds.
+#### Sounds
+
+You can follow the status by ear, without looking away from the text field. These are
+the desktop's own sounds:
+
+| Sound | Meaning |
+|---|---|
+| Connected (`network-connectivity-established`) | Ready: speak now |
+| Disconnected (`network-connectivity-lost`) | Mic off, and the final words have arrived |
+| Volume change (`audio-volume-change`) | Cleanup improved the text. If nothing changed, the underline just disappears, silently |
+| Attention (`window-attention`) | Something failed: mic did not open, connection failed or dropped (once per outage), released before ready, final words not confirmed, or cleanup not applied |
+
+The app bundles no sounds; if a system file or `paplay` is missing, it stays silent.
 Playback is asynchronous and uses the normal output volume; unavailable audio playback does not interrupt
 dictation. Reconnection can produce a new open/close pair for the new connection.
 

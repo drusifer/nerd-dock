@@ -44,12 +44,15 @@ def test_live_words_then_final_transcript_is_rewritten(tmp_path):
     assert not control.processing
     applied.assert_called_once()
     assert control.status == "Cleanup applied."
+    assert control.diff[:2] == (("-", "h"), ("+", "H"))
 
 
 def test_unchanged_result_is_reported_without_claiming_corrections(tmp_path):
-    control, cleaner, _entry, jobs = mode(tmp_path)
+    control, cleaner, entry, jobs = mode(tmp_path)
     cleaner.clean.side_effect = None
     cleaner.clean.return_value = "Hello."
+    applied = control.on_applied = MagicMock()
+    failed = control.on_failed = MagicMock()
     control.set_enabled(True)
     session = control.begin()
     session.receive("Hello. ")
@@ -57,6 +60,10 @@ def test_unchanged_result_is_reported_without_claiming_corrections(tmp_path):
     jobs.pop()()
     control.sync()
     assert control.status == "No edits needed."
+    entry.invalidate_passage.assert_called_once_with(session.token)
+    entry.replace_passage.assert_not_called()
+    applied.assert_not_called()
+    failed.assert_not_called()
 
 
 def test_diagnostics_distinguish_stream_skip_model_and_delivery_without_text(
@@ -129,11 +136,13 @@ def test_unsafe_replacement_keeps_cleaned_result_for_explicit_recovery(tmp_path)
     control.set_enabled(True)
     applied = MagicMock()
     control.on_applied = applied
+    failed = control.on_failed = MagicMock()
     session = control.begin()
     session.receive("hello ")
     control.finish(session)
     jobs.pop()()
     control.sync()
+    failed.assert_called_once()
     assert control.result == "Hello."
     assert control.error
     applied.assert_not_called()
@@ -269,3 +278,23 @@ def test_long_passage_stays_live_without_unbounded_cleanup_buffer(tmp_path):
     assert (
         sum(len(call.args[1]) for call in entry.commit_passage.call_args_list) == 32001
     )
+
+
+def test_abandoned_passage_drops_cleanup_silently(tmp_path):
+    control, _cleaner, entry, jobs = mode(tmp_path)
+    control.set_enabled(True)
+    applied = control.on_applied = MagicMock()
+    failed = control.on_failed = MagicMock()
+    session = control.begin()
+    session.receive("hello ")
+    control.release(session)
+    entry.release_passage.assert_called_once_with(session.token)
+    control.finish(session)
+    session.token.abandoned = True
+    jobs.pop()()
+    control.sync()
+    entry.replace_passage.assert_not_called()
+    applied.assert_not_called()
+    failed.assert_not_called()
+    assert not control.result
+    assert not control.error

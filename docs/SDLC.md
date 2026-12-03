@@ -43,8 +43,8 @@ and Quit kill/reap the owned process group and remove only that namespace,
 best effort; crashes or failed removal can leave it behind. Other CLI history,
 settings and credentials are untouched. Google service-side retention is outside
 Nerd-Dock's control; Nerd-Dock writes no transcript history. No additional Python
-dependency or build target is needed. Quiet click playback uses optional
-`paplay` (from existing pulseaudio-utils) or `aplay`; missing/broken playback leaves
+dependency or build target is needed. Click playback uses optional
+`paplay` (from existing pulseaudio-utils) and GNOME's installed click sound; missing/broken playback leaves
 dictation functional. See the user guide and actual warm-ACP probe evidence.
 
 Source acceptance uses isolated synthetic GTK/IBus fields and the existing test

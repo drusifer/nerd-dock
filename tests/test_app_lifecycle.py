@@ -28,7 +28,7 @@ class TestCleanupNotices(unittest.TestCase):
             processing=False,
             error=None,
             result="",
-            original="",
+            diff=(),
             status="",
         )
         NerdDockApp._refresh(app)

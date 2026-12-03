@@ -10,6 +10,15 @@
 - The portal delivers Activated/Deactivated for Super+Z only while the custom keybinding is cleared; key repeat re-sends Activated.
 
 ## Current Task
+2026-12-03 later: owner goal = know status by ear. network-connectivity-established=ready, -lost=mic
+off, audio-volume-change=cleanup changed text (silent if unchanged), window-attention=failure (incl. release before ready).
+Uncommitted, not installed. Next: owner `make run` and listens.
+
+2026-12-03 SYSTEM CLICK SOUND DONE (supersedes the Kenney/deferred notes below):
+sounds.py plays GNOME alerts/click.ogg (host path or /run/host) via paplay only;
+bundled assets, package-data and aplay fallback removed. Tests+lint pass. Not
+installed/restarted, uncommitted. Next: owner runs `make run` and listens.
+
 2026-12-03 v0.4.0 SOURCE RELEASE HANDOFF: owner says current cleanup works really
 well and explicitly asks to commit/cut release. Version0.4.0 in pyproject + module,
 notes docs/releases/0.4.0.md. Preserve accepted bundled sound implementation;

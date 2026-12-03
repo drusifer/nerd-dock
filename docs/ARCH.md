@@ -42,11 +42,12 @@ processing/recovery controls. `main.py` wires these additions:
 | Module | Added responsibility |
 |---|---|
 | `cleanup_mode.py` | Snapshot the preference per session, drain live words on GTK, schedule bounded cleanup, reject stale results, retain recovery text in memory |
+| `text_diff.py` | Character-level changes between original and cleaned text |
 | `cleanup.py` | Keep one authenticated ACP server warm, create a fresh session per passage, validate model/output and retire its owned namespace |
 | `acp_transport.py` | Serialize bounded JSON-RPC, match request IDs, reject permission/filesystem/terminal requests and enforce deadlines |
 | `ibus_engine.py` | Own a native preedit composition for live preview, then finalize the owned raw or corrected passage once without deleting committed text |
 | `dictation.py` | Finish cleanup only after the stream's final words; keep the input method active until pending work completes |
-| `sounds.py` | Play bundled downloaded click assets asynchronously without interrupting dictation |
+| `sounds.py` | Play one desktop sound per status, asynchronously without interrupting dictation |
 
 With Cleanup off, each session queues raw words for immediate main-thread commit.
 With Cleanup on, a supported client displays them as an owned inline preedit;

@@ -6,9 +6,16 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
 
+from nerd_dock.text_diff import ADDED, REMOVED, Segments
+
 LOOK = {
     True: ("audio-input-microphone-symbolic", "Mic on", "Stop"),
     False: ("microphone-disabled-symbolic", "Mic off", "Start"),
+}
+# Translucent backgrounds stay readable in light and dark themes.
+DIFF_STYLES = {
+    REMOVED: {"background": "rgba(224,27,36,0.35)", "strikethrough": True},
+    ADDED: {"background": "rgba(46,194,126,0.35)"},
 }
 HINT = {
     False: "Press Super+Z to start or stop.",
@@ -21,7 +28,7 @@ class NerdDockWindow(Adw.ApplicationWindow):
 
     def __init__(self, application: Adw.Application) -> None:
         super().__init__(application=application, title="Nerd-Dock")
-        self.set_default_size(420, 400)
+        self.set_default_size(420, 640)
         self.set_hide_on_close(True)
         self._mic_on = False
         self._hold = False
@@ -54,21 +61,29 @@ class NerdDockWindow(Adw.ApplicationWindow):
         settings.add(self._cleanup_row)
         self._cleanup_status = Gtk.Label(wrap=True, xalign=0, visible=False)
         self._result = ""
-        self._recovery = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        self._recovery.set_visible(False)
-        self._recovery_text = Gtk.TextView(
-            editable=False, wrap_mode=Gtk.WrapMode.WORD_CHAR
+        self._diff: Segments = ()
+        self._diff_text = Gtk.TextView(
+            editable=False,
+            cursor_visible=False,
+            wrap_mode=Gtk.WrapMode.WORD_CHAR,
+            left_margin=8,
+            right_margin=8,
+            top_margin=8,
+            bottom_margin=8,
         )
-        recovery_scroll = Gtk.ScrolledWindow(
-            min_content_height=110,
-            max_content_height=180,
+        buffer = self._diff_text.get_buffer()
+        for kind, style in DIFF_STYLES.items():
+            buffer.create_tag(kind, **style)
+        self._diff_scroll = Gtk.ScrolledWindow(
+            min_content_height=220,
+            vexpand=True,
+            visible=False,
+            has_frame=True,
             hscrollbar_policy=Gtk.PolicyType.NEVER,
         )
-        recovery_scroll.set_child(self._recovery_text)
-        self._recovery.append(recovery_scroll)
-        self._copy = Gtk.Button(label="Copy cleaned text")
+        self._diff_scroll.set_child(self._diff_text)
+        self._copy = Gtk.Button(label="Copy cleaned text", visible=False)
         self._copy.connect("clicked", self._copy_result)
-        self._recovery.append(self._copy)
         content = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL,
             spacing=18,
@@ -83,7 +98,8 @@ class NerdDockWindow(Adw.ApplicationWindow):
             self._toggle,
             settings,
             self._cleanup_status,
-            self._recovery,
+            self._diff_scroll,
+            self._copy,
         ):
             content.append(widget)
         clamp = Adw.Clamp(maximum_size=460, tightening_threshold=380, child=content)
@@ -120,18 +136,25 @@ class NerdDockWindow(Adw.ApplicationWindow):
         processing: bool,
         error: str | None,
         result: str,
-        original: str,
+        diff: Segments,
         status: str = "",
     ) -> None:
         message = error or ("Cleaning text…" if processing else status)
         self._cleanup_status.set_label(message)
         self._cleanup_status.set_visible(bool(message))
-        self._recovery.set_visible(bool(result))
-        self._copy.set_sensitive(bool(result))
-        if result != self._result:
-            self._result = result
-            content = f"Original:\n{original}\n\nCleaned:\n{result}" if result else ""
-            self._recovery_text.get_buffer().set_text(content)
+        self._result = result
+        self._copy.set_visible(bool(result))
+        self._diff_scroll.set_visible(bool(diff))
+        if diff != self._diff:
+            self._diff = diff
+            self._show_diff(diff)
+
+    def _show_diff(self, diff: Segments) -> None:
+        buffer = self._diff_text.get_buffer()
+        buffer.set_text("")
+        for kind, text in diff:
+            tags = [kind] if kind in DIFF_STYLES else []
+            buffer.insert_with_tags_by_name(buffer.get_end_iter(), text, *tags)
 
     def _copy_result(self, _button) -> None:
         if self._result:

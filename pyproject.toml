@@ -39,9 +39,6 @@ nerd-dock = "nerd_dock.main:main"
 [tool.setuptools]
 packages = ["nerd_dock"]
 
-[tool.setuptools.package-data]
-nerd_dock = ["assets/sounds/*.wav", "assets/sounds/*.txt", "assets/sounds/*.md"]
-
 [tool.vulture]
 ignore_names = ["do_*"]  # GObject virtual methods, called by IBus
 
