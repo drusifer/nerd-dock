@@ -13,6 +13,8 @@ from nerd_dock.text_diff import changes
 
 logger = logging.getLogger("nerd_dock.cleanup_mode")
 
+UNAVAILABLE = "Cleanup needs the selected model's CLI. Install it and sign in first."
+
 
 def background(job: Callable[[], None]) -> None:
     """A slow model must never block GTK or microphone control."""
@@ -45,8 +47,14 @@ class CleanupMode:
     """Main-thread controller: saved preference, sessions, worker and recovery."""
 
     def __init__(
-        self, cleaner, entry, path: Path, submit: Callable = background
+        self,
+        cleaner,
+        entry,
+        path: Path,
+        submit: Callable = background,
+        comparison=None,
     ) -> None:
+        self.comparison = comparison
         self._cleaner = cleaner
         self._entry = entry
         self._path = path
@@ -69,7 +77,7 @@ class CleanupMode:
             self.enabled = False
         if self.enabled and not cleaner.available:
             self.enabled = False
-            self.error = "Cleanup needs agy. Install and sign in to Antigravity first."
+            self.error = UNAVAILABLE
         self._prepare()
 
     @property
@@ -79,7 +87,7 @@ class CleanupMode:
     def set_enabled(self, enabled: bool) -> None:
         """The current passage keeps the preference it started with."""
         if enabled and not self._cleaner.available:
-            self.error = "Cleanup needs agy. Install and sign in to Antigravity first."
+            self.error = UNAVAILABLE
             return
         try:
             self._path.parent.mkdir(parents=True, exist_ok=True)
@@ -89,6 +97,21 @@ class CleanupMode:
             return
         self.enabled = enabled
         self.error = None
+        self._prepare()
+
+    @property
+    def models(self) -> tuple[str, ...]:
+        names = getattr(self._cleaner, "names", ())
+        return names if isinstance(names, tuple) else ()  # () for a single cleaner
+
+    @property
+    def model(self) -> str:
+        return getattr(self._cleaner, "selected", "")
+
+    def set_model(self, name: str) -> None:
+        """Applies from the next cleanup."""
+        self._cleaner.select(name)
+        self.error = None if self._cleaner.available else UNAVAILABLE
         self._prepare()
 
     def _prepare(self) -> None:
@@ -111,6 +134,8 @@ class CleanupMode:
         self.error = None
         self.status = ""
         self.result, self.diff = "", ()
+        if self.comparison:
+            self.comparison.clear()
         return session
 
     def drain(self, session: Session) -> None:
@@ -189,12 +214,17 @@ class CleanupMode:
     def _launch(self, session: Session) -> None:
         self._busy = True
         self.status = "Cleaning text…"
+        context = getattr(session.token, "context", "")
+        context = context if isinstance(context, str) else ""
+        report = None
+        if self.comparison:
+            report = self.comparison.start(session.text, context)
         logger.info("Cleanup phase=started input_chars=%d", len(session.text))
 
         def work() -> None:
             started = time.monotonic()
             try:
-                value = self._cleaner.clean(session.text)
+                value = self._cleaner.clean(session.text, context)
                 error = None
             except CleanupError as exc:
                 value = ""
@@ -202,13 +232,15 @@ class CleanupMode:
             except Exception:
                 # The CLI's error/body may contain text or credentials.
                 value = ""
-                error = "Cleanup failed. Check Antigravity sign-in; original text kept."
+                error = "Cleanup failed. Check the model's sign-in; original text kept."
             logger.info(
                 "Cleanup phase=model_finished elapsed_ms=%d output_chars=%d failed=%s",
                 (time.monotonic() - started) * 1000,
                 len(value),
                 bool(error),
             )
+            if report:
+                report(time.monotonic() - started, value, error)
             self._results.put((session, value, error))
 
         self._submit(work)
@@ -282,6 +314,8 @@ class CleanupMode:
         self._pending = self._latest = None
         self.result, self.diff = "", ()
         try:
+            if self.comparison:
+                self.comparison.cancel()
             self._cleaner.cancel()
         finally:
             if latest and latest.token is not None:

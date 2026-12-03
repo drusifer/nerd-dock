@@ -10,6 +10,11 @@
 - The portal delivers Activated/Deactivated for Super+Z only while the custom keybinding is cleared; key repeat re-sends Activated.
 
 ## Current Task
+2026-12-03 14:05 Compare models (opt-in side by side: Claude sonnet + Codex CLI,
+tools off) and field text as cleanup context (IBus surrounding text) built;
+140 tests+lint pass; synthetic live probe of all three OK. Uncommitted, not
+installed. Next: owner make run, tries real apps, then commit if asked.
+
 2026-12-03 later: owner goal = know status by ear. network-connectivity-established=ready, -lost=mic
 off, audio-volume-change=cleanup changed text (silent if unchanged), window-attention=failure (incl. release before ready).
 Uncommitted, not installed. Next: owner `make run` and listens.

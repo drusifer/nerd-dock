@@ -30,8 +30,12 @@ def _run_app() -> int:
     from nerd_dock.app import NerdDockApp
     from nerd_dock.cleanup import AgyCleaner
     from nerd_dock.cleanup_mode import CleanupMode
+    from nerd_dock.codex_server import CodexCleaner
+    from nerd_dock.comparison import Comparison
     from nerd_dock.dictation import Dictation
     from nerd_dock.ibus_engine import IBusTextEntry
+    from nerd_dock.model_choice import ModelChoice
+    from nerd_dock.other_models import ClaudeCleaner
     from nerd_dock.portal_shortcut import PortalShortcut
     from nerd_dock.sounds import CLEANUP, CLOSED, FAILED, READY, Sounds
     from nerd_dock.talk_mode import TalkMode
@@ -52,8 +56,15 @@ def _run_app() -> int:
 
     logger.info("Dictation server: %s", asr_url(SERVER_URL))
     # argv carries --gapplication-service when D-Bus starts us: no window then.
-    mode_file = Path(GLib.get_user_config_dir()) / "nerd-dock" / "cleanup-mode"
-    cleanup = CleanupMode(AgyCleaner(), text_entry, mode_file)
+    config = Path(GLib.get_user_config_dir()) / "nerd-dock"
+    models = (AgyCleaner(), ClaudeCleaner(), CodexCleaner())
+    choice = ModelChoice(models, config / "cleanup-model")
+    comparison = Comparison(
+        models, config / "compare-mode", primary=lambda: choice.selected
+    )
+    cleanup = CleanupMode(
+        choice, text_entry, config / "cleanup-mode", comparison=comparison
+    )
     cleanup.on_applied = lambda: sounds.play(CLEANUP)
     cleanup.on_failed = lambda: sounds.play(FAILED)
     dictation = Dictation(new_stream, text_entry, cleanup)

@@ -24,3 +24,8 @@ def changes(original: str, cleaned: str) -> Segments:
         if end > k:
             segments.append((ADDED, after[k:end]))
     return tuple(segments)
+
+
+def cleaned_text(segments: Segments) -> str:
+    """The cleaned side of the changes, for copying."""
+    return "".join(text for kind, text in segments if kind != REMOVED)

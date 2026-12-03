@@ -62,7 +62,7 @@ class TestAppLifecycle(unittest.TestCase):
         if not Gtk.init_check() or Gdk.Display.get_default() is None:
             raise unittest.SkipTest("desktop display unavailable")
 
-    def run_quit_button(self, dictation, talk_mode, cleanup=None):
+    def run_quit_button(self, dictation, talk_mode, cleanup=None, use_x=False):
         app = NerdDockApp(dictation, talk_mode, cleanup)
         app_id = "io.github.drusifer.NerdDock.Test" + uuid.uuid4().hex
         app.set_application_id(app_id)
@@ -77,8 +77,11 @@ class TestAppLifecycle(unittest.TestCase):
             self.assertEqual(button.get_action_name(), "app.quit")
             result["window"] = window
             result["clicked"] = True
-            button.emit("clicked")
-            button.emit("clicked")  # a second click must not repeat teardown
+            if use_x:
+                window.close()
+            else:
+                button.emit("clicked")
+                button.emit("clicked")  # a second click must not repeat teardown
             return False
 
         def timeout():
@@ -125,6 +128,13 @@ class TestAppLifecycle(unittest.TestCase):
         GLib.timeout_add(550, lambda: (loop.quit(), False)[1])
         loop.run()
         self.assertEqual(dictation.sync.call_count, calls_at_quit)
+
+    def test_title_bar_close_quits_like_the_quit_button(self):
+        dictation = MagicMock(mic_on=False, last_error=None)
+        talk_mode = MagicMock(hold=False)
+        self.run_quit_button(dictation, talk_mode, use_x=True)
+        dictation.shutdown.assert_called_once()
+        talk_mode.shutdown.assert_called_once()
 
     def test_shortcut_shutdown_failure_still_releases_dictation(self):
         dictation = MagicMock(mic_on=False, last_error=None)

@@ -377,3 +377,81 @@ make: *** [Makefile:44: lint] Error 201
 ---
 [<small>2026-12-03 13:59:14</small>] [**Neo**]->[**all**] *swe commit*:
  Owner confirms it works great and asks to commit and push. Committing today's sound, diff-view and abandon-cleanup work to main; no version bump or tag. Why: capture accepted state.
+
+---
+[<small>2026-12-03 14:04:55</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+(process:296580): IBUS-WARNING **: 14:04:51.058: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-03 14:05:11</small>] [**Neo**]->[**User**] *handoff*:
+ Compare models switch + field context built; 140 tests/lint pass; synthetic probe: all 3 answer with context. Why: owner wants to try Claude/Codex. Real-app context reading unverified; not committed. @User make run.
+
+---
+[<small>2026-12-03 14:07:50</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+(process:297965): IBUS-WARNING **: 14:07:46.076: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-03 14:07:50</small>] [**Neo**]->[**User**] *handoff*:
+ Compare now shows three panels (Gemini, Claude, Codex), each with time and diff. Why: owner request. Not installed/committed. @User make run.
+
+---
+[<small>2026-12-03 14:09:47</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+(process:299017): IBUS-WARNING **: 14:09:42.714: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-03 14:09:56</small>] [**Neo**]->[**User**] *handoff*:
+ Shared cleanup prompt now removes filler 'like', keeps meaningful uses. Why: owner request. Probed all three with synthetic sentence; not committed.
+
+---
+[<small>2026-12-03 14:22:16</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+(process:304223): IBUS-WARNING **: 14:22:12.139: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-03 14:22:20</small>] [**Neo**]->[**User**] *handoff*:
+ Codex compare now gpt-6-luna low effort; Claude stays sonnet (measured faster than haiku, 3 runs each). Why: owner wants fastest. Not committed. @User make run.
+
+---
+[<small>2026-12-03 14:51:32</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+(process:314109): IBUS-WARNING **: 14:51:27.353: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-03 14:51:32</small>] [**Neo**]->[**User**] *handoff*:
+ Cleanup model dropdown (Gemini/Claude/Codex), default Codex, saved. Compare runs the other two. Why: owner switches when tokens run out. Not committed. @User make run.
+
+---
+[<small>2026-12-03 14:52:00</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+(process:314756): IBUS-WARNING **: 14:51:55.358: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-03 14:52:00</small>] [**Neo**]->[**User**] *handoff*:
+ One-click copy of cleaned text: button under diff and icon on each comparison panel. Why: owner request. Not committed. @User make run.
+
+---
+[<small>2026-12-03 16:20:31</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+○
+│╲
+│ ○
+○ ░
+░    gitleaks
+
+4:20PM INF 137 commits scanned.
+4:20PM INF scanned ~12134456 bytes (12.13 MB) in 712ms
+4:20PM INF no leaks found
+
+---
+[<small>2026-12-03 16:20:36</small>] [**Neo**]->[**all**] *swe commit*:
+ Owner: commit, push, redeploy. 148 tests/lint/secret scan pass. Committing model choice, compare view, field context, copy buttons, X=quit to main. Why: owner accepted.

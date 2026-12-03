@@ -14,7 +14,7 @@ def mode(tmp_path):
     entry.begin_passage.side_effect = lambda: SimpleNamespace(sensitive=False)
     entry.replace_passage.return_value = True
     cleaner = MagicMock(available=True)
-    cleaner.clean.side_effect = lambda text: text.strip().capitalize() + "."
+    cleaner.clean.side_effect = lambda text, _context: text.strip().capitalize() + "."
     jobs = []
     control = CleanupMode(cleaner, entry, tmp_path / "cleanup-mode", jobs.append)
     return control, cleaner, entry, jobs
@@ -36,7 +36,7 @@ def test_live_words_then_final_transcript_is_rewritten(tmp_path):
     assert len(jobs) == 1
     jobs.pop()()
     control.sync()
-    cleaner.clean.assert_called_once_with("hello world ")
+    cleaner.clean.assert_called_once_with("hello world ", "")
     entry.seal_passage.assert_called_once_with(session.token)
     entry.replace_passage.assert_called_once_with(
         session.token, "hello world ", "Hello world. "
@@ -212,7 +212,7 @@ def test_missing_cli_cannot_enable_cleanup(tmp_path):
     cleaner.available = False
     control.set_enabled(True)
     assert not control.enabled
-    assert "agy" in control.error
+    assert "CLI" in control.error
 
 
 def test_warmup_only_when_cleanup_is_enabled_and_on_saved_restart(tmp_path):

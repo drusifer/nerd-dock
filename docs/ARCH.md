@@ -43,6 +43,11 @@ processing/recovery controls. `main.py` wires these additions:
 |---|---|
 | `cleanup_mode.py` | Snapshot the preference per session, drain live words on GTK, schedule bounded cleanup, reject stale results, retain recovery text in memory |
 | `text_diff.py` | Character-level changes between original and cleaned text |
+| `other_models.py` | Tool-less one-shot Claude CLI call |
+| `codex_server.py` | Warm, tool-less `codex app-server`, fresh thread per passage |
+| `model_choice.py` | Saved cleanup model; forwards to that adapter |
+| `comparison.py` | Opt-in side-by-side results, memory only |
+| `diff_view.py` | Highlighted change view |
 | `cleanup.py` | Keep one authenticated ACP server warm, create a fresh session per passage, validate model/output and retire its owned namespace |
 | `acp_transport.py` | Serialize bounded JSON-RPC, match request IDs, reject permission/filesystem/terminal requests and enforce deadlines |
 | `ibus_engine.py` | Own a native preedit composition for live preview, then finalize the owned raw or corrected passage once without deleting committed text |

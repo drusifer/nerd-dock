@@ -60,6 +60,21 @@ class AcpConnection:
         self._buffer = bytearray(rest)
         return bytes(line)
 
+    def send_notification(self, method: str, deadline: float) -> None:
+        self._send({"jsonrpc": "2.0", "method": method}, deadline)
+
+    def read(self, deadline: float) -> dict:
+        """The next message, for servers that report completion by notification."""
+        try:
+            message = json.loads(self._line(deadline))
+        except (ValueError, UnicodeError):
+            raise AcpError("Cleanup returned an invalid response.") from None
+        if not isinstance(message, dict):
+            raise AcpError("Cleanup returned an invalid response.")
+        if "method" in message and "id" in message:
+            self._deny(message, deadline)
+        return message
+
     def _deny(self, message: dict, deadline: float) -> None:
         if message["method"] == "session/request_permission":
             response = {"result": {"outcome": {"outcome": "cancelled"}}}

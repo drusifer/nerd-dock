@@ -81,7 +81,8 @@ It still never deletes existing document text.
 
 #### Setup and timing
 
-Cleanup requires an already installed and signed-in **Antigravity CLI (`agy` 1.5.22)**.
+Each model needs its own installed, signed-in CLI (`codex`, `claude` or `agy`). The
+rest of this section describes Gemini, which uses **Antigravity CLI (`agy` 1.5.22)**.
 Authenticate using `agy` before enabling Cleanup. Nerd-Dock searches the process
 PATH and then `~/.local/bin/agy`; it does not install the CLI or reuse your STT key.
 If the CLI is missing, Cleanup stays off and the window explains what is needed.
@@ -108,6 +109,30 @@ When cleanup changes your text, the window shows it inline: removed characters a
 struck through on red and added characters are on green. It stays until the next
 dictation and is never saved to disk.
 
+#### Choosing the model
+
+**Cleanup model** selects Codex (default), Claude or Gemini, using that command-line
+tool's own sign-in. Switch when one reaches its usage limit; there is no automatic
+fallback. The choice is saved and applies from the next cleanup.
+
+#### Context from the text box
+
+Cleanup also receives the text already in the box, up to 8,000 characters around the
+cursor, as reference only: it is never rewritten. This works only in apps that report
+their text to the input method, and never in private fields.
+
+#### Compare models
+
+With **Cleanup** and **Compare models** on, the same dictation and context are also
+sent to Claude and Codex through your signed-in CLIs. The selected model fills the box; the
+window shows one panel each for Gemini, Claude and Codex, with its time and changes.
+Gemini and Codex are kept running while Claude starts per passage, which affects
+the times. This counts against those plans, and their
+data settings apply. Both run with tools turned off. Off by default.
+
+**Copy cleaned text** under the change view, and the copy icon on each comparison
+panel, put that cleaned text on the clipboard with one click.
+
 #### Sounds
 
 You can follow the status by ear, without looking away from the text field. These are
@@ -126,8 +151,8 @@ dictation. Reconnection can produce a new open/close pair for the new connection
 
 #### Text handling
 
-Enabling Cleanup sends the completed transcript to **Gemini through your `agy`
-account**. Nerd-Dock keeps pending/recovery text in memory, clears it on quit, and
+Enabling Cleanup sends the completed transcript, and any text box context, to the
+**selected model through your own CLI account**. Nerd-Dock keeps pending/recovery text in memory, clears it on quit, and
 does not write transcript history or include transcripts in logs or notifications.
 Diagnostics record only cleanup phases, character counts, durations and static
 skip/context-change reasons to distinguish a model failure from a delivery failure.
@@ -152,9 +177,10 @@ installs current source and opens a fresh window. This also restores and rebinds
 the hold-to-talk shortcut in the right order. If the old instance cannot stop,
 the command fails before reinstalling instead of showing a stale window.
 
-**Quit** closes the window, stops microphone capture and any active cleanup
-request, releases the shortcut and exits. Closing the window with its title-bar
-close button still leaves Nerd-Dock running in the background.
+**Quit** and the title-bar **X** do the same thing: close the window, stop microphone
+capture and the model processes, release the shortcut and exit. Minimize the window to
+keep dictating with it out of the way. After quitting, Super+Z starts Nerd-Dock again;
+in hold mode the key goes back to its toggle behavior until the app is running.
 
 ## Keyboard shortcut
 

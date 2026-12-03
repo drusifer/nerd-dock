@@ -21,6 +21,8 @@ ENGINE_NAME = "nerd-dock"
 COMPONENT_NAME = "io.github.drusifer.NerdDock"
 FALLBACK_ENGINE = "xkb:us::eng"
 MAX_PASSAGE_CHARS = 32768
+MAX_CONTEXT_CHARS = 8000
+SURROUNDING_CAPABILITY = 32  # IBus.Capabilite.SURROUNDING_TEXT
 
 
 @dataclass
@@ -35,6 +37,7 @@ class Passage:
     released: bool = False  # the mic is off; final words may still be coming
     abandoned: bool = False  # the user moved on: add nothing more to the field
     reason: str = "preview_unavailable"
+    context: str = ""  # text already in the field, reference for cleanup only
 
 
 def _hide_preedit(engine) -> None:
@@ -79,8 +82,21 @@ class NerdDockEngine(IBus.Engine):
         self._sensitive = False
         NerdDockEngine.current = self
 
+    def do_enable(self) -> None:
+        self.get_surrounding_text()  # asks the client to start reporting it
+
     def do_focus_in(self) -> None:
         NerdDockEngine.current = self
+        self.get_surrounding_text()
+
+    def field_text(self) -> str:
+        """What the app reports around the cursor; empty if it reports nothing."""
+        if self._sensitive or not self._capabilities & SURROUNDING_CAPABILITY:
+            return ""
+        text, cursor, _anchor = self.get_surrounding_text()
+        value = text.get_text() or ""
+        start = max(0, min(cursor - MAX_CONTEXT_CHARS // 2, len(value)))
+        return value[start : start + MAX_CONTEXT_CHARS]
 
     def do_focus_out(self) -> None:
         _native_finished(self, "focus_out")
@@ -169,6 +185,8 @@ class IBusTextEntry:
         engine = NerdDockEngine.current
         sensitive = bool(getattr(engine, "_sensitive", False)) if engine else False
         token = Passage(engine=engine, sensitive=sensitive)
+        if engine is not None and not sensitive:
+            token.context = engine.field_text()  # before our preview appears
         self._passage = token
         token.valid = bool(
             engine is not None

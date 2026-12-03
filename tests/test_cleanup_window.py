@@ -15,6 +15,7 @@ from gi.repository import Adw, Gdk, GLib, Gtk
 
 from nerd_dock.app import NerdDockApp
 from nerd_dock.cleanup_mode import CleanupMode
+from nerd_dock.comparison import Result
 from nerd_dock.window import NerdDockWindow
 
 
@@ -113,6 +114,48 @@ class TestCleanupWindow(unittest.TestCase):
         finally:
             window.destroy()
 
+    def test_model_dropdown_reports_only_the_users_choice(self):
+        app = Adw.Application(application_id="io.github.drusifer.NerdDock.ModelTest")
+        app.register(None)
+        window = NerdDockWindow(app)
+        try:
+            application = MagicMock()
+            with patch.object(window, "get_application", return_value=application):
+                window.show_models(("Gemini", "Claude", "Codex"), "Codex")
+                application.activate_action.assert_not_called()
+                window._model_row.set_selected(1)
+            name, value = application.activate_action.call_args.args
+            self.assertEqual((name, value.get_string()), ("cleanup-model", "Claude"))
+        finally:
+            window.destroy()
+
+    def test_each_model_comparison_is_shown_and_cleared(self):
+        app = Adw.Application(application_id="io.github.drusifer.NerdDock.CompareTest")
+        app.register(None)
+        window = NerdDockWindow(app)
+        try:
+            results = (
+                Result("Claude", "1.2s", (("+", "Hi."),)),
+                Result("Codex", "2.0s No changes"),
+            )
+            window.show_comparison(results)
+            header = window._comparisons.get_first_child()
+            self.assertEqual(header.get_first_child().get_label(), "Claude · 1.2s")
+            clipboard = MagicMock()
+            with patch.object(window, "get_clipboard", return_value=clipboard):
+                header.get_last_child().emit("clicked")
+                window.show_cleanup(
+                    True, False, None, "", (("-", "h"), ("+", "H"), (" ", "i"))
+                )
+                self.assertTrue(window._copy.get_visible())
+                window._copy.emit("clicked")
+            copied = [call.args[0] for call in clipboard.set.call_args_list]
+            self.assertEqual(copied, ["Hi.", "Hi"])
+            window.show_comparison(())
+            self.assertIsNone(window._comparisons.get_first_child())
+        finally:
+            window.destroy()
+
     def test_real_cleanup_action_persists_and_is_independent(self):
         # GTK's process-wide application/default-context state survives other
         # lifecycle tests. Exercise this native action in its own app process.
@@ -174,7 +217,7 @@ class TestCleanupWindow(unittest.TestCase):
                 app.change_action_state("cleanup", GLib.Variant("b", False))
                 app.change_action_state("cleanup", GLib.Variant("b", True))
                 self.assertFalse(app.get_action_state("cleanup").get_boolean())
-                self.assertIn("agy", app._window._cleanup_status.get_label())
+                self.assertIn("CLI", app._window._cleanup_status.get_label())
             finally:
                 app._window.destroy()
                 mode.shutdown()

@@ -59,7 +59,16 @@ class NerdDockApp(Adw.Application):
             )
             self._cleanup_action.connect("change-state", self._set_cleanup)
             self.add_action(self._cleanup_action)
+        if self._cleanup and self._cleanup.comparison:
+            compare = Gio.SimpleAction.new_stateful(
+                "compare",
+                None,
+                GLib.Variant.new_boolean(self._cleanup.comparison.enabled),
+            )
+            compare.connect("change-state", self._set_compare)
+            self.add_action(compare)
         self._window = NerdDockWindow(self)
+        self._add_model_choice()
         self._dictation.on_error = self._failed
         self._actions = DictationActions(
             self._dictation, self._talk_mode, self, self._changed
@@ -81,6 +90,28 @@ class NerdDockApp(Adw.Application):
         self._cleanup.set_enabled(value.get_boolean())
         self._refresh()
 
+    def _add_model_choice(self) -> None:
+        models = getattr(self._cleanup, "models", ())
+        if not models:
+            return
+        action = Gio.SimpleAction.new_stateful(
+            "cleanup-model",
+            GLib.VariantType.new("s"),
+            GLib.Variant.new_string(self._cleanup.model),
+        )
+        action.connect("activate", self._set_model)
+        self.add_action(action)
+        self._window.show_models(models, self._cleanup.model)
+
+    def _set_model(self, action, value) -> None:
+        self._cleanup.set_model(value.get_string())
+        action.set_state(value)
+        self._refresh()
+
+    def _set_compare(self, action, value) -> None:
+        self._cleanup.comparison.set_enabled(value.get_boolean())
+        action.set_state(value)
+
     def _refresh(self) -> bool:
         if self._shutting_down:
             return False
@@ -100,6 +131,8 @@ class NerdDockApp(Adw.Application):
             if self._cleanup.error and self._cleanup.error != self._cleanup_error:
                 self._notify(self._cleanup.error, identifier="cleanup")
             self._cleanup_error = self._cleanup.error
+            if comparison := getattr(self._cleanup, "comparison", None):
+                self._window.show_comparison(comparison.results)
         return True
 
     def do_activate(self) -> None:
