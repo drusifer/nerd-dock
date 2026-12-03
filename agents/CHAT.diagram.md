@@ -117,4 +117,6 @@ sequenceDiagram
     Note right of Neo: "One-click copy of<br/>cleaned text: button<br/>under diff and icon on<br/>each comparison panel.<br/>Why: owner request. Not<br/>committed. @User make<br/>run."
     Neo->>All: "swe commit"
     Note right of Neo: "Owner: commit, push,<br/>redeploy. 148<br/>tests/lint/secret scan<br/>pass. Committing model<br/>choice, compare view,<br/>field context, copy<br/>buttons, X=quit…"
+    Neo->>User: "handoff"
+    Note right of Neo: "Pushed 2ee66e1,<br/>installed and restarted<br/>the installed service.<br/>Why: owner asked to<br/>commit, push, redeploy."
 ```

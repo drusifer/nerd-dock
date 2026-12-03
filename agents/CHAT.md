@@ -455,3 +455,15 @@ make: *** [Makefile:44: lint] Error 201
 ---
 [<small>2026-12-03 16:20:36</small>] [**Neo**]->[**all**] *swe commit*:
  Owner: commit, push, redeploy. 148 tests/lint/secret scan pass. Committing model choice, compare view, field context, copy buttons, X=quit to main. Why: owner accepted.
+
+---
+[<small>2026-12-03 16:20:42</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make install | /var/home/drusifer/Projects/nerd-dock/build/build.out
+- nerd-dock
+()
+task: [install-shortcut] PYTHONPATH=. python3 -m nerd_dock.shortcut
+Super+Z now runs: gapplication action io.github.drusifer.NerdDock toggle
+
+---
+[<small>2026-12-03 16:21:03</small>] [**Neo**]->[**User**] *handoff*:
+ Pushed 2ee66e1; installed and restarted the installed service. Why: owner asked to commit, push, redeploy.
