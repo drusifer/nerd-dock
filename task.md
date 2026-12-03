@@ -1,80 +1,163 @@
-# Sprint 1 Task Board: Nerd-Dock the GNOME way
+# Sprint 2 Task Board: Cleanup mode
 
-*   **Goal**: Dictation runs as a native GNOME app. Words are committed through an IBus engine, controlled from a libadwaita window, a shortcut and a Quick Settings extension, with notifications and background status. The AppIndicator tray and `ydotool` are removed.
-*   **Tier**: Tier 1 (Major)
-*   **Branch**: `main` (per `docs/SDLC.md`: no branch unless the user asks; agents commit only when asked)
-*   **Status**: Phases 0–3 built; simplified 2026-11-28 to mic on/off (ADR-0005). Phases 4 and 5 not scheduled. Awaiting owner voice check of the on/off build, then closeout.
-*   **Stories / architecture**: `docs/sprints/USER_STORIES_SPRINT1.md`; ADRs in `docs/DECISIONS.md`; design security review in `agents/switch/reviews/2026-11-28-sprint1-design.md`
+- **Goal:** Show dictated words in a native live inline preview with Cleanup on,
+  then commit corrected grammar after stopping through measured Gemini/`agy`.
+  Cleanup off retains immediate committed words. Add a separate
+  remembered Cleanup switch; preserve raw text whenever cleanup/replacement fails.
+- **Tier:** Tier 1 — CLI/service and asynchronous input-context boundaries.
+- **Branch:** `main`; no commit, push, version bump or installed-app replacement requested.
+- **Status:** Complete — source milestone launched; installed application and git/release actions unchanged.
+- **Stories / design:** `docs/sprints/USER_STORIES_SPRINT2.md`, ADR-0007.
+- **Prior sprint:** `docs/sprints/TASK_SPRINT1_PENDING_SNAPSHOT.md` preserves
+  unfinished Sprint 1 items as pending, not completed or silently discarded.
+- **Levels:** L1 bounded artifact; L2 connected files/known behavior;
+  L3 cross-boundary flow or external contract. No task requires L4 scope.
+- **Plan review:** Morpheus APPROVE, `rubric PLAN: SIZE=A GATE=A VERIF=A
+  ALIGN=A OWNER=A LEVEL=A` (2026-12-02). Reviews are separate bounded phases
+  so every coding increment still follows Trin → Switch → Morpheus.
 
----
+## Stage 0: SDLC gate
 
-## Stage 0: SDLC Gate (Blocker)
+- [x] **0.1 (L1)** Verify existing SDLC and git/release policy. **Owner:** Mouse.
+  **Trace:** sprint governance. **Verification:** `docs/SDLC.md` read; build and
+  branch policies applied; existing test/lint/security targets remain unchanged.
+- [x] **0.2 (L2)** Story/design reviews. **Owner:** Morpheus. **Trace:** STORIES,
+  ARCH and security design gate. **Verification:** Smith Gate 1/Gate 2 and Switch
+  design verdicts in `agents/CHAT.md` and sprint design-review report.
 
-- [x] **Task 0.1:** Verify `docs/SDLC.md` exists and is current. (*Owner: Mouse | Trace: N/A — sprint gate | Verification: `test -f docs/SDLC.md`*)
+## Phase 0 — Optional runtime prerequisite (`*spike`)
 
----
+- [x] **P0.1 (L2)** Record `agy` runtime/auth requirements and source-only smoke
+  workflow; verify existing build mechanism. No download/installation or new
+  language/package manager. **Owner:** Tank. **Trace:** architecture §7.
+  **Verification:** SDLC records optional prerequisite, installed `agy --help`
+  contract and `agy models` discovery; no credential material committed.
+  **Evidence:** Tank documented optional runtime and verified agy 1.5.22;
+  Makefile/Taskfile/mise inspected unchanged, 2026-12-02. Full closeout still pending.
 
-## Sprint Execution Phases
+## Phase 1 — Prove external contracts (`*spike`)
 
-Complexity levels follow the template definitions (L1 bounded … L4 systemic).
+- [x] **P1.1 (L3)** Measure available Gemini cleanup models on synthetic text;
+  validate structured stdin/output, permission denial and cleanup of this feature's
+  own CLI records. **Owner:** Neo. **Trace:** NDOCK-9 AC6, architecture §5–6.
+  **Verification:** `agents/neo/agy_spike.md` records commands/options, timings,
+  output quality and actual storage limits; no unsupported no-history claim.
+- [x] **P1.2 (L3)** Prove IBus native-preview ownership and safe finalization using
+  synthetic data. **Owner:** Neo. **Trace:** NDOCK-9 AC2, NDOCK-10 AC3.
+  **Verification:** `agents/neo/input_rewrite_spike.md`; cached document deletion
+  rejected by SEC-004, prove native preedit and exactly-once commit in actual GTK.
+- [x] **P1.3 (L2)** Review findings; reconcile executable contracts and limitations
+  with architecture before acceptance. **Owner:** Morpheus. **Trace:** ADR-0007.
+  **Verification:** finding review in CHAT.md; supported behavior documented;
+  no automatic rewrite where safe validation cannot be proved.
 
-### Phase 0: Build Environment
-*Phase goal: the toolbox can build, test and install the new stack.*
-- [x] **Task 0.2 (L2):** Add `gtk4`, `libadwaita` and `ibus-libs` to `install-system-deps`, and record GJS as a second language in `docs/SDLC.md`. Install targets are added in the phase that creates their files (IBus component: Phase 2, desktop file: Phase 3, `extension-install`: Phase 5). Old packages are removed in the phase that deletes the code using them (`ydotool`: Phase 2; `gtk3`, ayatana, `libnotify`: Phase 3). (*Owner: Tank | Trace: ARCH §7, STORY-NDOCK-7 | Verification: `make install-system-deps && make setup && make test && make lint`*)
+## Phase 2 — Implement cleanup adapter and safe entry (`*impl`)
 
-### Phase 1: Spike — prove IBus and portals on GNOME 51
-*Phase goal: answer the open questions before building on them.*
-- [x] **Task 1.1 (L3):** Spike, reported to `agents/neo/ibus_spike_Summary_2026-11-28.md`. Answer each of these:
-  - Engine registration (component XML location, system or per-user, or runtime `register_component`), and whether the engine appears in Settings.
-  - Automatic switching to the engine and restoring the previous source, including what the input-source indicator shows.
-  - `commit_text` into gedit, a terminal, a Flatpak app and VS Code (`--enable-wayland-ime`).
-  - GlobalShortcuts.
-  - Background portal for a host app.
+- [x] **P2.1 (L3)** Tests first, then bounded `AgyCleaner` and token-scoped IBus
+  live preedit/cleaned commit/original finalization. Remove document deletion
+  entirely to fix SEC-004. **Owner:** Neo. **Trace:** NDOCK-9, NDOCK-10;
+  ADR-0007. **Verification:** `bobp make test ARGS="-k 'cleanup or passage'"`
+  red/green evidence and real-binary/IBus findings from Phase 1.
+- [x] **P2.2 (L2)** Verify adapter and entry criteria, including invalid results,
+  bounds/timeouts, focus/private contexts and exactly-once native preview finalization.
+  **Owner:** Trin. **Trace:** NDOCK-9 AC2/3/6; NDOCK-10 AC1/3/5/6.
+  **Verification:** targeted test evidence and UAT matrix results; do not rerun
+  unchanged tests solely to duplicate a count.
+- [x] **P2.3 (L3)** Security review of the adapter/IBus diff after Trin verification.
+  **Owner:** Switch. **Trace:** design threat model. **Verification:**
+  `security gate (phase 2): ...` with permission/storage/process and exact-span evidence.
 
-  (*Owner: Neo | Trace: Open Questions 1–2, ARCH §8 | Verification: spike report exists and answers each listed question with observed evidence*)
-- [x] **Task 1.2 (L2):** Review the spike; amend the architecture or this board; drop STORY-NDOCK-5 if the Background portal is unsupported. (*Owner: Morpheus | Trace: ADR-0001/0002 | Verification: decision posted in `agents/CHAT.md`; board updated*)
+## Phase 3 — Adapter/entry review gate (`*review`)
 
-### Phase 2: IBus text entry (STORY-NDOCK-1)
-*Phase goal: recognised words are committed through the engine, and `ydotool` is gone.*
-- [x] **Task 2.1 (L3):** TDD `ibus_engine.py`:
-  - register, activate, restore, commit;
-  - a pass-through key handler with a no-logging test (SEC-001);
-  - wire `StreamingSTT.type_text` through `GLib.idle_add`;
-  - delete `typing_tools.py`, its tests and docs (refactor-technique sweep).
+- [x] **P3.1 (L2)** Review boundedness, ownership and verified contract limitations.
+  **Owner:** Morpheus. **Trace:** ADR-0007. **Verification:** explicit phase-2
+  code-review verdict after Trin and Switch; no integration acceptance before pass.
 
-  (*Owner: Neo | Trace: STORY-NDOCK-1, ADR-0001, SEC-001 | Verification: `make test && make lint`*)
-- [ ] **Task 2.2 (L2):** UAT STORY-NDOCK-1 AC1–5 on the desktop. *AC2–AC5 checked 2026-11-28; AC1 (spoken words in gedit and a terminal) needs the owner.* (*Owner: Trin | Trace: STORY-NDOCK-1 | Verification: UAT verdict and evidence in `agents/CHAT.md`*)
-- [x] **Task 2.3 (L2):** Security review of the Phase 2 diff against SEC-001. (*Owner: Switch | Trace: SEC-001 | Verification: `security gate (phase 2): ...` in `agents/CHAT.md`*)
-- [x] **Task 2.4 (L2):** Code review. (*Owner: Morpheus | Trace: ADR-0001 | Verification: review result in `agents/CHAT.md`*)
+## Phase 4 — Session orchestration and window toggle (`*impl`)
 
-### Phase 3: App window and notifications (STORY-NDOCK-2, STORY-NDOCK-6)
-*Phase goal: every control lives in a GNOME window, and the tray is gone.*
-- [x] **Task 3.1 (L3):** TDD `app.py` (actions including stateful `state`, poll, `hold()`, uniqueness) and `window.py`. Add the desktop file. Delete `ui_indicator.py` and AppIndicator; rewrite `tests/test_ui.py`. Thin `main.py`. (*Owner: Neo | Trace: STORY-NDOCK-2, ADR-0003, ADR-0004 | Verification: `make test && make lint`*)
-- [x] **Task 3.2 (L1):** `Gio.Notification` for start, pause, stop and errors, with no transcript text. (*Owner: Neo | Trace: STORY-NDOCK-6 | Verification: `make test`*)
-- [ ] **Task 3.3 (L2):** UAT STORY-NDOCK-2 AC1–6 and STORY-NDOCK-6 AC1–3. (*Owner: Trin | Trace: STORY-NDOCK-2, STORY-NDOCK-6 | Verification: UAT verdict in `agents/CHAT.md`*)
-- [x] **Task 3.4 (L1):** Security review (bus actions per SEC-002). (*Owner: Switch | Trace: SEC-002 | Verification: `security gate (phase 3): ...` in `agents/CHAT.md`*)
-- [x] **Task 3.5 (L2):** Code review. (*Owner: Morpheus | Trace: ADR-0003/0004 | Verification: review result in `agents/CHAT.md`*)
+- [x] **P4.1 (L3)** Tests first, then remembered Cleanup preference, per-session
+  snapshots/events, final flush before one cleanup, independent action/switch,
+  visible processing and original/cleaned recovery with explicit Copy cleaned.
+  **Owner:** Neo. **Trace:** NDOCK-8..10. **Verification:**
+  `bobp make test ARGS="-k 'cleanup_mode or actions or window or dictation'"`,
+  then existing full test/lint gates after integration stabilizes.
+- [x] **P4.2 (L3)** Verify restart/pref-save failures, both mic controls, final words,
+  empty/oversized input, rapid new sessions, late results, shutdown and recovery.
+  **Owner:** Trin. **Trace:** all ACs, UAT plan. **Verification:** deterministic
+  integration tests and actual window action probes; record any missing live coverage.
+- [x] **P4.3 (L3)** Security review after integration UAT. **Owner:** Switch.
+  **Trace:** design report. **Verification:** `bobp make security-scan` plus actual
+  diff and CLI/IBus evidence; `security gate (phase 4): ...` in CHAT.md.
 
-### Phase 4: Shortcut and background status (STORY-NDOCK-4, STORY-NDOCK-5)
-*Phase goal: toggle from anywhere; GNOME shows the running state.*
-- [ ] **Task 4.1 (L2):** TDD `shortcuts.py` (GlobalShortcuts) and `background.py` (host Registry, RequestBackground, SetStatus), each disabled gracefully when unsupported. (*Owner: Neo | Trace: STORY-NDOCK-4, STORY-NDOCK-5 | Verification: `make test && make lint`*)
-- [ ] **Task 4.2 (L2):** UAT STORY-NDOCK-4 and STORY-NDOCK-5. (*Owner: Trin | Trace: STORY-NDOCK-4/5 | Verification: UAT verdict in `agents/CHAT.md`*)
-- [ ] **Task 4.3 (L1):** Security review (quick pass unless the portal scope changed). (*Owner: Switch | Trace: N/A — quick pass | Verification: `security gate (phase 4): ...` in `agents/CHAT.md`*)
-- [ ] **Task 4.4 (L1):** Code review. (*Owner: Morpheus | Trace: ARCH §3 | Verification: review result in `agents/CHAT.md`*)
+## Phase 5 — Integration review gate (`*review`)
 
-### Phase 5: Shell extension (STORY-NDOCK-3)
-*Phase goal: the live microphone is visible and togglable from the top bar.*
-- [ ] **Task 5.1 (L2):** `extension/nerd-dock@drusifer.github.io/` (`metadata.json` shell-version 51, `extension.js` with `SystemIndicator` + `QuickToggle` over `org.gtk.Actions`, launch when not running). (*Owner: Neo | Trace: STORY-NDOCK-3, ADR-0004, SEC-003 | Verification: `make extension-install` and `gnome-extensions info nerd-dock@drusifer.github.io` shows ENABLED*)
-- [ ] **Task 5.2 (L2):** UAT STORY-NDOCK-3 AC1–4. (*Owner: Trin | Trace: STORY-NDOCK-3 | Verification: UAT verdict in `agents/CHAT.md`*)
-- [ ] **Task 5.3 (L2):** Security review of the extension (SEC-003). (*Owner: Switch | Trace: SEC-003 | Verification: `security gate (phase 5): ...` in `agents/CHAT.md`*)
-- [ ] **Task 5.4 (L1):** Code review. (*Owner: Morpheus | Trace: ADR-0004 | Verification: review result in `agents/CHAT.md`*)
+- [x] **P5.1 (L2)** Review callbacks/main-thread ownership, bounded latest job/result,
+  recovery text exposure, settings isolation and default-off compatibility.
+  **Owner:** Morpheus. **Trace:** ADR-0007. **Verification:** explicit final code
+  review verdict after Trin/Switch; no open blocking findings.
 
----
+## Phase 6 — Source acceptance (`*uat`)
 
-## Stage 3: Sprint Closeout
+- [x] **P6.1 (L3)** Run the actual source window with synthetic GTK/IBus text,
+  preserve prefix/suffix, verify live words then after-stop correction, focus/edit
+  refusal and explicit recovery/clipboard behavior. **Owner:** Smith.
+  **Trace:** NDOCK-8..10. **Verification:** command/expected/actual/verdict probes
+  in `docs/sprints/UAT_PLAN_SPRINT2.md`; label synthetic/real-service boundaries.
+- [x] **P6.2 (L2)** Reconcile every AC to tests/live evidence; list actual tested
+  applications and any remaining manual checks without claiming universality.
+  **Owner:** Trin. **Trace:** all ACs. **Verification:** complete UAT results table.
 
-- [ ] **Task C.1:** SDLC conformance check, including STORY-NDOCK-7 AC1–3 (fresh install, idempotent re-run, missing-package message). (*Owner: Tank | Trace: STORY-NDOCK-7 | Verification: `make distclean && make install && make test`*)
-- [ ] **Task C.2:** Fold the sprint architecture into `docs/ARCH.md`; update `docs/USER_GUIDE.md` (input source, shortcut, extension, Chromium/Electron limit) and README; archive lessons. (*Owner: Oracle | Trace: N/A — closeout | Verification: `bobp chat-report --moniker SPRINT_1 --summary "..."`*)
-- [ ] **Task C.3:** End-to-end usability test of all stories. (*Owner: Smith | Trace: STORY-NDOCK-1..7 | Verification: Smith acceptance verdict in `agents/CHAT.md`*)
-- [ ] **Task C.4:** Retrospective and backlog grooming. (*Owner: Mouse | Trace: N/A — closeout | Verification: retro posted in `agents/CHAT.md`*)
-- [ ] **Task C.5:** Launch decision. (*Owner: Cypher | Trace: N/A — release decision | Verification: launch decision in `agents/CHAT.md`*)
+## Stage 3: Sprint closeout
+
+- [x] **C1 (L2)** `*devops sdlc-check`: inspect final manifests/tooling/targets,
+  clean-source rebuild/test/lint/security evidence and optional runtime guidance.
+  **Owner:** Tank. **Trace:** SDLC §10. **Verification:** existing
+  `bobp make setup`, `bobp make test`, `bobp make lint`, `bobp make security-scan`
+  results plus documented conformance gaps. Do not install/restart the user's app
+  without release authorization merely to satisfy a generic closeout example.
+  **Evidence:** 2026-12-02 Tank: venv removal confirmed despite known bobp
+  deleted-log wrapper error; fresh setup passed; current native-preview real-model
+  suite90pass,13affected after helper extraction,3 deprecation warnings,86%; lint/no C+ and security-scan
+  (108 commits/no leaks) passed. No installed-app/OS-bootstrap claim.
+- [x] **C2 (L2)** Groom user guide/README/architecture and preserve model timing,
+  supported-context and CLI-retention limitations. **Owner:** Oracle.
+  **Trace:** documentation closeout. **Verification:** docs match code and evidence;
+  post-launch chat report only after an actual launch verdict.
+- [x] **C3 (L2)** Decide source usability acceptance from live probes and remaining
+  limitations. **Owner:** Smith. **Trace:** NDOCK-8..10. **Verification:** explicit
+  acceptance/rejection; missing required live checks keep acceptance pending.
+
+## Final closeout
+
+- [x] **C4 (L1)** Record retrospective and backlog follow-ups. **Owner:** Mouse.
+  **Trace:** sprint governance. **Verification:** CHAT.md retro and sprint_log entry.
+- [x] **C5 (L2)** Product verdict from AC/quality/security/SDLC evidence; separately
+  state commit/push/install/release status. **Owner:** Cypher. **Trace:** NDOCK-8..10.
+  **Verification:** `pm launch` only if all required gates/ACs pass; otherwise
+  `pm hold` names exact missing evidence, with no false completion claim.
+  **Evidence:** Cypher `pm launch SPRINT_2 source milestone`,2026-12-02;
+  final UAT8PASS,SEC004fixed,security/code/SDLC/UX clear. No installed release.
+
+## Source evidence and retrospective
+
+Final records: `docs/sprints/UAT_PLAN_SPRINT2.md` (8PASS),
+`agents/switch/reviews/2026-12-02-sprint2-implementation.md` (phase2/4 clear,
+SEC-004 fixed), `agents/morpheus/sprint2_code_review.md` (APPROVE),
+`agents/smith/sprint2_acceptance.md` (source APPROVE), and the model/native GTK
+receipts in `agents/neo/`. These supersede the withdrawn cached-delete experiment.
+
+| Domain | What we learned / next action |
+|---|---|
+| Product / Cypher | Ask about visible output separately from commitment timing; user needed live feedback, not unsafe document rewriting |
+| Engineering / Neo | Keep CLI/controller/input ownership separate; finalization and stale-result tests are essential |
+| Quality / Trin | Real GTK exposed a flaw despite passing mocks; retain an isolated toolkit probe when this lifecycle changes |
+| Architecture / Morpheus | Native ownership removes the unsafe operation rather than adding stale-cache guards |
+| Security / Switch | Tool denial and CLI storage need actual binary evidence; never infer them from a prompt |
+| Knowledge / Oracle | Preserve rejected findings and current limitations so old success probes cannot be mistaken for shipped guarantees |
+| Coordination / Mouse | Short phase/review gates helped isolate the pivot; post phase markers at entry next time for cleaner automated reports |
+| UX / Smith | Explain inline-preview commitment and preserve explicit copying/user control |
+
+Follow-up backlog: reusable isolated native-preview regression harness; broader
+terminal/Electron compatibility feedback after installation; revalidate `agy`
+contracts when CLI version changes. No follow-up is presented as required missing
+source behavior or a completed installed-app test.

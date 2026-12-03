@@ -1,5 +1,21 @@
 # Sprint log
 
+## Sprint 2: Cleanup mode (source completed 2026-12-02)
+
+- Delivered separate remembered Cleanup switch; live native inline preview;
+  after-stop Gemini/agy grammar commit; original-text fallback and explicit copy.
+- Measured hydrogen-low short sample4.01s; not an SLA. Actual final GTK/controller/
+  model/failure/focus/navigation probes passed. Full source90tests plus13affected
+  post-extraction, lint/noC+, secrets and source SDLC conformance passed.
+- SEC-004 rejected cached-span deletion. Native composition ownership removed
+  document deletion; final security/code/UX gates approved. No risk accepted.
+- Prior Sprint 1 incomplete board preserved in pending snapshot. Current root
+  task.md remains the single active execution record.
+- Retrospective/backlog in task.md: preserve real toolkit probes; distinguish live
+  visibility from commitment; explicit CLI permission/storage proof; phase markers
+  should be posted at phase entry rather than reconstructed afterward.
+- No install/restart/version bump/commit/push. These are separate owner actions.
+
 ## Sprint 1: Nerd-Dock the GNOME way (planned 2026-11-28)
 
 | Phase | Owner | Scope | Stories |

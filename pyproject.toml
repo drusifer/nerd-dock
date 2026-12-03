@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nerd-dock"
-version = "0.3.0"
+version = "0.4.0"
 description = "A lightweight system-wide tray applet for streaming dictation on GNOME"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -38,6 +38,9 @@ nerd-dock = "nerd_dock.main:main"
 
 [tool.setuptools]
 packages = ["nerd_dock"]
+
+[tool.setuptools.package-data]
+nerd_dock = ["assets/sounds/*.wav", "assets/sounds/*.txt", "assets/sounds/*.md"]
 
 [tool.vulture]
 ignore_names = ["do_*"]  # GObject virtual methods, called by IBus

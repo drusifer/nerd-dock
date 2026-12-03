@@ -8,9 +8,10 @@ import gi
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib
 
+from nerd_dock import APP_ID
+
 logger = logging.getLogger("nerd_dock.portal_shortcut")
 
-APP_ID = "io.github.drusifer.NerdDock"
 BUS_NAME = "org.freedesktop.portal.Desktop"
 PATH = "/org/freedesktop/portal/desktop"
 SHORTCUTS = "org.freedesktop.portal.GlobalShortcuts"

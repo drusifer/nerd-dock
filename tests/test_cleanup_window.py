@@ -1,0 +1,171 @@
+"""Widget behavior on a real GTK display; displayless runs skip this layer."""
+
+import os
+import subprocess
+import sys
+import unittest
+from unittest.mock import MagicMock, patch
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Gdk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, GLib, Gtk
+
+from nerd_dock.app import NerdDockApp
+from nerd_dock.cleanup_mode import CleanupMode
+from nerd_dock.window import NerdDockWindow
+
+
+def find_action(widget, name):
+    if isinstance(widget, Gtk.Actionable) and widget.get_action_name() == name:
+        return widget
+    child = widget.get_first_child()
+    while child is not None:
+        found = find_action(child, name)
+        if found is not None:
+            return found
+        child = child.get_next_sibling()
+    return None
+
+
+class TestCleanupWindow(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if not Gtk.init_check() or Gdk.Display.get_default() is None:
+            raise unittest.SkipTest("desktop display unavailable")
+
+    def test_settings_and_quit_fit_default_window_without_scrolling(self):
+        app = Adw.Application(application_id="io.github.drusifer.NerdDock.LayoutTest")
+        app.register(None)
+        window = NerdDockWindow(app)
+        try:
+            window.show_state(False, None)
+            window.show_mode(False)
+            window.present()
+            loop = GLib.MainLoop()
+            GLib.timeout_add(120, lambda: (loop.quit(), False)[1])
+            loop.run()
+            self.assertLessEqual(window.get_height(), 400)
+            for name in ("app.hold-to-talk", "app.cleanup", "app.quit"):
+                control = find_action(window, name)
+                self.assertIsNotNone(control)
+                success, bounds = control.compute_bounds(window)
+                self.assertTrue(success)
+                self.assertGreater(bounds.get_height(), 0)
+                self.assertGreaterEqual(bounds.get_y(), 0)
+                self.assertLessEqual(
+                    bounds.get_y() + bounds.get_height(), window.get_height() - 8
+                )
+        finally:
+            window.destroy()
+
+    def test_hold_mode_offers_only_a_relevant_mic_action(self):
+        app = Adw.Application(
+            application_id="io.github.drusifer.NerdDock.HoldWindowTest"
+        )
+        app.register(None)
+        window = NerdDockWindow(app)
+        try:
+            window.show_state(False, None)
+            window.show_mode(True)
+            self.assertFalse(window._toggle.get_visible())
+            window.show_state(True, None)
+            self.assertTrue(window._toggle.get_visible())
+            self.assertEqual(window._toggle.get_label(), "Stop")
+            window.show_mode(False)
+            window.show_state(False, None)
+            self.assertTrue(window._toggle.get_visible())
+            self.assertEqual(window._toggle.get_label(), "Start")
+        finally:
+            window.destroy()
+
+    def test_cleanup_status_and_explicit_recovery(self):
+        app = Adw.Application(application_id="io.github.drusifer.NerdDock.WindowTest")
+        app.register(None)
+        window = NerdDockWindow(app)
+        try:
+            window.show_cleanup(True, True, None, "", "")
+            self.assertIn("Cleaning", window._cleanup_status.get_label())
+            self.assertFalse(window._recovery.get_visible())
+            window.show_cleanup(True, False, "Original text kept.", "Hello.", "hello ")
+            self.assertTrue(window._recovery.get_visible())
+            self.assertTrue(window._copy.get_sensitive())
+            clipboard = MagicMock()
+            with patch.object(window, "get_clipboard", return_value=clipboard):
+                clipboard.set.assert_not_called()
+                window._copy.emit("clicked")
+                clipboard.set.assert_called_once_with("Hello.")
+            window.show_cleanup(False, False, None, "", "")
+            self.assertFalse(window._recovery.get_visible())
+            window.show_cleanup(True, False, None, "", "", status="No edits needed.")
+            self.assertEqual(window._cleanup_status.get_label(), "No edits needed.")
+        finally:
+            window.destroy()
+
+    def test_real_cleanup_action_persists_and_is_independent(self):
+        # GTK's process-wide application/default-context state survives other
+        # lifecycle tests. Exercise this native action in its own app process.
+        if os.environ.get("NERD_DOCK_ISOLATED_GTK") != "1":
+            result = subprocess.run(  # nosec B603
+                [
+                    sys.executable,
+                    "-m",
+                    "unittest",
+                    "tests.test_cleanup_window.TestCleanupWindow."
+                    "test_real_cleanup_action_persists_and_is_independent",
+                ],
+                env={**os.environ, "NERD_DOCK_ISOLATED_GTK": "1"},
+                capture_output=True,
+                text=True,
+                timeout=8,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            return
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as directory:
+            mode = CleanupMode(
+                MagicMock(available=True), MagicMock(), Path(directory) / "cleanup-mode"
+            )
+            dictation = MagicMock(mic_on=False, last_error=None)
+            talk_mode = MagicMock(hold=False)
+            app = NerdDockApp(dictation, talk_mode, mode)
+            app.set_application_id("io.github.drusifer.NerdDock.CleanupTest")
+            app.register(None)
+            from gi.repository import GLib
+
+            try:
+                loop = GLib.MainLoop()
+                row = app._window._cleanup_row
+                row.connect(
+                    "map",
+                    lambda _row: GLib.idle_add(lambda: (row.activate(), False)[1]),
+                )
+                app.lookup_action("cleanup").connect(
+                    "notify::state",
+                    lambda action, _spec: (
+                        loop.quit() if action.get_state().get_boolean() else None
+                    ),
+                )
+                timeout = GLib.timeout_add_seconds(2, lambda: (loop.quit(), False)[1])
+                app._window.present()
+                loop.run()
+                source = GLib.MainContext.default().find_source_by_id(timeout)
+                if source is not None:
+                    source.destroy()
+                self.assertTrue(app.get_action_state("cleanup").get_boolean())
+                self.assertTrue(mode.enabled)
+                self.assertEqual(mode._path.read_text(), "on\n")
+                talk_mode.set_hold.assert_not_called()
+                mode._cleaner.available = False
+                app.change_action_state("cleanup", GLib.Variant("b", False))
+                app.change_action_state("cleanup", GLib.Variant("b", True))
+                self.assertFalse(app.get_action_state("cleanup").get_boolean())
+                self.assertIn("agy", app._window._cleanup_status.get_label())
+            finally:
+                app._window.destroy()
+                mode.shutdown()

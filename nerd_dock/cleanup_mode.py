@@ -1,0 +1,252 @@
+"""Keep live dictation separate from bounded, optional after-stop cleanup."""
+
+import logging
+import threading
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from queue import Empty, Full, Queue
+
+from nerd_dock.cleanup import MAX_INPUT_CHARS, CleanupError
+
+logger = logging.getLogger("nerd_dock.cleanup_mode")
+
+
+def background(job: Callable[[], None]) -> None:
+    """A slow model must never block GTK or microphone control."""
+    threading.Thread(target=job, daemon=True).start()
+
+
+@dataclass(eq=False)
+class Session:
+    """One stream's words; only receive() is called from a worker thread."""
+
+    enabled: bool
+    token: object = None
+    text: str = ""
+    overflow: bool = False
+    closed: bool = False
+    words: Queue = field(default_factory=lambda: Queue(maxsize=256))
+
+    def receive(self, text: str) -> None:
+        """Apply backpressure, with a quit escape, instead of unbounded buffering."""
+        for offset in range(0, len(text), 4096):
+            while not self.closed:
+                try:
+                    self.words.put(text[offset : offset + 4096], timeout=0.1)
+                    break
+                except Full:
+                    continue
+
+
+class CleanupMode:
+    """Main-thread controller: saved preference, sessions, worker and recovery."""
+
+    def __init__(
+        self, cleaner, entry, path: Path, submit: Callable = background
+    ) -> None:
+        self._cleaner = cleaner
+        self._entry = entry
+        self._path = path
+        self._submit = submit
+        self._latest: Session | None = None
+        self._sessions: list[Session] = []
+        self._pending: Session | None = None
+        self._busy = False
+        self._closed = False
+        self._results: Queue = Queue(maxsize=1)
+        self.error: str | None = None
+        self.status = ""
+        self.result = ""
+        self.original = ""
+        self.on_applied: Callable[[], None] = lambda: None
+        try:
+            self.enabled = path.read_text().strip() == "on"
+        except (OSError, UnicodeError):
+            self.enabled = False
+        if self.enabled and not cleaner.available:
+            self.enabled = False
+            self.error = "Cleanup needs agy. Install and sign in to Antigravity first."
+        self._prepare()
+
+    @property
+    def processing(self) -> bool:
+        return not self._closed and (self._busy or self._pending is not None)
+
+    def set_enabled(self, enabled: bool) -> None:
+        """The current passage keeps the preference it started with."""
+        if enabled and not self._cleaner.available:
+            self.error = "Cleanup needs agy. Install and sign in to Antigravity first."
+            return
+        try:
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            self._path.write_text("on\n" if enabled else "off\n")
+        except OSError:
+            self.error = "The Cleanup preference could not be saved."
+            return
+        self.enabled = enabled
+        self.error = None
+        self._prepare()
+
+    def _prepare(self) -> None:
+        """Warm only enabled cleanup, without blocking the window or microphone."""
+        if self.enabled:
+            try:
+                self._cleaner.prepare()
+            except Exception:
+                logger.debug("Cleanup warm-up deferred until needed.")
+
+    def begin(self) -> Session:
+        """A newer dictation revokes every older automatic replacement."""
+        if self._latest and self._latest.token is not None:
+            self._entry.invalidate_passage(self._latest.token)
+        token = self._entry.begin_passage() if self.enabled else None
+        session = Session(self.enabled, token)
+        self._sessions.append(session)
+        self._latest = session
+        self._pending = None
+        self.error = None
+        self.status = ""
+        self.result = self.original = ""
+        return session
+
+    def drain(self, session: Session) -> None:
+        """Deliver queued words live on GTK's thread before testing completion."""
+        while True:
+            try:
+                text = session.words.get_nowait()
+            except Empty:
+                return
+            if self._closed:
+                continue
+            if session.enabled:
+                self._entry.commit_passage(session.token, text)
+                if len(session.text) + len(text) <= MAX_INPUT_CHARS:
+                    session.text += text
+                else:
+                    session.overflow = True
+            else:
+                self._entry.commit(text)
+
+    def finish(self, session: Session, failed: bool = False) -> None:
+        self.drain(session)
+        session.closed = True
+        if session in self._sessions:
+            self._sessions.remove(session)
+        if self._closed or session is not self._latest or not session.enabled:
+            logger.info("Cleanup phase=skipped reason=inactive_or_superseded")
+            return
+        if failed or session.overflow or getattr(session.token, "sensitive", False):
+            self._entry.invalidate_passage(session.token)
+            if failed:
+                reason = "stream_error"
+                self.error = (
+                    "Cleanup skipped: final words were not confirmed. "
+                    "Original text kept."
+                )
+            elif session.overflow:
+                reason = "overflow"
+                self.error = (
+                    "Cleanup skipped: dictation was too long. Original text kept."
+                )
+            else:
+                reason = "sensitive"
+                self.error = "Cleanup skipped in a private field. Original text kept."
+            logger.info("Cleanup phase=skipped reason=%s", reason)
+            return
+        if not session.text.strip():
+            self._entry.invalidate_passage(session.token)
+            return
+        self._entry.seal_passage(session.token)
+        self.original = session.text
+        if self._busy:
+            self._pending = session
+        else:
+            self._launch(session)
+
+    def _launch(self, session: Session) -> None:
+        self._busy = True
+        self.status = "Cleaning text…"
+        logger.info("Cleanup phase=started input_chars=%d", len(session.text))
+
+        def work() -> None:
+            started = time.monotonic()
+            try:
+                value = self._cleaner.clean(session.text)
+                error = None
+            except CleanupError as exc:
+                value = ""
+                error = str(exc)
+            except Exception:
+                # The CLI's error/body may contain text or credentials.
+                value = ""
+                error = "Cleanup failed. Check Antigravity sign-in; original text kept."
+            logger.info(
+                "Cleanup phase=model_finished elapsed_ms=%d output_chars=%d failed=%s",
+                (time.monotonic() - started) * 1000,
+                len(value),
+                bool(error),
+            )
+            self._results.put((session, value, error))
+
+        self._submit(work)
+
+    def sync(self) -> None:
+        """Apply worker results on GTK's thread, with session identity checks."""
+        try:
+            session, value, error = self._results.get_nowait()
+        except Empty:
+            return
+        self._busy = False
+        if not self._closed and session is self._latest:
+            self._accept(session, value, error)
+        if self._pending and not self._closed:
+            pending, self._pending = self._pending, None
+            if pending is self._latest:
+                self._launch(pending)
+
+    def _accept(self, session: Session, value: str, error: str | None) -> None:
+        """Complete owned preview or finalize the original and offer recovery."""
+        self.error = error
+        self.status = ""
+        if error:
+            logger.info("Cleanup phase=skipped reason=model_error")
+            self._entry.invalidate_passage(session.token)
+            return
+        if not value:
+            return
+        trailing = session.text[len(session.text.rstrip()) :]
+        replacement = value.rstrip() + trailing
+        if self._entry.replace_passage(session.token, session.text, replacement):
+            changed = value.strip() != session.text.strip()
+            self.status = "Cleanup applied." if changed else "No edits needed."
+            logger.info("Cleanup phase=applied changed=%s", changed)
+            self.result = self.original = ""
+            try:
+                self.on_applied()
+            except Exception:
+                logger.debug("Cleanup audio feedback unavailable.")
+            return
+        self._entry.invalidate_passage(session.token)
+        self.result = value
+        self.error = "Original text kept. Copy the cleaned text below."
+        logger.info(
+            "Cleanup phase=recovery reason=%s",
+            getattr(session.token, "reason", "preview_unavailable"),
+        )
+
+    def shutdown(self) -> None:
+        """No late result may touch a field after Quit."""
+        self._closed = True
+        latest = self._latest
+        for session in self._sessions:
+            session.closed = True
+        self._sessions.clear()
+        self._pending = self._latest = None
+        self.result = self.original = ""
+        try:
+            self._cleaner.cancel()
+        finally:
+            if latest and latest.token is not None:
+                self._entry.invalidate_passage(latest.token)

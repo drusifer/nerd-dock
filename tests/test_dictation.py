@@ -43,12 +43,46 @@ class TestDictation(unittest.TestCase):
         self.assertFalse(self.dictation.mic_on)
         self.streams[0].stop.assert_called_once()
 
-    def test_mic_reopens_while_last_words_are_still_arriving(self) -> None:
+    def test_mic_reopens_only_after_previous_connection_has_closed(self) -> None:
         for _ in range(3):
             self.dictation.toggle()
+        self.assertFalse(self.dictation.mic_on)
+        self.assertEqual(len(self.streams), 1)
+        self.dictation.sync()
+        self.assertEqual(len(self.streams), 1)
+        self.streams[0].state = STATE_STOPPED
+        self.dictation.sync()
         self.assertTrue(self.dictation.mic_on)
         self.assertEqual(len(self.streams), 2)
-        self.assertEqual(self.streams[0].state, STATE_STOPPING)
+        self.entry.restore.assert_not_called()
+
+    def test_hold_release_cancels_start_queued_behind_closing_stream(self) -> None:
+        self.dictation.start()
+        self.dictation.stop()
+        self.dictation.start()
+        self.dictation.stop()
+        self.streams[0].state = STATE_STOPPED
+        self.dictation.sync()
+        self.assertFalse(self.dictation.mic_on)
+        self.assertEqual(len(self.streams), 1)
+        self.entry.restore.assert_called_once()
+
+    def test_second_toggle_cancels_queued_start(self) -> None:
+        for _ in range(4):
+            self.dictation.toggle()
+        self.streams[0].state = STATE_STOPPED
+        self.dictation.sync()
+        self.assertEqual(len(self.streams), 1)
+
+    def test_queued_activation_failure_is_not_retried_by_polling(self) -> None:
+        for _ in range(3):
+            self.dictation.toggle()
+        self.entry.activate.side_effect = lambda done: done("IBus unavailable")
+        self.streams[0].state = STATE_STOPPED
+        self.dictation.sync()
+        self.dictation.sync()
+        self.assertEqual(self.errors, ["IBus unavailable"])
+        self.assertEqual(len(self.streams), 1)
 
     def test_input_method_is_restored_only_after_the_last_words(self) -> None:
         self.dictation.toggle()
@@ -110,6 +144,40 @@ class TestDictation(unittest.TestCase):
         self.dictation.toggle()
         self.dictation.shutdown()
         self.streams[0].stop.assert_called_once()
+        self.entry.close.assert_called_once()
+
+    def test_cleanup_waits_for_final_stream_and_keeps_engine_for_rewrite(self) -> None:
+        cleanup = MagicMock(processing=False)
+        session = MagicMock()
+        cleanup.begin.return_value = session
+
+        def factory(receive):
+            self.assertEqual(receive, session.receive)
+            return self._new_stream()
+
+        dictation = Dictation(factory, self.entry, cleanup)
+        dictation.start()
+        dictation.stop()
+        dictation.sync()
+        cleanup.finish.assert_not_called()
+        self.streams[0].state = STATE_STOPPED
+        cleanup.processing = True
+        dictation.sync()
+        cleanup.finish.assert_called_once_with(session, failed=False)
+        self.entry.restore.assert_not_called()
+        cleanup.processing = False
+        dictation.sync()
+        self.entry.restore.assert_called_once()
+
+    def test_shutdown_still_closes_mic_and_input_when_cleanup_raises(self) -> None:
+        cleanup = MagicMock()
+        cleanup.shutdown.side_effect = RuntimeError("cleanup failed")
+        stream = fake_stream()
+        dictation = Dictation(lambda _receive: stream, self.entry, cleanup)
+        dictation.start()
+        with self.assertRaises(RuntimeError):
+            dictation.shutdown()
+        stream.stop.assert_called_once()
         self.entry.close.assert_called_once()
 
 

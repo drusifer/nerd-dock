@@ -129,9 +129,11 @@ tasks:
   # --- Run & Cleanup ---
 
   run:
-    desc: Install, then run the tray app
-    deps: [install, setup]
+    desc: Stop the running app, install current source, then launch it
+    deps: [setup]
     cmds:
+      - PYTHONPATH=. {{.PY}} -m nerd_dock.restart
+      - task: install
       - PYTHONPATH=. {{.PY}} -m nerd_dock.main
 
   clean:

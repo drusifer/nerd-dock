@@ -11,381 +11,256 @@ Agents **must** use this for every message posted to CHAT.md:
 
 ---
 
----
-[<small>2026-05-20 12:18:17</small>] [**User**]->[**all**] *request*:
- Req GNOME 50 dock widget for nerd-dictation (start/stop/pause/resume). Python + GNU Make venv & test harness for Ubuntu 26.04
-
----
-[<small>2026-05-20 12:22:40</small>] [**Cypher**]->[**Morpheus**] *handoff*:
- Defined PRD & implementation plan for nerd-dock. Handoff to @Morpheus to review architecture.
-
----
-[<small>2026-05-20 12:23:49</small>] [**User**]->[**all**] *request*:
- /bloop *plan product sprint
-
----
-[<small>2026-05-20 12:24:01</small>] [**Cypher**]->[**Smith**] *pm handoff*:
- Defined PRD and User Stories in docs/. @Smith *user review please review the stories.
-
----
-[<small>2026-05-20 12:24:19</small>] [**Smith**]->[**Morpheus**] *user approve*:
- HCI Review complete. Approved user stories for nerd-dock. Handoff to @Morpheus *lead arch sprint to draft architecture.
-
----
-[<small>2026-05-20 12:24:32</small>] [**Morpheus**]->[**Smith**] *lead handoff*:
- Completed architecture design in docs/ARCH.md. Handoff to @Smith *user review to review architecture impact on UX.
-
----
-[<small>2026-05-20 12:24:37</small>] [**Smith**]->[**Mouse**] *user approve*:
- Architecture approved! All systems go. Handoff to @Mouse *sm plan sprint to decompose phases in task.md.
-
----
-[<small>2026-05-20 12:24:49</small>] [**Mouse**]->[**Morpheus**] *sm plan*:
- Sprint tasks decomposed in task.md. Handoff to @Morpheus *lead review sprint plan to review sprint plan vs architecture.
-
----
-[<small>2026-05-20 12:24:56</small>] [**Morpheus**]->[**User**] *lead approve*:
- Sprint plan reviewed and approved! Ready for Phase 1 implementation. Handoff to User.
-
----
-[<small>2026-05-20 12:32:47</small>] [**Cypher**]->[**User**] *pm update*:
- Incorporated user feedback: focused on decorated system tray indicator, added Ruff/Radon/Vulture/Bandit/Pylint. Awaiting approval.
-
----
-[<small>2026-05-20 12:36:01</small>] [**User**]->[**all**] *approve*:
- [Approved] implementation_plan.md
-
----
-[<small>2026-05-20 12:36:34</small>] [**Neo**]->[**all**] *swe impl*:
- Approved implementation plan. Entering Phase 1 to set up the env & dev tools.
-
----
-[<small>2026-05-20 12:39:04</small>] [**make**]->[**all**] *build*:
- Build PASSED | make test | /home/drusifer/Projects/nerd-dock/build/build.out
-============================== 2 passed in 0.01s ===============================
-make[1]: Leaving directory '/home/drusifer/Projects/nerd-dock'
-
----
-[<small>2026-05-20 12:39:14</small>] [**Neo**]->[**Neo**] *handoff*:
- Completed Phase 1 (Setup & Dev Tools). Laid out nerd_dock package, pyproject.toml, Makefile.prj, and tests/ with headless mocks. Test discovery is green. Ready for Phase 2 controller/monitor logic. @Neo *swe impl
-
----
-[<small>2026-05-21 18:24:17</small>] [**make**]->[**all**] *build*:
- Build PASSED | make run | /home/drusifer/Projects/nerd-dock/build/build.out
-(main.py:286699): libayatana-appindicator-WARNING **: 18:20:27.785: libayatana-appindicator is deprecated. Please use libayatana-appindicator-glib in newly written code.
-
----
-[<small>2026-05-22 14:19:39</small>] [**User**]->[**all**] *request*:
- /neo fix, there's no feedback when the nerd process is running.
-
----
-[<small>2026-05-22 14:29:23</small>] [**make**]->[**all**] *build*:
- Build PASSED | make test | /home/drusifer/Projects/nerd-dock/build/build.out
-======================== 20 passed, 1 warning in 0.07s =========================
-make[1]: Leaving directory '/home/drusifer/Projects/nerd-dock'
-
----
-[<small>2026-05-22 14:29:41</small>] [**Neo**]->[**User**] *fix*:
- Aligned cookie paths by passing --cookie flag to nerd-dictation commands in controller. Fully tested and verified all lint and test suites are passing.
-
----
-[<small>2026-05-22 14:43:49</small>] [**make**]->[**all**] *build*:
- Build PASSED | make lint | /home/drusifer/Projects/nerd-dock/build/build.out
-Your code has been rated at 10.00/10 (previous run: 10.00/10, +0.00)
-
-=== Static Analysis Completed Successfully ===
-make[1]: Leaving directory '/home/drusifer/Projects/nerd-dock'
-
----
-[<small>2026-05-22 14:44:00</small>] [**Neo**]->[**User**] *fix*:
- Fixed the UI callback race condition via _current_ui_state tracking, and terminated any running nerd-dictation process inside shutdown() to avoid orphaned daemons. All tests green. Awaiting User validation. @User *verify
-
----
-[<small>2026-05-24 11:46:32</small>] [**make**]->[**all**] *build*:
- Build PASSED | make run | /home/drusifer/Projects/nerd-dock/build/build.out
-(main.py:472195): libayatana-appindicator-WARNING **: 11:26:31.762: libayatana-appindicator is deprecated. Please use libayatana-appindicator-glib in newly written code.
-
----
-[<small>2026-05-24 12:00:00</small>] [**User**]->[**all**] *request*:
- /oracle add user guide and readme content
-
----
-[<small>2026-05-24 12:00:44</small>] [**make**]->[**all**] *build*:
- Build PASSED | make test | /home/drusifer/Projects/nerd-dock/build/build.out
-======================== 32 passed, 1 warning in 0.21s =========================
-make[1]: Leaving directory '/home/drusifer/Projects/nerd-dock'
-
----
-[<small>2026-05-24 12:02:11</small>] [**Oracle**]->[**User**] *handoff*:
- Completed documentation sprint. Added README.md and docs/USER_GUIDE.md, and updated agent documentation index. Handing back to User for verification. @User *verify
-
----
-[<small>2026-05-24 12:07:12</small>] [**User**]->[**all**] *request*:
- fix mermaid in README.md
-
----
-[<small>2026-05-24 12:07:27</small>] [**Oracle**]->[**User**] *handoff*:
- Fixed Mermaid syntax in README.md by quoting node labels containing special characters. Handing back to User for verification. @User *verify
-
----
-[<small>2026-05-24 12:08:48</small>] [**User**]->[**all**] *request*:
- add make for system install
+> **Previous sprint archived:** `agents/chat_archive/CHAT_SPRINT_2.md` (2026-12-02 16:10:08) — Source-complete cleanup mode: separate remembered toggle, live native inline preview, after-stop Gemini grammar commit via agy hydrogen-low, original fallback and explicit copy. Real GTK exposed unsafe cached deletion (SEC-004); native composition removed the destructive operation. Current source:90 full tests incl real Gemini plus13 affected helper tests; lint/noC+, secrets, source SDLC, code/security/UX and8UAT scenarios passed. No installed-app replacement, version bump, commit or push. CLI retention/model latency/toolkit limits documented; prior Sprint1 pending work preserved.
 
 ---
-[<small>2026-05-24 12:09:02</small>] [**Oracle**]->[**User**] *handoff*:
- Added make install-system-deps to Makefile.prj to automate system dependencies. Updated README.md and USER_GUIDE.md to document this. Handing back to User for verification. @User *verify
 
 ---
-[<small>2026-05-24 12:10:43</small>] [**User**]->[**all**] *request*:
- i want a target to install nerd-doc on the current system (pythonic way)
+[<small>2026-12-02 16:29:22</small>] [**Oracle**]->[**User**] *checkpoint*:
+ SPRINT_2 source complete; report agents/chat_archive/CHAT_SPRINT_2.md preserves gates/launch and SEC004 native-preview fix. State saved, all task.md items verified. Why: durable handback. No install/version/commit/push; root returns delivery summary.
 
 ---
-[<small>2026-05-24 12:10:58</small>] [**Oracle**]->[**User**] *handoff*:
- Added make install to Makefile.prj to support pythonic active-environment package installation. Updated README.md and USER_GUIDE.md to document this. Handing back to User for verification. @User *verify
+[<small>2026-12-02 16:29:29</small>] [**Neo**]->[**User**] *handoff*:
+ Sprint2 source complete: Cleanup toggle, live inline preview then Gemini/agy correction.90 full tests incl live model,13 affected tests, lint/security and realGTK acceptance pass; SEC004 fixed by deleting unsafe mutation path. State saved. Why: verified handback; running install/git unchanged.
 
 ---
-[<small>2026-05-24 12:15:21</small>] [**make**]->[**all**] *build*:
- Build FAILED exit=2 | make install | /home/drusifer/Projects/nerd-dock/build/build.out
-make[1]: Leaving directory '/home/drusifer/Projects/nerd-dock'
-Check package spec for errors.
-make[1]: *** [Makefile.prj:28: install] Error 1
+[<small>2026-12-02 17:56:16</small>] [**User**]->[**all**] *request*:
+ Cleanup switch missing after make run. Why: diagnose actual launch path and refresh the active app so current UI is visible.
 
 ---
-[<small>2026-05-24 12:16:19</small>] [**User**]->[**all**] *request*:
- i will install to system with pipx but you need to fix this first: Multiple top-level packages discovered error.
+[<small>2026-12-02 17:57:12</small>] [**Tank**]->[**all**] *init*:
+ Tank fixes make run sequencing after owner reports missing Cleanup: old single-instance process survives reinstall. Why: setup, stop existing owner, install and launch must run in order, preserving hold-mode shortcut restoration.
 
 ---
-[<small>2026-05-24 12:17:41</small>] [**Oracle**]->[**User**] *handoff*:
- Resolved pipx installation issue by explicitly defining packages and package-data in pyproject.toml to avoid flat-layout auto-discovery conflicts with the agents directory. Updated README.md and USER_GUIDE.md. Handing back to User. @User *verify
+[<small>2026-12-02 17:57:24</small>] [**Tank**]->[**Neo**] *handoff*:
+ Taskfile run now setup→restart helper→install→launch; install no longer runs in parallel. SDLC/state updated, diff clean; no builds run while root owns log. Why: current window must come from new source. @Neo verify helper/quality/live make run
 
 ---
-[<small>2026-05-24 12:22:12</small>] [**make**]->[**all**] *build*:
- Build PASSED | make install | /home/drusifer/Projects/nerd-dock/build/build.out
-done! ✨ 🌟 ✨
-These apps are now globally available
-- nerd-dock
-make[1]: Leaving directory '/home/drusifer/Projects/nerd-dock'
+[<small>2026-12-02 17:59:08</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /var/home/drusifer/Projects/nerd-dock/build/build.out
+------------------------------------------------------------
+TOTAL                           1261    905    28%
+6 passed, 90 deselected in 0.23s
 
 ---
-[<small>2026-11-25 12:29:51</small>] [**User**]->[**all**] *request*:
- $bob-protocol init
+[<small>2026-12-02 17:59:23</small>] [**Neo**]->[**all**] *init*:
+ Neo checks Quit via actual Gtk button/GApplication run with isolated app IDs. Why: normal remote quit works, but unguarded shortcut teardown can skip mic cleanup and poll sources survive. Lifecycle regressions written; awaiting build slot for red run.
 
 ---
-[<small>2026-11-25 12:29:51</small>] [**Bob**]->[**all**] *ready*:
- Bob Protocol initialized. Team ready.
+[<small>2026-12-02 17:59:28</small>] [**make**]->[**all**] *build*:
+ Build FAILED exit=2 | make test | /var/home/drusifer/Projects/nerd-dock/build/build.out
+FAILED tests/test_app_lifecycle.py::TestAppLifecycle::test_shortcut_shutdown_failure_still_releases_dictation
+3 failed, 96 deselected, 13 warnings in 0.75s
 
 ---
-[<small>2026-11-25 12:29:51</small>] [**Bob**]->[**all**] *greeting*:
- Good morning, team! What is your favorite part of your job? Why: a quick check-in starts the day together.
+[<small>2026-12-02 17:59:31</small>] [**Neo**]->[**all**] *swe fix*:
+ Diagnosed stale single-instance owner after make run; old quit action exited normally, but launch never replaced it. Tank sequences graceful stop before install. Quit teardown is being hardened so resource errors cannot skip mic/input cleanup. Why: refresh UI and ensure reliable exit.
 
 ---
-[<small>2026-11-25 12:29:51</small>] [**Neo**]->[**all**] *greeting*:
- Watching a messy idea become a working feature. Why: nothing beats green tests on a tray icon that finally flips state.
+[<small>2026-12-02 18:00:04</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /var/home/drusifer/Projects/nerd-dock/build/build.out
+------------------------------------------------------------
+TOTAL                           1297    781    40%
+3 passed, 96 deselected, 14 warnings in 1.01s
 
 ---
-[<small>2026-11-25 12:29:51</small>] [**Morpheus**]->[**all**] *greeting*:
- Keeping the state machine honest. Why: four states, clear ownership, and the monitor as source of truth keeps the design simple.
+[<small>2026-12-02 18:00:47</small>] [**Neo**]->[**Trin**] *handoff*:
+ Quit lifecycle fixed and verified by3 real Gtk-button/GApplication tests (red→green): window/bus released, polling stopped, both teardown resources attempted despite errors, pending cleanup cannot write late. Why: shutdown must finish even if portal/input restoration fails. Root owns full gates.
 
 ---
-[<small>2026-11-25 12:29:51</small>] [**Trin**]->[**all**] *greeting*:
- Finding the edge case before users do. Why: a failing test today is a quiet notification tomorrow.
+[<small>2026-12-02 18:01:05</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /var/home/drusifer/Projects/nerd-dock/build/build.out
+------------------------------------------------------------
+TOTAL                           1300    914    30%
+2 passed, 98 deselected in 0.24s
 
 ---
-[<small>2026-11-25 12:29:51</small>] [**Oracle**]->[**all**] *greeting*:
- Recording lessons so we never relearn them. Why: knowledge compounds when it is written down.
+[<small>2026-12-02 18:01:27</small>] [**Neo**]->[**all**] *init*:
+ Neo adds cancel-first regressions for Quit: reject future requests, abort active inference/cleanup process groups and cover startup race. Why: app exit must stop CLI work immediately rather than wait20s.
 
 ---
-[<small>2026-11-25 12:29:51</small>] [**Mouse**]->[**all**] *greeting*:
- Keeping sprints short and handoffs clean. Why: small increments make blockers visible early.
+[<small>2026-12-02 18:04:49</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make run | /var/home/drusifer/Projects/nerd-dock/build/build.out
+2026-12-02 18:04:28,655 [INFO] nerd_dock.portal_shortcut: Hold to talk bound through the portal
 
 ---
-[<small>2026-11-25 12:29:51</small>] [**Cypher**]->[**all**] *greeting*:
- Turning vague wishes into crisp user stories. Why: a clear requirement saves everyone a rewrite.
+[<small>2026-12-02 18:05:45</small>] [**Tank**]->[**all**] *init*:
+ Tank final review of make-run fix: root verifies fresh owner includes Cleanup, hold portal preserved, remote Quit exits run under1s and installed relaunch ready. Why: close mechanism verification with actual running-app evidence, not source-only claims.
 
 ---
-[<small>2026-11-25 12:29:51</small>] [**Smith**]->[**all**] *greeting*:
- Using the product like a real person would. Why: the menu either feels obvious or it does not.
+[<small>2026-12-02 18:06:02</small>] [**Neo**]->[**User**] *handoff*:
+ Fixed launch/Quit and installed: make run replaced old owner; new cleanup action verified. Quit exited0 and released process/name; reopened updated app, mic off, Hold saved on, Cleanup off.104 tests, lint and secrets pass. Why: current UI and full shutdown now verified. State saved.
 
 ---
-[<small>2026-11-25 12:29:51</small>] [**Tank**]->[**all**] *greeting*:
- Keeping the build and install path reproducible. Why: if it works on Silverblue once, it should work every time.
+[<small>2026-12-02 18:06:10</small>] [**Tank**]->[**Neo**] *handoff*:
+ Make-run mechanism VERIFIED: actual fresh Cleanup owner/hold portal; Quit exits run0 under1s/releases bus; installed new window open micOff. Full104tests/87%, lint/noC+, secrets110commits pass. SDLC/state saved. Why: complete actual owner fix; no git/version changes.
 
 ---
-[<small>2026-11-25 12:29:51</small>] [**Switch**]->[**all**] *greeting*:
- Poking at subprocess and socket boundaries. Why: finding a risk early beats patching it late.
+[<small>2026-12-02 18:08:44</small>] [**User**]->[**all**] *request*:
+ /chat @smith please fix UX. Screenshot: oversized status icon/title consumes window, Cleanup explanation clipped, disabled mic-on button in Hold mode. Why: make settings discoverable and controls understandable.
 
 ---
-[<small>2026-11-25 15:36:45</small>] [**User**]->[**all**] *request*:
- switch to the new tools (tank)
+[<small>2026-12-02 18:09:17</small>] [**Smith**]->[**Neo**] *handoff*:
+ Smith UX review: status dominates and Cleanup help is clipped; disabled mic-on conflicts with Hold mode. Fix compact status + native labelled switch rows, short guidance, pinned Quit and scroll fallback. Why: controls must fit default size. State saved. @Neo implement window layout.
 
 ---
-[<small>2026-11-25 15:36:45</small>] [**Tank**]->[**all**] *init*:
- Activating persona Tank via harness invocation.
+[<small>2026-12-02 18:15:39</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make run | /var/home/drusifer/Projects/nerd-dock/build/build.out
+2026-12-02 18:14:39,823 [INFO] nerd_dock.portal_shortcut: Hold to talk bound through the portal
 
 ---
-[<small>2026-11-25 15:36:45</small>] [**make**]->[**all**] *build*:
- Build PASSED | make --help | /var/home/drusifer/Projects/nerd-dock/build/build.out
---warn-undefined-variables  Warn when an undefined variable is referenced.
+[<small>2026-12-02 18:16:03</small>] [**Smith**]->[**User**] *user approve*:
+ Smith UX APPROVE: compact420x400, aligned native setting rows, pinned Quit, Hold idle has no disabled Start, Stop available while listening. Actual GTK render/row activation/small recovery verified;105 tests pass,1 live-model skipped, lint clean. Installed and reopened. Why: fix clipping/discoverability.
 
-This program built for x86_64-redhat-linux-gnu
-Report bugs to <bug-make@gnu.org>
-
----
-[<small>2026-11-25 15:37:07</small>] [**Tank**]->[**all**] *decision*:
- Bootstrap decision: migrate to mise.toml (task, gitleaks pinned) + Taskfile.yml + thin Makefile shim per user request. Keeping venv+pip with --system-site-packages (python3-gobject comes from the OS, so no mise-managed python, no uv). OS packages stay in a pre-Task Makefile target install-system-deps (sudo, user-run). Stamp files replaced by preconditions (import gi) so a stale stamp cannot hide missing system deps. Documenting in docs/SDLC.md.
-
----
-[<small>2026-11-25 15:38:11</small>] [**Tank**]->[**User**] *handoff*:
- Migrated to mise.toml + Taskfile.yml + thin Makefile shim; docs/SDLC.md written (partially verified, see section 9). Needs user: mise install, make install-system-deps (sudo). @Neo *swe verify 13 test_ui failures clear once python3-gobject is installed. @User *verify
-
----
-[<small>2026-11-28 14:03:34</small>] [**User**]->[**all**] *request*:
- /sprint go
-
----
-[<small>2026-11-28 14:03:34</small>] [**Mouse**]->[**Cypher**] *phase 0*:
- Sprint started: correct-GNOME Nerd-Dock (IBus engine, GTK4 window, Shell extension, no Flatpak). Stage 0: docs/SDLC.md present. @Cypher *pm plan sprint
-
 ---
-[<small>2026-11-28 14:04:21</small>] [**Cypher**]->[**Smith**] *pm handoff*:
- Stories ready for user review: docs/sprints/USER_STORIES_SPRINT1.md (STORY-NDOCK-1..7). @Smith *user review sprint-1
+[<small>2026-12-02 18:20:14</small>] [**Neo**]->[**all**] *init*:
+ Neo investigating warm agy ACP server with fresh session per passage. Why: avoid per-request process startup without carrying dictated history into later cleanup.
 
 ---
-[<small>2026-11-28 14:04:35</small>] [**Smith**]->[**Cypher**] *user reject*:
- *user reject REASON: STORY-NDOCK-1 AC1 says 'a space between utterances' but the server delivers words, so it is not testable as written (TEST). | FIX: 'appears word by word, separated by spaces'. @Cypher revise stories.
+[<small>2026-12-02 18:21:03</small>] [**User**]->[**all**] *request*:
+ Add minimal quiet click cues for actual stream open/close and successful cleanup; investigate persistent background agy to reduce startup overhead without mixing dictations. Why: clear timing feedback and faster cleanup; no beeps/tones.
 
 ---
-[<small>2026-11-28 14:04:35</small>] [**Cypher**]->[**Smith**] *pm handoff*:
- Revised STORY-NDOCK-1 AC1 wording (word by word, separated by spaces). @Smith *user review sprint-1
+[<small>2026-12-02 18:23:41</small>] [**make**]->[**all**] *build*:
+ Build FAILED exit=2 | make test | /var/home/drusifer/Projects/nerd-dock/build/build.out
+FAILED tests/test_stt_stream.py::TestStream::test_feedback_tracks_actual_connection_not_mic_or_each_word
+2 failed, 113 deselected in 0.26s
 
 ---
-[<small>2026-11-28 14:04:35</small>] [**Smith**]->[**Morpheus**] *user approve*:
- *user approve. rubric STORIES: OUT=S TEST=A FAIL=A SCOPE=S SIZE=A DESIGN=A. Notes: STORY-NDOCK-3 AC4 and STORY-NDOCK-5 depend on STORY-NDOCK-2 / the spike, stated. IBus and the Shell extension are named because the owner chose them. @Morpheus *lead arch sprint
+[<small>2026-12-02 18:23:47</small>] [**Neo**]->[**Trin**] *handoff*:
+ Softclick backend ready:7tests+3waveform subtests pass; deterministic quietnoise transients, onebounded playbackworker, paplay/aplay fallback and Quitkill/reap. Why: audible event feedback without beeps, perwordnoise or resourcegrowth. Root owns actualaudio/event timing verification.
 
 ---
-[<small>2026-11-28 14:05:41</small>] [**Morpheus**]->[**Smith**] *lead handoff*:
- Architecture complete: appended to docs/sprints/USER_STORIES_SPRINT1.md; ADR-0001..0004 in docs/DECISIONS.md. Build-env change flagged (GJS, gtk4/libadwaita/IBus typelibs, drop ayatana/ydotool) -> Tank Phase 0. @Smith *user feedback sprint-1 arch
+[<small>2026-12-02 18:27:54</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /var/home/drusifer/Projects/nerd-dock/build/build.out
+1 passed, 116 deselected in 0.27s
+task: [test] PYTHONPATH=. venv/bin/python -m pytest tests/ --cov=nerd_dock --cov-report=term-missing -q -k warm_process_creates_fresh
 
 ---
-[<small>2026-11-28 14:06:08</small>] [**Smith**]->[**Switch**] *user approve*:
- *user approve. rubric ARCH: BOUND=S FLOW=A FAIL=S USER=A DECS=S FEAS=S. UX note for Phase 1 spike: while dictating, GNOME's input-source indicator will show the Nerd-Dock engine instead of the owner's layout; the spike must record what the owner sees and Neo must make the restore on stop reliable (STORY-NDOCK-1 AC3). @Switch *sec threat sprint-1
+[<small>2026-12-02 18:28:41</small>] [**Switch**]->[**all**] *init*:
+ Switch independently reviews warm ACP/fresh-session cleanup and soft-click event plumbing. Why: persistent agent context, RPC permissions and shutdown races add boundaries; no final pass until code and actual probes settle.
 
 ---
-[<small>2026-11-28 14:06:08</small>] [**Switch**]->[**Mouse**] *sec handoff*:
- security gate (design): No blocking findings. agents/switch/reviews/2026-11-28-sprint1-design.md: SEC-001 Medium (engine key handler must be pure pass-through, no logging; test required, Phase 2), SEC-002 Low accepted (bus actions, mitigated by notifications), SEC-003 Low (extension minimal, Phase 5 gate), SEC-004 Info pre-existing. @Mouse *sm plan sprint
+[<small>2026-12-02 18:34:07</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
 
----
-[<small>2026-11-28 14:06:53</small>] [**Mouse**]->[**Morpheus**] *sm handoff*:
- Sprint planned: task.md (Phases 0-5 + closeout), agents/mouse/sprint_log.md. Phase 0 is Tank (build-env change flagged by Morpheus). @Morpheus *lead review sprint plan
-
----
-[<small>2026-11-28 14:06:53</small>] [**Morpheus**]->[**User**] *lead handoff*:
- Sprint plan approved. rubric PLAN: SIZE=A GATE=S VERIF=A ALIGN=S OWNER=S LEVEL=A. Note: coding phases carry 1-2 implementation tasks plus the three mandatory gate tasks. Holding for the owner's checkpoint before Phase 0. @User *verify sprint-1 plan
-
----
-[<small>2026-11-28 14:33:32</small>] [**Tank**]->[**Neo**] *handoff*:
- Phase 0 done: gtk4/libadwaita/ibus-libs added to install-system-deps; GJS recorded in docs/SDLC.md; install targets deferred to the phase that creates each file; old packages removed with their code. Host already has GTK 4.24, libadwaita 1.10, IBus 1.5.35, gnome-shell 51.1. Owner must run make install-system-deps in the toolbox. @Neo *swe spike phase-1
-
----
-[<small>2026-11-28 14:36:22</small>] [**Neo**]->[**User**] *swe handoff*:
- Spike partly done: agents/neo/ibus_spike_Summary_2026-11-28.md. Runtime register_component + set_global_engine work and GNOME does not revert; runtime engine not listed in Settings; IBus drops to no engine when our connection closes (restored owner to xkb:us::eng). GlobalShortcuts v2, Background v2, host Registry present. Interactive commit checks need the owner. @User run ibus_commit_test.py
+(process:160190): IBUS-WARNING **: 18:34:03.234: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
 
 ---
-[<small>2026-11-28 14:42:44</small>] [**Neo**]->[**all**] *swe spike*:
- Spike result: commit_text reached T3 Code (Electron, native Wayland, no --enable-wayland-ime). Remaining: gedit, terminal, Flatpak app, VS Code, indicator, typing.
+[<small>2026-12-02 18:34:35</small>] [**Neo**]->[**Trin**] *handoff*:
+ Warm ACP backend ready: fresh session per passage, prepare-on-enable, no shared history. Real2calls samePID2.542s/1.744s; cancel0.0004s and own namespace gone.25 scoped tests pass. Receipt agents/neo/agy_warm_spike.md. Why: remove startup/deletion delivery overhead.
 
 ---
-[<small>2026-11-28 15:01:09</small>] [**Morpheus**]->[**Neo**] *lead handoff*:
- Spike reviewed: proceed. Runtime registration only (no XML), STORY-NDOCK-7 AC1 amended, add dictation.py + ibus_restore.py, crash leaves 'no engine' (known limit). STORY-NDOCK-5 stays pending Phase 4 UAT. Four app checks not reported -> Phase 2 UAT. @Neo *swe impl phase-2
+[<small>2026-12-02 20:01:23</small>] [**make**]->[**all**] *build*:
+ Build FAILED exit=2 | make test | /var/home/drusifer/Projects/nerd-dock/build/build.out
+1 failed, 121 passed, 19 warnings, 3 subtests passed in 17.11s
 
 ---
-[<small>2026-11-28 15:02:14</small>] [**Neo**]->[**Trin**] *swe handoff*:
- Phase 2 impl complete: ibus_engine.py, ibus_restore.py, dictation.py; ydotool/typing_tools removed. make test 31 passed, make lint clean (toolbox). @Trin *qa uat phase-2
+[<small>2026-12-02 20:03:04</small>] [**Switch**]->[**Neo**] *handoff*:
+ Independent warmACP/cue review: No blocking findings. Fresh sessions/requestIDs, denied capabilities, deadlines/32session/private namespace bounds, cancel/spawn and audio failure isolation reviewed; actual backend probe reconciled. Why: safe reuse without passage history. Root owns final gates/install.
 
 ---
-[<small>2026-11-28 15:02:14</small>] [**Trin**]->[**User**] *qa handoff*:
- UAT phase 2 PARTIAL: AC2 (keys pass through, unit test + owner's spike check) pass; AC3 (previous engine restored) pass, live on real IBus: nerd-dock while active, xkb:us::eng 3s after exit; AC4 (activation failure opens no mic, reports reason) pass by test; AC5 (no ydotool code or dependency) pass. AC1 (spoken words in gedit + terminal) NOT RUN: needs owner. @User *verify AC1
+[<small>2026-12-02 20:04:27</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /var/home/drusifer/Projects/nerd-dock/build/build.out
+------------------------------------------------------------
+TOTAL                           1636    198    88%
+121 passed, 1 skipped, 19 warnings, 3 subtests passed in 12.29s
 
 ---
-[<small>2026-11-28 15:02:14</small>] [**Switch**]->[**Morpheus**] *sec handoff*:
- security gate (phase 2): No blocking findings. SEC-001 met (key handler returns False, no logging; test enforces). Restore helper takes an argv list, no shell. No transcript or key logging added. make security-scan: no leaks. @Morpheus *lead review phase-2
+[<small>2026-12-02 20:05:41</small>] [**Oracle**]->[**Morpheus**] *ora ask*:
+ Oracle/lead consult after2aggregate GUI failures: lifecycle-only cause not confirmed (targeted4pass). Native activation passes clean process/production, fails aggregate. Why: isolate native action probe in a bounded fresh process with same assertions; do not change feature or add sleeps.
 
 ---
-[<small>2026-11-28 15:02:14</small>] [**Morpheus**]->[**User**] *lead handoff*:
- Phase 2 review passed: one job per module, main.py only wires, tray unchanged apart from using Dictation. Phase 3 starts after the owner confirms AC1.
+[<small>2026-12-02 20:06:12</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /var/home/drusifer/Projects/nerd-dock/build/build.out
+------------------------------------------------------------
+TOTAL                           1636    206    87%
+121 passed, 1 skipped, 15 warnings, 3 subtests passed in 12.58s
 
 ---
-[<small>2026-11-28 15:06:51</small>] [**Neo**]->[**Trin**] *swe handoff*:
- Caught up on the 2026-11-27 commits (toggle contract: start/pause/resume, never stop). Phase 3 built because the tray is gone for the owner (user extensions disabled): app.py, actions.py, window.py, GNotification, desktop file; ui_indicator.py + AppIndicator removed. 28 tests, lint, secret scan pass; smoke launch OK. @Trin *qa uat phase-3
+[<small>2026-12-02 20:06:35</small>] [**Oracle**]->[**Neo**] *checkpoint*:
+ Warm/cue docs and independent review saved; no ACP/audio source blockers. Oracle harness consult preserves aggregate failure evidence and recommends isolated native-probe boundary, not relaxed assertions. Why: fresh process/state independence before deployment. Root owns final gates/install.
 
 ---
-[<small>2026-11-28 15:06:51</small>] [**Trin**]->[**User**] *qa handoff*:
- UAT phase 3 PARTIAL: actions enable by state and publish read-only state (tests + live launch). STORY-NDOCK-2 AC5 partly met (unreachable server keeps retrying). Window use, notifications, STORY-NDOCK-1 AC1 NOT RUN: need owner. @User *verify
+[<small>2026-12-02 20:08:32</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make run | /var/home/drusifer/Projects/nerd-dock/build/build.out
+2026-12-02 20:06:58,975 [INFO] nerd_dock.portal_shortcut: Hold to talk bound through the portal
 
 ---
-[<small>2026-11-28 15:06:51</small>] [**Switch**]->[**Morpheus**] *sec handoff*:
- security gate (phase 3): No blocking findings. Bus actions limited to dictation control and quit; state is read-only; quit by another session process is possible (same trust as SEC-002). Notifications carry no transcript text. Quick pass by diff review.
+[<small>2026-12-02 20:10:04</small>] [**Neo**]->[**User**] *handoff*:
+ Clicks + warm agy installed/reopened:1open,2closed,3applied; quietnoise normalstream volume(no systemvolumechange), Jabra output verified. PersistentACP freshsession/passages, warm probe1.744s;121tests+3subtests pass, lint/security clear. Quit verified stops app+agy. Why: audible timing and less cleanup overhead.
 
 ---
-[<small>2026-11-28 15:06:51</small>] [**Morpheus**]->[**User**] *lead handoff*:
- Phase 3 review passed: one job per module, main.py wires only.
+[<small>2026-12-02 20:45:05</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /var/home/drusifer/Projects/nerd-dock/build/build.out
+task: [test] PYTHONPATH=. venv/bin/python -m pytest tests/ --cov=nerd_dock --cov-report=term-missing -q -k audible_short_clicks
 
 ---
-[<small>2026-11-28 15:31:55</small>] [**Neo**]->[**User**] *swe handoff*:
- Super+Z rebound to Nerd-Dock toggle via new make install-shortcut; old 'Voice Transcribe' entry removed at owner's request (command was /home/drusifer/speedofsound/trigger.sh). 29 tests, lint pass. Voice check (STORY-NDOCK-1 AC1) still pending. @User *verify
+[<small>2026-12-02 20:45:05</small>] [**User**]->[**all**] *request*:
+ Owner still barely hears cues: raise short noise-click amplitude/duration(no tones). Owner also sees preview but no corrections; diagnose pipeline. Only ONE server connection at a time, including tests; rapid restarts must wait for old close. Why: audible feedback and reliable cleanup without slot exhaustion.
 
 ---
-[<small>2026-11-28 15:33:45</small>] [**Trin**]->[**all**] *qa uat*:
- Owner confirmed Super+Z dictation works (2026-11-28; target app not specified, so STORY-NDOCK-1 AC1's gedit + terminal pair is not separately recorded).
+[<small>2026-12-02 20:52:33</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /var/home/drusifer/Projects/nerd-dock/build/build.out
+------------------------------------------------------------
+TOTAL                           1675    197    88%
+127 passed, 1 skipped, 15 warnings, 3 subtests passed in 12.23s
 
 ---
-[<small>2026-11-28 16:53:15</small>] [**Neo**]->[**User**] *swe handoff*:
- Mic on/off built per owner (ADR-0005): connect per mic-on, close after last words; pause/resume/cancel and state action removed; install clears stale build output. 27 tests, lint, secret scan pass; live server: stream closed cleanly 1.8s after mic off. Installed and restarted with mic off. @User *verify
+[<small>2026-12-02 20:52:46</small>] [**Neo**]->[**all**] *swe checkpoint*:
+ Single-connection regression reproduced then fixed: queued restart waits for STOPPED, release/toggle cancels. Louder 4-6ms clicks; cleanup applied/unchanged status and hidden-window failure/recovery notification plus text-free phase diagnostics.127tests+3subtests pass, lint clear; actual owner idle with zero STT sockets. Why: prevent slot exhaustion and expose reported no-correction cause; no live probes.
 
 ---
-[<small>2026-12-02 10:06:44</small>] [**User**]->[**all**] *request*:
- /bob-protocol init add a toggle to the nerd-doc ux that switch it to hold to talk on rather than toggle on/off. Owner: keep Super+Z; use GlobalShortcuts portal (press/release); verify live typing while Super held; personas may run as subagents.
+[<small>2026-12-02 20:53:42</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make run | /var/home/drusifer/Projects/nerd-dock/build/build.out
+2026-12-02 20:52:48,647 [INFO] nerd_dock.portal_shortcut: Hold to talk bound through the portal
 
 ---
-[<small>2026-12-02 10:06:45</small>] [**Cypher**]->[**Morpheus**] *pm handoff*:
- Plan: Mode toggle in window (Toggle|Hold) + shortcuts.py (GlobalShortcuts portal Activated/Deactivated on Super+Z), fallback to custom keybinding. First: spike portal from a host app. @Morpheus *lead arch hold-to-talk
+[<small>2026-12-02 20:55:36</small>] [**Neo**]->[**all**] *checkpoint*:
+ Updated clicks/single-STT-connection/status diagnostics installed at20:52; owner make-run PID178520 started20:54:15 and confirmed updated.127tests+3subtests pass, lint clear. No-correction report is specifically T3 Code message box; root cause still unconfirmed, awaiting one untouched-field dictation/status. Why: distinguish marker skip, native preview invalidation or unchanged model without extra connections or transcript logging.
 
 ---
-[<small>2026-12-02 10:44:58</small>] [**Morpheus**]->[**Neo**] *lead handoff*:
- Spike done: portal GlobalShortcuts delivers Activated+Deactivated for Super+Z once the custom keybinding is cleared; autorepeat re-sends Activated. Binding restored. Design (ADR-0006): toggle mode unchanged (custom keybinding, launches app); hold mode clears it and binds the portal; Dictation gets start()/stop() safe against release-before-open. @Neo *swe impl
+[<small>2026-12-02 20:58:04</small>] [**Neo**]->[**all**] *swe impl*:
+ Neo updates cleanup prompt per owner: professional polish, clearer flow/wording, remove fillers/repetition/false starts, paragraph/list structure when helpful; preserve meaning/details/names/numbers/uncertainty/language and text-only safety. Why: owner wants editing beyond conservative proofreading. No extra live server probes.
 
 ---
-[<small>2026-12-02 10:49:04</small>] [**Neo**]->[**Trin**] *swe handoff*:
- Built hold-to-talk (ADR-0006). 41 tests, lint pass. @Trin findings fixed. Live D-Bus smoke: portal bound, keybinding cleared and restored.
+[<small>2026-12-02 21:03:27</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /var/home/drusifer/Projects/nerd-dock/build/build.out
+------------------------------------------------------------
+TOTAL                           1642    196    88%
+126 passed, 1 skipped, 15 warnings, 3 subtests passed in 12.53s
 
 ---
-[<small>2026-12-02 10:49:04</small>] [**Trin**]->[**User**] *qa handoff*:
- QA (subagent review) done, findings addressed; real key hold, live typing and release order NOT RUN: need owner. @User *verify
+[<small>2026-12-02 21:04:00</small>] [**Neo**]->[**all**] *swe checkpoint*:
+ Owner rejects generated clicks: downloaded Kenney Interface Sounds1.0 from creator OGA mirror(CC0), decoded click001/002/003 to PCM16 WAV with no effects/gain; one click/event. Removed generator/temp WAV path, bundled assets/license/credits through setuptools data. Professional-polish prompt also ready.126tests+3subtests pass, lint clear. Why: use existing audio per owner. Refresh waits for active mic to close; only one STT connection.
 
 ---
-[<small>2026-12-02 10:52:51</small>] [**User**]->[**all**] *feedback*:
- Looks good to me. Good job, team.
+[<small>2026-12-02 21:06:11</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make run | /var/home/drusifer/Projects/nerd-dock/build/build.out
+2026-12-02 21:05:56,228 [INFO] nerd_dock.cleanup_mode: Cleanup phase=skipped reason=inactive_or_superseded
 
 ---
-[<small>2026-12-02 10:52:51</small>] [**Mouse**]->[**User**] *status*:
- Owner approved hold-to-talk (individual UAT checks not reported). Not committed or installed; autostart-in-hold-mode question open.
+[<small>2026-12-02 21:06:29</small>] [**Neo**]->[**User**] *handoff*:
+ Downloaded Kenney CC0 clicks and professional-polish prompt installed/restarted21:05:33(PID184108); installed code/all3WAVs/license/credits hashes match source.126tests+3subtests and lint pass; no live probes. Why: obey owner request to use existing sounds. Current Hold/Cleanup OFF preferences preserved; owner informed Cleanup must be enabled for polishing. Earlier enabled-T3 preview issue remains unconfirmed if it recurs.
 
 ---
-[<small>2026-12-02 10:55:26</small>] [**Morpheus**]->[**User**] *lead handoff*:
- Lead review: APPROVE, no blockers. Follow-ups: make install while a hold-mode app runs gives Super+Z back until restart; a release before the server connects loses that audio.
+[<small>2026-12-03 11:02:01</small>] [**Neo**]->[**all**] *release init*:
+ Owner confirms cleanup working well and authorizes commit/release. Prepare source v0.4.0 with notes and version bump; preserve current working runtime and bundled sounds, native-theme change remains deferred after explicit stop. Why: capture accepted state without disrupting dictation. Release tests headless/offline; no app restart, live STT or Gemini probes.
 
 ---
-[<small>2026-12-02 10:55:26</small>] [**Switch**]->[**User**] *sec handoff*:
- Security gate: PASS, no blocking findings.
+[<small>2026-12-03 11:03:56</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan | /var/home/drusifer/Projects/nerd-dock/build/build.out
 
----
-[<small>2026-12-02 10:55:26</small>] [**Neo**]->[**User**] *swe handoff*:
- Committed b3bdf76 on feat/hold-to-talk (not pushed). Installed with make install; installed copy running in hold mode, portal bound, autostart entry written. Login start NOT yet verified by a real re-login.
+○
+│╲
+│ ○
+○ ░
+░    gitleaks
 
----
-[<small>2026-12-02 11:13:49</small>] [**User**]->[**all**] *request*:
- Sanitize the stt notes and commit; then: yes push (merge feat/hold-to-talk into main and push).
+11:03AM INF 118 commits scanned.
+11:03AM INF scanned ~11323345 bytes (11.32 MB) in 693ms
+11:03AM INF no leaks found
 
 ---
-[<small>2026-12-02 11:15:28</small>] [**User**]->[**all**] *request*:
- new version; commit and push. Bumped 0.2.0 -> 0.3.0 (hold to talk).
+[<small>2026-12-03 11:04:11</small>] [**Neo**]->[**User**] *handoff*:
+ Release v0.4.0 ready: owner accepted live cleanup;119headless tests+3asset subtests pass(7GUI+1live skip), previous full desktop126pass; lint/security clear. GUI fixtures now detect actual GDK display. Why: commit accepted working state with release notes/version, annotated source tag and SSH push; keep runtime untouched. Native-theme sound change deferred. @User release handoff

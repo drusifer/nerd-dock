@@ -19,6 +19,38 @@ OS packages (not installable by mise): `python3-gobject gtk4 libadwaita ibus-lib
 git curl pipx` — installed by `make install-system-deps`.
 `make` itself must already be present (`sudo dnf install make`).
 
+### Optional cleanup runtime
+
+Cleanup mode additionally uses the owner's installed and authenticated
+**Antigravity CLI (`agy`)**. It is not a Python dependency and is not installed by
+`setup`, `install-tools` or Nerd-Dock. Ordinary dictation works without it.
+The integration was checked against **agy 1.5.22** (`agy --version`), using its
+ACP server protocol and fresh session/model configuration controls. `agy models`
+discovers models available to the owner's account. A newer binary must be checked
+against the adapter's real-binary contract before claiming compatibility.
+
+Authenticate using the owner's normal CLI setup outside the repository; never
+copy authentication files or reuse the STT API key. Cleanup sends completed
+dictation text to the configured Gemini service. When Cleanup is enabled, one
+background `agy acp` process is prepared with an empty session; each passage gets
+a fresh session, not a continued conversation. The completed result is delivered
+before background session close/next-session preparation. After 32 sessions the
+server is retired and replaced to bound its session records and caches.
+
+CLI state lives in an owned mode-0700 temporary `~/.gemini/nerd-dock-cleanup-*`
+namespace. Session records can remain there while the process is warm. Retirement
+and Quit kill/reap the owned process group and remove only that namespace,
+best effort; crashes or failed removal can leave it behind. Other CLI history,
+settings and credentials are untouched. Google service-side retention is outside
+Nerd-Dock's control; Nerd-Dock writes no transcript history. No additional Python
+dependency or build target is needed. Quiet click playback uses optional
+`paplay` (from existing pulseaudio-utils) or `aplay`; missing/broken playback leaves
+dictation functional. See the user guide and actual warm-ACP probe evidence.
+
+Source acceptance uses isolated synthetic GTK/IBus fields and the existing test
+target. It does not require reinstalling/restarting the owner's running app;
+`run` and `install` still perform installation and remain release actions.
+
 ## 2. Setup
 
 From a clean checkout:
@@ -47,7 +79,7 @@ The Makefile is a forwarding shim to `Taskfile.yml`; agents run `bobp make <targ
 | `install` | `pipx install . --system-site-packages --force`, plus hooks, desktop file, icon and D-Bus service | fails fast if `gi` / GTK 4 / libadwaita / IBus are missing |
 | `install-shortcut` | binds Super+Z to the `toggle` action | called by `install` |
 | `install-hooks` | sets `core.hooksPath` to `.githooks` | gitleaks pre-commit |
-| `run` | `install` + `setup`, then `python -m nerd_dock.main` | the app takes no options |
+| `run` | `setup`, stop existing app owner, `install`, then `python -m nerd_dock.main` | ordered restart; the app takes no options |
 | `test` | pytest with coverage | `ARGS` passes through |
 | `lint` | ruff, radon, vulture, bandit, pylint duplicate-code | all must pass |
 | `format` | ruff format + fix | |
@@ -57,6 +89,16 @@ The Makefile is a forwarding shim to `Taskfile.yml`; agents run `bobp make <targ
 
 Standard targets deliberately absent: `build` — the package is installed with pipx from source and
 no artifact is published.
+
+`run` must stop the existing D-Bus owner before installation. GApplication is a
+single-instance application: installing new files and starting a second process
+otherwise presents the old running window, including its old controls. After
+`setup`, `nerd_dock.restart` asks only an already-running owner to quit without
+activating an absent app, then waits up to five seconds for its bus name to be
+released. Failure aborts `run` before installation; it never kills a process.
+Only after release does `run` install current source and start the new window.
+Stopping first also lets hold-to-talk restore its shortcut before `install`
+rebinds it. Keep `install` in sequential commands rather than a parallel dependency.
 
 ## 4. Dependencies
 
@@ -118,7 +160,15 @@ None — everything runs locally. A future pipeline must call the same `make` ta
 - **No pinned Python in mise and no uv:** the venv must see the OS `gi` bindings (`python3-gobject` is not on PyPI-buildable terms without GTK dev headers), so it uses the OS interpreter with `--system-site-packages`, and pip rather than uv.
 - **`sudo` in `install-system-deps`:** OS packages cannot come from mise. It is a user-run, pre-Task Makefile target.
 - **Unverified:** a clean `mise install` flow; `install` and `run` end-to-end on a machine with the OS packages present; the gitleaks hook. `task` was verified via `go-task-bin` in the venv, and `make test` / `make lint` through the shim.
-- **13 `tests/test_ui.py` tests fail** while `python3-gobject` is not installed (the real, empty `gi` shadows the test stub). They are expected to pass after `make install-system-deps`; not yet confirmed.
+- **Historical GTK test gap:** the earlier 13 `tests/test_ui.py` failures belonged
+  to the retired tray implementation. Sprint 2's current suite passes in
+  `fedora-toolbox-45` with the desktop bindings available: 90 tests, including the
+  opt-in real Gemini call and real GTK window tests. This does not verify a fresh
+  OS-package installation on another machine.
+- **bobp distclean capture gap:** `distclean` removes `build/build.out` as intended
+  along with the venv; the bobp wrapper then raises `FileNotFoundError` while
+  tailing that deleted log. Verify the venv was removed and run `setup` separately.
+  Sprint 2 confirmed cleanup, fresh setup, tests, lint and secrets gate afterward.
 
 ## 10. Conformance check
 
@@ -133,4 +183,4 @@ Run by Tank at sprint close (`*devops sdlc-check`):
 7. `make run` starts and the window appears (needs a desktop session).
 
 ---
-*Last verified: 2026-11-25 against the working tree on `main` (uncommitted) by Tank — partially: see section 9.*
+*Last verified: 2026-12-02 by Tank for the owner-requested make-run/Quit correction. Ordered setup → graceful existing-owner stop → install → launch verified against actual D-Bus owners: new source owner exposes Cleanup, hold mode/portal preserved; Quit releases the owner and exits make run in under1s; installed relaunch exposes Cleanup with mic off and the window left ready. Full real-Gemini suite104passed,17warnings,12.34s,87%coverage; format/lint passed with noC+ functions; git-aware security-scan110commits/8.47MB/no leaks. Prior fresh-venv source validation retained; no fresh OS/bootstrap install claimed. User-requested installed refresh performed; no version bump, commit or push.*

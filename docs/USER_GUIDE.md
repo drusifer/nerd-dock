@@ -19,7 +19,11 @@ press starts it in the background and turns the mic on.
 | State | What it means |
 |---|---|
 | Mic on | The mic is open and connected to the server; words appear as you speak |
-| Mic off | The mic is closed and there is no connection |
+| Mic off | The mic is closed; the connection may still be delivering final words |
+
+Only one speech connection runs at a time. If you start again before the previous
+connection closes, the new start waits for it. Releasing the shortcut while waiting
+cancels that start; wait for the opening click before speaking.
 
 ### Hold to talk
 
@@ -31,8 +35,112 @@ While it is on, Super+Z cannot start Nerd-Dock, so Nerd-Dock starts by itself at
 If it ends without quitting, Super+Z does nothing until you open it from Activities. Only
 errors are notified.
 
-Nerd-Dock stays running until you quit it. Open **Nerd-Dock** from Activities to see the
-state, switch the mic with a button, or **Quit**. Notifications report each change and error.
+Nerd-Dock stays running until you quit it. Open **Nerd-Dock** from Activities to see
+the mic state and the **Hold to talk** and **Cleanup** settings. Toggle mode has a
+**Start**/**Stop** button; hold mode uses the shortcut, with **Stop** available while
+listening. **Quit** stays in the header bar. Notifications report changes and errors.
+
+### Cleanup
+
+Turn on **Cleanup** in the Nerd-Dock window to add professional polish after
+dictation: correct grammar, improve clarity and flow, remove filler and repetition,
+and add paragraph breaks or simple lists where helpful while preserving your meaning
+and facts. It is off by default, remembers your choice, and
+works independently of **Hold to talk**. A change applies to the next dictation;
+the current passage keeps the setting it started with.
+
+With Cleanup on, words appear in the focused text field as a **live inline preview**
+while you speak. They are finalized as document text after cleanup. Turning the mic
+off or releasing **Super+Z** closes the mic, receives the final words, then starts
+cleanup. The window shows **Cleaning text…** while Gemini is working; the corrected
+passage is inserted once when ready. Existing document text is never deleted to
+make room for a rewrite. With Cleanup off, words are inserted immediately as before.
+The window then reports **Cleanup applied.** or **No edits needed.** Skipped or
+failed cleanup also sends a notification, including when the window is hidden.
+
+Stay in the original field while cleanup finishes. If you change the input context,
+begin another dictation or quit, the owned preview is finalized as raw text instead
+of applying a late correction. A service failure also preserves the raw passage
+and shows a reason. If automatic delivery is unavailable, open the window to view
+the original and cleaned result, then choose **Copy cleaned text** to paste it
+yourself. Copying never happens automatically; raw words are not inserted twice.
+
+Some applications cannot show an inline preview. They receive ordinary raw words
+and use manual-copy recovery for the cleaned result. Support is not promised for
+every editor, terminal or Electron application. Password/private input contexts
+reported by IBus skip cleanup.
+
+Native user navigation and focus changes were verified in GTK. An application
+that moves its cursor programmatically may move its native composition instead
+of cancelling it; Nerd-Dock cannot promise every such move cancels cleanup.
+It still never deletes existing document text.
+
+#### Setup and timing
+
+Cleanup requires an already installed and signed-in **Antigravity CLI (`agy` 1.5.22)**.
+Authenticate using `agy` before enabling Cleanup. Nerd-Dock searches the process
+PATH and then `~/.local/bin/agy`; it does not install the CLI or reuse your STT key.
+If the CLI is missing, Cleanup stays off and the window explains what is needed.
+
+The selected model is **`gemini-4-hydrogen-low`**. Enabling Cleanup prepares a
+background `agy` process; a saved-on preference prepares it when Nerd-Dock starts.
+Every passage uses a fresh conversation session, so earlier dictation is not
+continued into the next request. Session closing and preparation happen in the
+background after delivering a result.
+
+One short production probe took 2.54 seconds with startup and 1.74 seconds with the
+same process already warm. These are samples, not guaranteed response times.
+The observed background process used about 255 MiB of resident memory. Cleanup has
+a 20-second request deadline including any wait for background preparation. One
+request runs at a time, with only the latest completed passage allowed to wait.
+The mic can reopen while a previous request finishes; its older result cannot
+change the new passage. Passages longer than 32,000 characters skip cleanup.
+
+The process is recycled after 32 sessions and stopped on Quit. It is not kept warm
+until Cleanup has been enabled; turning the preference off prevents cleanup for
+new passages, while the existing process can remain warm until Quit or recycling.
+
+#### Quiet feedback
+
+Downloaded [Kenney Interface Sounds](https://kenney.nl/assets/interface-sounds)
+clicks mark actual events: a different single click when the speech connection
+opens, closes (normally after the final-word flush), or cleanup is successfully
+applied. These CC0 assets are bundled with the app; there are no generated sounds,
+beeps, repeating click patterns or per-word sounds.
+Playback is asynchronous and uses the normal output volume; unavailable audio playback does not interrupt
+dictation. Reconnection can produce a new open/close pair for the new connection.
+
+#### Text handling
+
+Enabling Cleanup sends the completed transcript to **Gemini through your `agy`
+account**. Nerd-Dock keeps pending/recovery text in memory, clears it on quit, and
+does not write transcript history or include transcripts in logs or notifications.
+Diagnostics record only cleanup phases, character counts, durations and static
+skip/context-change reasons to distinguish a model failure from a delivery failure.
+
+The background CLI can create temporary session records in a private mode-0700
+`~/.gemini/nerd-dock-cleanup-*` directory. Those records may remain while the
+process is warm. Recycling or Quit removes only that owned directory, best
+effort; crashes or failed cleanup can leave it behind. Your other conversations,
+global history and settings are not cleared. Fresh sessions isolate passages;
+they are not a promise that the CLI never writes temporary records. Google
+service-side retention remains outside Nerd-Dock's control.
+
+**Build status, 2026-12-02:** Cleanup passed tests, code/security review and actual
+GTK preview/model/failure/focus checks. The follow-up launch/quit fix was installed
+and checked through `make run`; the updated installed window exposes Cleanup.
+No version bump, commit or push was performed by the agent.
+
+### Refreshing the app and quitting
+
+`make run` gracefully stops the current background instance, waits for it to exit,
+installs current source and opens a fresh window. This also restores and rebinds
+the hold-to-talk shortcut in the right order. If the old instance cannot stop,
+the command fails before reinstalling instead of showing a stale window.
+
+**Quit** closes the window, stops microphone capture and any active cleanup
+request, releases the shortcut and exits. Closing the window with its title-bar
+close button still leaves Nerd-Dock running in the background.
 
 ## Keyboard shortcut
 
@@ -53,3 +161,8 @@ desktop's GlobalShortcuts portal, which reports the release. It gives the key ba
 - Words recognised but nothing appears: click into the text field first. IBus must be running
   (it is by default on GNOME).
 - Typing in another layout or language stops working after Nerd-Dock crashed: press Super+Space.
+- Cleanup unavailable: confirm `agy` is installed and signed in, then enable
+  **Cleanup** again. A service/model access error leaves the original words untouched.
+- The raw passage stayed instead of the cleaned result: open Nerd-Dock for
+  **Copy cleaned text**; the field may lack inline-preview support or the input
+  context changed during processing.

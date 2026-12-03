@@ -1,7 +1,7 @@
 """The microphone switch: on or off.
 
-Each time the mic opens, a new speech stream is made, so a stream that is still
-delivering its last words never delays reopening. Words go through the input method.
+Each time the mic opens, a new speech stream is made, after the previous stream
+has closed its connection. Words go through the input method.
 """
 
 import logging
@@ -15,12 +15,15 @@ logger = logging.getLogger("nerd_dock.dictation")
 class Dictation:
     """Opens the input method before the microphone, and restores it afterwards."""
 
-    def __init__(self, new_stream: Callable[[], object], text_entry) -> None:
+    def __init__(self, new_stream: Callable, text_entry, cleanup=None) -> None:
         self._new_stream = new_stream
         self._text_entry = text_entry
+        self._cleanup = cleanup
+        self._passages: dict = {}
         self._stream = None  # the stream the microphone is feeding
         self._closing: list = []  # streams still delivering their last words
         self._starting = False
+        self._queued = False
         self._wanted = False  # False: the key was released before the mic opened
         self._error: str | None = None
         self.on_error: Callable[[str], None] = lambda _reason: None
@@ -37,7 +40,7 @@ class Dictation:
         """Turns the microphone off if it is on, otherwise on."""
         if self._starting:
             return
-        if self.mic_on:
+        if self.mic_on or self._queued:
             self.stop()
         else:
             self.start()
@@ -50,6 +53,10 @@ class Dictation:
         self._wanted = True
         if self.mic_on or self._starting:
             return
+        if self._closing:
+            self._queued = True
+            return
+        self._queued = False
         self._starting = True
         self._error = None
         self._text_entry.activate(self._activated)
@@ -57,22 +64,44 @@ class Dictation:
     def stop(self) -> None:
         """Turns the microphone off, also while it is still opening."""
         self._wanted = False
+        self._queued = False
         if self._stream:
             self._close()
 
     def sync(self) -> None:
         """Notices streams that ended and releases the input method. Poll this."""
+        self._sync_cleanup()
         self._closing = [s for s in self._closing if s.state != STATE_STOPPED]
         if self._stream and self._stream.state == STATE_STOPPED:
             self._error = self._stream.last_error  # it gave up, e.g. key rejected
             self._stream = None
-        if not (self._stream or self._closing or self._starting):
+        if self._queued and not self._closing:
+            self.start()
+        processing = self._cleanup and self._cleanup.processing
+        if not (self._stream or self._closing or self._starting or processing):
             self._text_entry.restore()
+
+    def _sync_cleanup(self) -> None:
+        """Deliver final words before notifying cleanup of stream completion."""
+        if not self._cleanup:
+            return
+        for stream, session in list(self._passages.items()):
+            self._cleanup.drain(session)
+            if stream.state == STATE_STOPPED:
+                self._cleanup.finish(session, failed=bool(stream.last_error))
+                del self._passages[stream]
+        self._cleanup.sync()
 
     def shutdown(self) -> None:
         """Releases the microphone and the input method."""
-        self.stop()
-        self._text_entry.close()
+        try:
+            if self._cleanup:
+                self._cleanup.shutdown()
+        finally:
+            try:
+                self.stop()
+            finally:
+                self._text_entry.close()
 
     def _close(self) -> None:
         self._stream.stop()
@@ -84,10 +113,17 @@ class Dictation:
         if not (error or self._wanted):
             return  # released while opening; sync() restores the input method
         if not error:
-            stream = self._new_stream()
+            session = self._cleanup.begin() if self._cleanup else None
+            stream = (
+                self._new_stream(session.receive) if session else self._new_stream()
+            )
             if stream.start():
                 self._stream = stream
+                if session:
+                    self._passages[stream] = session
                 return
+            if session:
+                self._cleanup.finish(session, failed=True)
             error = stream.last_error or "The microphone did not open."
             self._text_entry.restore()
         self._error = error

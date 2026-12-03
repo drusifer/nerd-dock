@@ -1,13 +1,14 @@
-"""IBus input method that puts recognised words into the focused text field.
+"""Native IBus text entry, with visible engine-owned composition for cleanup.
 
-The engine passes every key through untouched. Key values are never read, logged or
-stored (SEC-001).
+Key values are never inspected, logged or stored (SEC-001). Cleanup never deletes
+application text: it commits either the corrected composition or its raw words.
 """
 
 import logging
 import subprocess  # nosec B404
 import sys
 from collections.abc import Callable
+from dataclasses import dataclass
 
 import gi
 
@@ -18,25 +19,95 @@ logger = logging.getLogger("nerd_dock.ibus")
 
 ENGINE_NAME = "nerd-dock"
 COMPONENT_NAME = "io.github.drusifer.NerdDock"
-# Used when IBus has no engine, or only ours, to go back to.
 FALLBACK_ENGINE = "xkb:us::eng"
+MAX_PASSAGE_CHARS = 32768
+
+
+@dataclass
+class Passage:
+    """One engine-owned composition, never a span deleted from a document."""
+
+    engine: object | None
+    sensitive: bool = False
+    valid: bool = True
+    original: str = ""
+    preedit_active: bool = False
+    sealed: bool = False
+    reason: str = "preview_unavailable"
+
+
+def _hide_preedit(engine) -> None:
+    engine.update_preedit_text_with_mode(
+        IBus.Text.new_from_string(""), 0, False, IBus.PreeditFocusMode.CLEAR
+    )
+
+
+def _finish_raw(token: Passage, reason: str = "cancelled") -> None:
+    """Finalize raw composition exactly once, while its field is still current."""
+    if token.valid:
+        token.reason = reason
+    token.valid = False
+    if token.preedit_active and NerdDockEngine.current is token.engine:
+        token.preedit_active = False
+        _hide_preedit(token.engine)
+        token.engine.commit_text(IBus.Text.new_from_string(token.original))
+
+
+def _native_finished(engine, reason: str) -> None:
+    """IBus/client already committed COMMIT-mode preedit on reset or focus-out."""
+    token = getattr(engine, "_passage", None)
+    if isinstance(token, Passage):
+        if token.valid:
+            token.reason = reason
+        token.valid = False
+        token.preedit_active = False
 
 
 class NerdDockEngine(IBus.Engine):
-    """Commits text; handles no keys."""
+    """Pass keys through; keep optional live composition owned by this engine."""
 
     __gtype_name__ = "NerdDockEngine"
-    current: "NerdDockEngine | None" = None  # the instance for the focused field
+    current: "NerdDockEngine | None" = None
 
     def __init__(self, **kwargs) -> None:
         super().__init__(**kwargs)
+        self._passage: Passage | None = None
+        self._capabilities = 0
+        self._sensitive = False
         NerdDockEngine.current = self
 
     def do_focus_in(self) -> None:
         NerdDockEngine.current = self
 
+    def do_focus_out(self) -> None:
+        _native_finished(self, "focus_out")
+        if NerdDockEngine.current is self:
+            NerdDockEngine.current = None
+
+    def do_reset(self) -> None:
+        _native_finished(self, "reset")
+
+    def do_disable(self) -> None:
+        _native_finished(self, "disabled")
+
+    def do_set_capabilities(self, caps: int) -> None:
+        self._capabilities = caps
+        if not caps & 1 and self._passage is not None:
+            _finish_raw(self._passage)
+
+    def do_set_content_type(self, purpose: int, hints: int) -> None:
+        self._sensitive = purpose in (8, 9) or bool(hints & (2048 | 4096))
+        token = getattr(self, "_passage", None)
+        if self._sensitive and isinstance(token, Passage):
+            token.sensitive = True
+            _finish_raw(token, "private_field")
+
     def do_process_key_event(self, _keyval: int, _keycode: int, _state: int) -> bool:
-        return False  # not handled: the key reaches the app unchanged
+        token = getattr(self, "_passage", None)
+        # Read only press/release state. Recording control keys must pass through.
+        if isinstance(token, Passage) and token.sealed and not _state & (1 << 30):
+            _finish_raw(token, "interaction")
+        return False
 
 
 class IBusTextEntry:
@@ -48,6 +119,7 @@ class IBusTextEntry:
         self._factory = None
         self._previous = FALLBACK_ENGINE
         self._active = False
+        self._passage: Passage | None = None
 
     def activate(self, on_done: Callable[[str | None], None]) -> None:
         """Switches to our engine. Calls on_done(None), or on_done(reason)."""
@@ -84,10 +156,80 @@ class IBusTextEntry:
         """Schedules commit on the GTK main thread."""
         GLib.idle_add(self.commit, text)
 
+    def begin_passage(self) -> Passage:
+        """Start visible native composition after activating our input method."""
+        if self._passage is not None:
+            self.invalidate_passage(self._passage)
+        engine = NerdDockEngine.current
+        sensitive = bool(getattr(engine, "_sensitive", False)) if engine else False
+        token = Passage(engine=engine, sensitive=sensitive)
+        self._passage = token
+        token.valid = bool(
+            engine is not None
+            and self._active
+            and engine._capabilities & 1  # IBus.Capabilite.PREEDIT_TEXT
+            and not sensitive
+        )
+        if engine is not None:
+            engine._passage = token
+        return token
+
+    def commit_passage(self, token: Passage, text: str) -> None:
+        """Show raw words as live composition, or ordinary text if unsupported."""
+        engine = NerdDockEngine.current
+        if engine is not None and getattr(engine, "_sensitive", False):
+            token.sensitive = True
+        if engine is not token.engine or token.sensitive:
+            self.invalidate_passage(token)
+        if not token.valid:
+            self.commit(text)
+            return
+        if len(token.original) + len(text) > MAX_PASSAGE_CHARS:
+            self.invalidate_passage(token)
+            self.commit(text)
+            return
+        token.original += text
+        token.preedit_active = True
+        engine.update_preedit_text_with_mode(
+            IBus.Text.new_from_string(token.original),
+            len(token.original),
+            True,
+            IBus.PreeditFocusMode.COMMIT,
+        )
+
+    def invalidate_passage(self, token: Passage) -> None:
+        """Keep the original composition as ordinary text; never duplicate it."""
+        _finish_raw(token)
+
+    def seal_passage(self, token: Passage) -> None:
+        """After final words, normal typing finalizes raw composition."""
+        token.sealed = True
+
+    def replace_passage(self, token: Passage, original: str, cleaned: str) -> bool:
+        """Commit corrected engine-owned composition; never delete document text."""
+        if (
+            token is not self._passage
+            or not self._active
+            or not token.valid
+            or not token.preedit_active
+            or token.sensitive
+            or NerdDockEngine.current is not token.engine
+            or not original
+            or original != token.original
+        ):
+            self.invalidate_passage(token)
+            return False
+        token.valid = token.preedit_active = False
+        _hide_preedit(token.engine)
+        token.engine.commit_text(IBus.Text.new_from_string(cleaned))
+        return True
+
     def restore(self) -> None:
         """Goes back to the engine that was active before activate()."""
         if not self._active:
             return
+        if self._passage is not None:
+            self.invalidate_passage(self._passage)
         self._active = False
         self._bus.set_global_engine_async(self._previous, -1, None, None)
 

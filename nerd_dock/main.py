@@ -23,23 +23,43 @@ logger = logging.getLogger("nerd_dock.main")
 
 def _run_app() -> int:
     # Imported here so they only load after the GTK check.
+    from pathlib import Path
+
+    from gi.repository import GLib
+
     from nerd_dock.app import NerdDockApp
+    from nerd_dock.cleanup import AgyCleaner
+    from nerd_dock.cleanup_mode import CleanupMode
     from nerd_dock.dictation import Dictation
     from nerd_dock.ibus_engine import IBusTextEntry
     from nerd_dock.portal_shortcut import PortalShortcut
+    from nerd_dock.sounds import CLEANUP, CLOSED, READY, Sounds
     from nerd_dock.talk_mode import TalkMode
 
     text_entry = IBusTextEntry()
     api_key = load_api_key()
+    sounds = Sounds()
 
-    def new_stream() -> StreamingSTT:
-        return StreamingSTT(SERVER_URL, api_key, text_entry.commit_from_thread)
+    def new_stream(on_text=None) -> StreamingSTT:
+        return StreamingSTT(
+            SERVER_URL,
+            api_key,
+            on_text or text_entry.commit_from_thread,
+            on_open=lambda: sounds.play(READY),
+            on_close=lambda: sounds.play(CLOSED),
+        )
 
     logger.info("Dictation server: %s", asr_url(SERVER_URL))
     # argv carries --gapplication-service when D-Bus starts us: no window then.
-    dictation = Dictation(new_stream, text_entry)
+    mode_file = Path(GLib.get_user_config_dir()) / "nerd-dock" / "cleanup-mode"
+    cleanup = CleanupMode(AgyCleaner(), text_entry, mode_file)
+    cleanup.on_applied = lambda: sounds.play(CLEANUP)
+    dictation = Dictation(new_stream, text_entry, cleanup)
     talk_mode = TalkMode(dictation, PortalShortcut())
-    return NerdDockApp(dictation, talk_mode).run(sys.argv)
+    try:
+        return NerdDockApp(dictation, talk_mode, cleanup).run(sys.argv)
+    finally:
+        sounds.close()
 
 
 def main() -> int:

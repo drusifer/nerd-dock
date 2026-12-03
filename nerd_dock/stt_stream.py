@@ -108,15 +108,20 @@ class StreamingSTT:
         api_key: str | None,
         type_text: Callable[[str], None],
         capture_cmd: list[str] | None = None,
+        on_open: Callable[[], None] | None = None,
+        on_close: Callable[[], None] | None = None,
     ) -> None:
         self.url = asr_url(url)
         self._api_key = api_key
         self._type_text = type_text
         self._capture_cmd = capture_cmd
+        self._on_open = on_open
+        self._on_close = on_close
         self.state: str = STATE_STOPPED
         self.last_error: str | None = None
         self._stop = threading.Event()
         self._marker_seen = threading.Event()
+        self._marker_ack = False
         self._capture: subprocess.Popen | None = None
         self._ws = None
 
@@ -197,6 +202,7 @@ class StreamingSTT:
 
         headers = {"kyutai-api-key": self._api_key} if self._api_key else {}
         self._marker_seen.clear()
+        self._marker_ack = False
         try:
             ws = connect(
                 self.url, additional_headers=headers, open_timeout=10, max_size=None
@@ -210,14 +216,29 @@ class StreamingSTT:
             raise
         with ws:
             self._ws = ws
+            self._feedback(self._on_open)
             self.last_error = None  # connected: drop any earlier failure
             receiver = threading.Thread(target=self._receive, args=(ws,), daemon=True)
             receiver.start()
             try:
                 self._stream_audio(receiver)
-                self._flush(receiver)  # _stream_audio only returns after stop()
+                if not self._flush(receiver):
+                    self.last_error = "Final transcription could not be confirmed."
             finally:
                 self._ws = None
+                try:
+                    ws.close()
+                finally:
+                    receiver.join()  # STOPPED follows the last word callback
+                    self._feedback(self._on_close)
+
+    @staticmethod
+    def _feedback(callback: Callable[[], None] | None) -> None:
+        if callback is not None:
+            try:
+                callback()
+            except Exception:
+                logger.debug("Stream audio feedback unavailable.")
 
     def _stream_audio(self, receiver: threading.Thread) -> None:
         while not self._stop.is_set() and receiver.is_alive():
@@ -231,22 +252,23 @@ class StreamingSTT:
         if not self._stop.is_set():
             raise ConnectionError("server closed the connection")
 
-    def _flush(self, receiver: threading.Thread) -> None:
+    def _flush(self, receiver: threading.Thread) -> bool:
         """Trailing silence (so the last word completes), a Marker, then silence until
         the server echoes it. Without the tail the last word is lost (verified live)."""
         silence = audio_message(SILENCE)
         for _ in range(int(FLUSH_TAIL_S / FRAME_SECONDS)):
             if not receiver.is_alive():
-                return
+                return False
             self._send(silence)
             time.sleep(FRAME_SECONDS)
         self._send(msgpack.packb({"type": "Marker", "id": 0}))
         end = time.monotonic() + FLUSH_TIMEOUT
         while receiver.is_alive() and time.monotonic() < end:
             if self._marker_seen.wait(FRAME_SECONDS):
-                return
+                return self._marker_ack
             self._send(silence)
         logger.debug("Flush: no marker echo within %.0fs", FLUSH_TIMEOUT)
+        return False
 
     def _receive(self, ws) -> None:
         try:
@@ -265,6 +287,7 @@ class StreamingSTT:
             if text:
                 self._type_text(text + " ")
         elif kind == "Marker":
+            self._marker_ack = True
             self._marker_seen.set()
         elif kind == "Error":
             logger.warning("STT server error: %s", event.get("message", event))

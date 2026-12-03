@@ -102,3 +102,48 @@ AppIndicator is removed.
 **Alternatives.** The portal for both modes: Super+Z could no longer start Nerd-Dock.
 
 **Consequences.** In hold mode Super+Z does not start Nerd-Dock, so an autostart entry starts it at login. After an unclean exit the key stays unbound until Nerd-Dock is opened. This adds a third action to ADR-0005's list.
+
+## ADR-0007: Visible native preview followed by optional after-stop cleanup
+
+* **Status:** Accepted for implementation; runtime feasibility and acceptance pending
+* **Deciders:** Owner (behavior and Gemini/agy preference), Morpheus (boundaries)
+* **Date:** 2026-12-02
+
+**Context.** The owner wants words visible while speaking, then proper grammar
+when stopping, with a separate Cleanup switch. Buffering invisible text until
+cleanup finishes would violate that feedback requirement. The first design tried
+to rewrite committed words from cached IBus surrounding-text evidence. A real
+Gtk.Entry probe demonstrated cursor movement without refreshing that evidence;
+SEC-004 blocks using it to authorize deletion.
+
+**Decision (revised after runtime evidence).** Cleanup-off keeps immediate live
+commits. Cleanup-on uses native visible IBus preedit, owned by the input method,
+while words arrive. Snapshot preference per session, wait for final transcription
+flush and call Gemini through a bounded isolated `agy` adapter. Replace the owned
+preview with one corrected commit; do not delete or rewrite committed document
+text. Focus/user interaction, new session, failure and quit finalize the original
+preview once and invalidate later corrected delivery. The window explains preview
+versus immediate-commit timing. Recovery offers cleaned text explicitly if its
+preview was already finalized. CLI tool restrictions and retention behavior must
+be tested, not inferred from a prompt.
+
+**Alternatives.** Invisible buffering then insertion: rejected because live words
+must remain visible. Blind backspace/delete replay: cannot prove which text it
+destroys. Cached surrounding-text guarded deletion: rejected by real-client
+SEC-004 evidence. Visible native preedit: selected because it preserves visible
+feedback and avoids destructive application-text guesses; real GTK focus/error
+behavior still requires acceptance evidence.
+
+**Consequences.** Cleanup-on words may appear with the toolkit's composition
+decoration until committed after stopping. The input method owns that preview,
+so unrelated committed text is never deleted. Native preedit support is client
+dependent and must be documented. New sessions remain responsive; stale results
+cannot commit into another field. No transcript is sent as a shell argument or
+written by Nerd-Dock to history. External CLI/service data handling and failed-
+request/crash local-record residue are disclosed; no zero-retention claim is made.
+
+**Verification.** Synthetic `agy` model/permission/storage probe; deterministic
+session/failure tests; actual GTK native preview followed by corrected/original
+commit, preserving prefix/suffix; focus/new-session/quit/error exactly-once tests;
+no native delete path; full existing quality gates. SEC-004 remains open until
+that removal and real-client behavior are reviewed.

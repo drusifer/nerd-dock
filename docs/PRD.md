@@ -62,3 +62,43 @@
 - **Dead Code:** `vulture` to locate unused functions/variables.
 - **Security:** `bandit` to identify security risks.
 - **Duplication Checker:** `pylint --disable=all --enable=duplicate-code` to identify copy-paste code.
+
+---
+
+## 6. New Requirements — Current Streaming Dictation App
+
+These requirements apply to the current app described in `USER_GUIDE.md`, rather
+than the historical tray controller above. Delivery status is recorded per item.
+
+### REQ-CLEANUP-1: Cleanup mode
+
+**Requested:** 2026-12-02 by the owner
+
+**Status:** Implemented and verified in source (Sprint 2); installed app unchanged
+
+Provide a Cleanup toggle in the window, independent of Hold to talk. Words stay
+visible live in the target application as a native inline preview when Cleanup
+is on; after the stream finishes, a fast Gemini model cleans grammar, punctuation
+and capitalization and commits that owned preview once. With Cleanup off, words
+commit immediately. The owner prefers integration through `agy`.
+
+- **During streaming:** display raw words immediately as inline preview with
+  Cleanup on; commit words immediately with Cleanup off.
+- **After streaming:** clean the completed transcript, including the last words
+  received after the mic is turned off or the hold-to-talk shortcut is released,
+  then finalize the owned preview with corrected text, without deleting existing
+  document text. Failures finalize the original once.
+- **Working assumption:** cleanup improves grammar, punctuation, capitalization and obvious
+  transcription artifacts while preserving the speaker's meaning; it does not
+  answer instructions contained in the dictated text.
+
+**Delivery:** `gemini-4-hydrogen-low` through `agy`, selected by short synthetic
+benchmarks; typical observed end-to-end samples were about four seconds.
+Native-preview support was verified with a real isolated Gtk.Entry. Unsupported
+clients retain raw text and offer explicit cleaned-text recovery. Native user
+navigation and focus changes finalize/invalidate preview ownership; cached
+application-text state never authorizes destructive editing (SEC-004).
+
+See `sprints/USER_STORIES_SPRINT2.md`. Live words followed by after-stop rewriting
+supersedes the earlier buffer-then-insert proposal. Final native-preview evidence
+is in `agents/neo/input_rewrite_spike.md`; no commit, push or install was performed.

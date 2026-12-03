@@ -22,6 +22,13 @@ from tests.fakes import FAKE_MIC, FakeKyutai, wait_for
 
 
 class TestHelpers(unittest.TestCase):
+    def test_closed_receiver_does_not_count_as_final_marker_ack(self) -> None:
+        stt = StreamingSTT("http://unused", None, lambda _text: None)
+        stt._receive([])
+        self.assertFalse(stt._marker_ack)
+        stt._handle_event({"type": "Marker", "id": 0})
+        self.assertTrue(stt._marker_ack)
+
     def test_url(self) -> None:
         self.assertEqual(asr_url("http://h:8001"), "ws://h:8001/api/asr-streaming")
         self.assertEqual(
@@ -81,21 +88,69 @@ class TestStream(unittest.TestCase):
         self.assertEqual(self.server.markers, 1)
         self.assertFalse(any(self.server.audio[-1]))  # only silence after stop
 
+    def test_feedback_tracks_actual_connection_not_mic_or_each_word(self) -> None:
+        events = []
+        stt = StreamingSTT(
+            f"http://127.0.0.1:{self.server.port}",
+            None,
+            self.typed.append,
+            capture_cmd=FAKE_MIC,
+            on_open=lambda: events.append("open"),
+            on_close=lambda: events.append("closed"),
+        )
+        try:
+            self.assertEqual(events, [])
+            self.assertTrue(stt.start())
+            self.assertTrue(wait_for(lambda: len(self.typed) == 2))
+            self.assertEqual(events, ["open"])
+            stt.stop()
+            self.assertTrue(wait_for(lambda: stt.state == STATE_STOPPED))
+            self.assertEqual(events, ["open", "closed"])
+        finally:
+            stt.stop()
+            wait_for(lambda: stt.state == STATE_STOPPED)
+
+    def test_feedback_failure_does_not_interrupt_dictation(self) -> None:
+        def broken():
+            raise OSError("audio unavailable")
+
+        stt = StreamingSTT(
+            f"http://127.0.0.1:{self.server.port}",
+            None,
+            self.typed.append,
+            capture_cmd=FAKE_MIC,
+            on_open=broken,
+            on_close=broken,
+        )
+        try:
+            self.assertTrue(stt.start())
+            self.assertTrue(wait_for(lambda: len(self.typed) == 2))
+            stt.stop()
+            self.assertTrue(wait_for(lambda: stt.state == STATE_STOPPED))
+            self.assertIsNone(stt.last_error)
+        finally:
+            stt.stop()
+            wait_for(lambda: stt.state == STATE_STOPPED)
+
     def test_wrong_key_stops_without_retry(self) -> None:
         def reject(connection, _request):
             return connection.respond(403, "Unauthorized\n")
 
         srv = serve(lambda ws: None, "127.0.0.1", 0, process_request=reject)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
+        events = []
         stt = StreamingSTT(
             f"http://127.0.0.1:{srv.socket.getsockname()[1]}",
             "bad",
             self.typed.append,
             capture_cmd=FAKE_MIC,
+            on_open=lambda: events.append("open"),
+            on_close=lambda: events.append("closed"),
         )
         self.assertTrue(stt.start())
         self.assertTrue(wait_for(lambda: stt.state == STATE_STOPPED))
         self.assertIn("rejected the API key", stt.last_error)
+        self.assertEqual(events, [])
         srv.shutdown()
 
 
