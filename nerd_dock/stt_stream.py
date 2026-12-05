@@ -24,6 +24,8 @@ from collections.abc import Callable
 
 import msgpack
 
+from nerd_dock.audio_level import level
+
 logger = logging.getLogger("nerd_dock.stt")
 
 STATE_STOPPED = "STOPPED"
@@ -44,13 +46,13 @@ KEY_VAR = "STT_API_KEY"
 SERVER_URL = "http://superman.lan:8001"
 
 
-def load_api_key(key_file: str = KEY_FILE) -> str | None:
-    """Returns the API key from the key file's ``STT_API_KEY=...`` line."""
+def load_api_key(key_file: str = KEY_FILE, key_var: str = KEY_VAR) -> str | None:
+    """Returns the API key from the key file's ``<key_var>=...`` line."""
     try:
         with open(os.path.expanduser(key_file), encoding="utf-8") as f:
             for line in f:
                 name, _, value = line.strip().removeprefix("export ").partition("=")
-                if name == KEY_VAR and value:
+                if name == key_var and value:
                     return value.strip("'\"")
     except OSError as e:
         logger.debug("No STT key file: %s", e)
@@ -122,6 +124,7 @@ class StreamingSTT:
         self._failure_reported = False  # once per outage, not once per retry
         self.state: str = STATE_STOPPED
         self.last_error: str | None = None
+        self.level = 0.0  # loudness of the latest frame sent, 0 to 1
         self._stop = threading.Event()
         self._marker_seen = threading.Event()
         self._marker_ack = False
@@ -269,23 +272,27 @@ class StreamingSTT:
                 if self._stop.is_set():
                     return
                 raise ConnectionError("microphone capture ended")
-            self._send(audio_message(pcm16_to_floats(chunk)))
+            samples = pcm16_to_floats(chunk)
+            self.level = level(samples)
+            self._send(audio_message(samples))
         if not self._stop.is_set():
             raise ConnectionError("server closed the connection")
 
     def _flush(self, receiver: threading.Thread) -> bool:
         """Trailing silence (so the last word completes), a Marker, then silence until
-        the server echoes it. Without the tail the last word is lost (verified live)."""
+        the server echoes it. Without the tail the last word is lost (verified live).
+        The tail goes at once: pacing it in real time only delayed the stop cue."""
+        started = time.monotonic()
         silence = audio_message(SILENCE)
         for _ in range(int(FLUSH_TAIL_S / FRAME_SECONDS)):
             if not receiver.is_alive():
                 return False
             self._send(silence)
-            time.sleep(FRAME_SECONDS)
         self._send(msgpack.packb({"type": "Marker", "id": 0}))
         end = time.monotonic() + FLUSH_TIMEOUT
         while receiver.is_alive() and time.monotonic() < end:
             if self._marker_seen.wait(FRAME_SECONDS):
+                logger.info("Final words flushed in %.2fs", time.monotonic() - started)
                 return self._marker_ack
             self._send(silence)
         logger.debug("Flush: no marker echo within %.0fs", FLUSH_TIMEOUT)

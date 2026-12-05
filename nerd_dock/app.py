@@ -11,11 +11,14 @@ from gi.repository import Adw, Gio, GLib
 
 from nerd_dock import APP_ID
 from nerd_dock.actions import DictationActions
+from nerd_dock.mic_name import MicName
 from nerd_dock.window import NerdDockWindow
 
 logger = logging.getLogger("nerd_dock.app")
 
 POLL_MS = 250
+METER_MS = 80  # one audio frame
+MIC_NAME_SECONDS = 2  # notices a laptop switching microphones
 
 
 def notice(
@@ -43,6 +46,7 @@ class NerdDockApp(Adw.Application):
         self._cleanup_action = None
         self._cleanup_error: str | None = None
         self._actions: DictationActions | None = None
+        self._mic = MicName()
         self._window: NerdDockWindow | None = None
         self._sources: list[int] = []
         self._shutting_down = False
@@ -69,6 +73,7 @@ class NerdDockApp(Adw.Application):
             self.add_action(compare)
         self._window = NerdDockWindow(self)
         self._add_model_choice()
+        self._add_sentence_mode()
         self._dictation.on_error = self._failed
         self._actions = DictationActions(
             self._dictation, self._talk_mode, self, self._changed
@@ -78,6 +83,11 @@ class NerdDockApp(Adw.Application):
         self._mode_changed()
         self._talk_mode.start()
         self._sources.append(GLib.timeout_add(POLL_MS, self._refresh))
+        self._sources.append(GLib.timeout_add(METER_MS, self._refresh_level))
+        self._mic.refresh()
+        self._sources.append(
+            GLib.timeout_add_seconds(MIC_NAME_SECONDS, self._refresh_mic)
+        )
         for number in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
             self._sources.append(
                 GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, number, self.quit)
@@ -102,6 +112,21 @@ class NerdDockApp(Adw.Application):
         action.connect("activate", self._set_model)
         self.add_action(action)
         self._window.show_models(models, self._cleanup.model)
+
+    def _add_sentence_mode(self) -> None:
+        sentences = getattr(self._cleanup, "sentences", None)
+        if not sentences:
+            return
+        action = Gio.SimpleAction.new_stateful(
+            "sentences", None, GLib.Variant.new_boolean(sentences.enabled)
+        )
+        action.connect("change-state", self._set_sentences)
+        self.add_action(action)
+        self._window.show_sentence_mode()
+
+    def _set_sentences(self, action, value) -> None:
+        self._cleanup.sentences.set_enabled(value.get_boolean())
+        action.set_state(value)
 
     def _set_model(self, action, value) -> None:
         self._cleanup.set_model(value.get_string())
@@ -132,7 +157,22 @@ class NerdDockApp(Adw.Application):
                 self._notify(self._cleanup.error, identifier="cleanup")
             self._cleanup_error = self._cleanup.error
             if comparison := getattr(self._cleanup, "comparison", None):
-                self._window.show_comparison(comparison.results)
+                self._window.show_comparison(comparison.results, comparison.enabled)
+        return True
+
+    def _refresh_mic(self) -> bool:
+        if self._shutting_down:
+            return False
+        self._mic.refresh()
+        return True
+
+    def _refresh_level(self) -> bool:
+        if self._shutting_down:
+            return False
+        self._window.show_level(
+            self._dictation.level if self._dictation.mic_on else None
+        )
+        self._window.show_mic(self._mic.name)
         return True
 
     def do_activate(self) -> None:

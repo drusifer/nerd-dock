@@ -45,9 +45,15 @@ processing/recovery controls. `main.py` wires these additions:
 | `text_diff.py` | Character-level changes between original and cleaned text |
 | `other_models.py` | Tool-less one-shot Claude CLI call |
 | `codex_server.py` | Warm, tool-less `codex app-server`, fresh thread per passage |
+| `tinker_cleanup.py` | Inkling-2-Small on Tinker through the `openai` client; no tools offered, key from `~/.config/nerd-dock/tinker.env`, transcript and context leave the machine |
 | `model_choice.py` | Saved cleanup model; forwards to that adapter |
 | `comparison.py` | Opt-in side-by-side results, memory only |
+| `sentence_cleanup.py` | Opt-in: request cleanup per finished sentence while speaking, join in order at the end; the field is still replaced once |
+| `mic_name.py` | Name of the system default microphone |
+| `audio_level.py` | Microphone loudness on a decibel scale |
+| `level_meter.py` | Segmented, color-coded microphone meter |
 | `diff_view.py` | Highlighted change view |
+| `compare_pane.py` | Two-column grid of model results beside the controls |
 | `cleanup.py` | Keep one authenticated ACP server warm, create a fresh session per passage, validate model/output and retire its owned namespace |
 | `acp_transport.py` | Serialize bounded JSON-RPC, match request IDs, reject permission/filesystem/terminal requests and enforce deadlines |
 | `ibus_engine.py` | Own a native preedit composition for live preview, then finalize the owned raw or corrected passage once without deleting committed text |

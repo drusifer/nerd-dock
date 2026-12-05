@@ -10,6 +10,23 @@
 - The portal delivers Activated/Deactivated for Super+Z only while the custom keybinding is cleared; key repeat re-sends Activated.
 
 ## Current Task
+2026-12-04 23:35 COMPARE GRID built (`compare_pane.py`): two columns beside the
+controls, window 420x640 -> 1180x780 while Compare is on. A wrapping panel title
+triggers a GTK min>natural warning; keep titles ellipsized. 164 pass/1 skip,
+lint OK, checked by offscreen screenshot. Not committed/installed.
+
+2026-12-04 later SENTENCE BY SENTENCE switch built (`sentence_cleanup.py`,
+config `sentence-mode`, default off; field still replaced once). 164 pass/1 skip,
+lint OK. Live Inkling probe, simulated speech: wait after stop 4.4/3.3/6.1s whole
+vs 2.2/1.6/3.4s split. CLI models untested in this mode. Not committed/installed.
+
+2026-12-04 22:45 INKLING CLEANUP ADDED (`tinker_cleanup.py`, openai client,
+Inkling-2-Small, reasoning_effort 0.1; key ~/.config/nerd-dock/tinker.env).
+157 pass/1 skip, lint OK, live synthetic probe 1.9-2.8s. Not committed or
+installed. Probes: 0.9 ~22s median; reasoning dominates latency, so output
+streaming does not help. Open: owner `make run` and tries it; decide on
+sentence-by-sentence cleanup; Switch review of Tinker data terms.
+
 2026-12-03 14:05 Compare models (opt-in side by side: Claude sonnet + Codex CLI,
 tools off) and field text as cleanup context (IBus surrounding text) built;
 140 tests+lint pass; synthetic live probe of all three OK. Uncommitted, not

@@ -25,7 +25,7 @@ It connects to SUPERMAN (`http://superman.lan:8001`) and enters the words into t
 
 The window has separate **Hold to talk** and **Cleanup** switches. Cleanup starts
 off and remembers your choice. When enabled, words appear as a live inline preview
-while you speak; after stopping, the selected model (Codex by default, or Claude or Gemini) adds professional polish and the edited text
+while you speak; after stopping, the selected model (Codex by default, or Claude, Gemini or Inkling) adds professional polish and the edited text
 is inserted once. Text already in the document is not deleted. Applications that
 cannot show the preview keep ordinary raw dictation, with explicit copying of the
 cleaned result from the window.

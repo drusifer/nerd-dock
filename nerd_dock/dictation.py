@@ -34,6 +34,11 @@ class Dictation:
         return self._stream is not None and self._stream.state == STATE_RECORDING
 
     @property
+    def level(self) -> float | None:
+        """Microphone loudness from 0 to 1, or None while it is off."""
+        return self._stream.level if self.mic_on else None
+
+    @property
     def last_error(self) -> str | None:
         return self._error or (self._stream.last_error if self._stream else None)
 

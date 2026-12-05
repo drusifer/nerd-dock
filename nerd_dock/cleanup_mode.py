@@ -13,7 +13,7 @@ from nerd_dock.text_diff import changes
 
 logger = logging.getLogger("nerd_dock.cleanup_mode")
 
-UNAVAILABLE = "Cleanup needs the selected model's CLI. Install it and sign in first."
+UNAVAILABLE = "Cleanup model not set up. Sign in to its CLI, or add its API key."
 
 
 def background(job: Callable[[], None]) -> None:
@@ -30,6 +30,7 @@ class Session:
     text: str = ""
     overflow: bool = False
     closed: bool = False
+    by_sentence: object = None  # SentenceCleanup, when that mode is on
     words: Queue = field(default_factory=lambda: Queue(maxsize=256))
 
     def receive(self, text: str) -> None:
@@ -53,8 +54,10 @@ class CleanupMode:
         path: Path,
         submit: Callable = background,
         comparison=None,
+        sentences=None,
     ) -> None:
         self.comparison = comparison
+        self.sentences = sentences
         self._cleaner = cleaner
         self._entry = entry
         self._path = path
@@ -128,6 +131,10 @@ class CleanupMode:
             self._entry.invalidate_passage(self._latest.token)
         token = self._entry.begin_passage() if self.enabled else None
         session = Session(self.enabled, token)
+        if self.enabled and self.sentences:
+            session.by_sentence = self.sentences.start(
+                self._cleaner.clean, self._context(session), self._submit
+            )
         self._sessions.append(session)
         self._latest = session
         self._pending = None
@@ -153,8 +160,25 @@ class CleanupMode:
                     session.text += text
                 else:
                     session.overflow = True
+                self._send_sentences(session)
             else:
                 self._entry.commit(text)
+
+    def _send_sentences(self, session: Session) -> None:
+        """Early requests obey the same limits as the one made after stopping."""
+        if (
+            session.by_sentence
+            and session is self._latest
+            and not session.overflow
+            and getattr(session.token, "sensitive", False) is not True
+            and getattr(session.token, "abandoned", False) is not True
+        ):
+            session.by_sentence.feed(session.text)
+
+    @staticmethod
+    def _context(session: Session) -> str:
+        context = getattr(session.token, "context", "")
+        return context if isinstance(context, str) else ""
 
     def release(self, session: Session) -> None:
         """Mic off: show what has arrived, then watch for the user moving on."""
@@ -214,8 +238,7 @@ class CleanupMode:
     def _launch(self, session: Session) -> None:
         self._busy = True
         self.status = "Cleaning text…"
-        context = getattr(session.token, "context", "")
-        context = context if isinstance(context, str) else ""
+        context = self._context(session)
         report = None
         if self.comparison:
             report = self.comparison.start(session.text, context)
@@ -224,7 +247,10 @@ class CleanupMode:
         def work() -> None:
             started = time.monotonic()
             try:
-                value = self._cleaner.clean(session.text, context)
+                if session.by_sentence:
+                    value = session.by_sentence.finish(session.text)
+                else:
+                    value = self._cleaner.clean(session.text, context)
                 error = None
             except CleanupError as exc:
                 value = ""

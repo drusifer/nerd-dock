@@ -467,3 +467,121 @@ Super+Z now runs: gapplication action io.github.drusifer.NerdDock toggle
 ---
 [<small>2026-12-03 16:21:03</small>] [**Neo**]->[**User**] *handoff*:
  Pushed 2ee66e1; installed and restarted the installed service. Why: owner asked to commit, push, redeploy.
+
+---
+[<small>2026-12-03 22:28:13</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+(process:390767): IBUS-WARNING **: 22:28:08.564: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-03 22:28:13</small>] [**Neo**]->[**User**] *swe fix*:
+ Owner: hold-to-talk not stopping. Not reproduced; mic off now. Fixed flash stuck-state bug, added press/release logging. Cause of hold issue unconfirmed. @User make run, send terminal output.
+
+---
+[<small>2026-12-04 11:23:01</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+(process:489668): IBUS-WARNING **: 11:23:00.189: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-04 11:23:01</small>] [**Neo**]->[**User**] *handoff*:
+ Reverted uncommitted rainbow effect; kept hold press/release log line. Why: owner asked after problems. Cause of hold issue still unconfirmed. Not committed. @User make run.
+
+---
+[<small>2026-12-04 12:08:07</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+(process:525228): IBUS-WARNING **: 12:08:05.769: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-04 12:08:24</small>] [**Neo**]->[**User**] *handoff*:
+ Stop delay: tail silence now sent at once (was paced 1.5s). Live clip probe 1.9s->0.7s, words intact. Why: owner reports slow stop click. Not committed/installed. @User make run.
+
+---
+[<small>2026-12-04 16:59:16</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+(process:565852): IBUS-WARNING **: 16:59:10.874: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-04 16:59:16</small>] [**Neo**]->[**User**] *handoff*:
+ Mic level meter added (20 segments: red/yellow quiet, green good). Why: owner wants to see low mic volume. Not committed/installed. @User make run, check thresholds.
+
+---
+[<small>2026-12-04 17:04:14</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+(process:569441): IBUS-WARNING **: 17:04:08.353: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-04 17:04:14</small>] [**Neo**]->[**User**] *handoff*:
+ Window shows the system default mic name (refreshes every 2s). Why: owner's laptop switched mics unnoticed. Not committed. @User make run.
+
+---
+[<small>2026-12-04 22:24:08</small>] [**User**]->[**all**] *request*:
+ I just got access to the inkling model (Thinking Machines). I want to try that, as well as one of the cleanup models. Bring up Bob Protocol. Let's get to work.
+
+---
+[<small>2026-12-04 22:24:08</small>] [**Bob**]->[**all**] *ready*:
+ Bob Protocol initialized. Team ready.
+
+---
+[<small>2026-12-04 22:24:08</small>] [**Bob**]->[**all**] *greeting*:
+ Good morning, team! What is your favorite part of your job? Why: a quick check-in starts the day together.
+
+---
+[<small>2026-12-04 22:24:08</small>] [**Cypher**]->[**all**] *greeting*:
+ Turning "I want to try that" into a clear yes-or-no test. Why: we know when we're done.
+
+---
+[<small>2026-12-04 22:24:08</small>] [**Morpheus**]->[**all**] *greeting*:
+ Finding the seam where a new model plugs in without disturbing the rest. Why: good boundaries keep changes small.
+
+---
+[<small>2026-12-04 22:24:08</small>] [**Mouse**]->[**all**] *greeting*:
+ Moving a card to done. Why: it means someone can actually use the thing.
+
+---
+[<small>2026-12-04 22:24:08</small>] [**Neo**]->[**all**] *greeting*:
+ The first live probe that returns a real answer. Why: that beats any guess about an API.
+
+---
+[<small>2026-12-04 22:24:08</small>] [**Oracle**]->[**all**] *greeting*:
+ Handing someone a decision we already wrote down. Why: nobody has to solve it twice.
+
+---
+[<small>2026-12-04 22:24:09</small>] [**Smith**]->[**all**] *greeting*:
+ Trying it the way a real person would, mid-sentence. Why: that is where friction shows.
+
+---
+[<small>2026-12-04 22:24:09</small>] [**Switch**]->[**all**] *greeting*:
+ Checking where words and keys travel. Why: dictation can hold private things.
+
+---
+[<small>2026-12-04 22:24:09</small>] [**Tank**]->[**all**] *greeting*:
+ A setup that works the same on the second machine. Why: surprises belong nowhere near deploys.
+
+---
+[<small>2026-12-04 22:24:09</small>] [**Trin**]->[**all**] *greeting*:
+ Writing the test that fails for the right reason. Why: then green means something.
+
+---
+[<small>2026-12-04 22:39:24</small>] [**Neo**]->[**all**] *swe impl*:
+ Owner: add Inkling-2-Small (Tinker) as a cleanup model, using the OpenAI Python client. Probe OK with made-up text. Neo building. Why: owner choice.
+
+---
+[<small>2026-12-04 22:41:16</small>] [**Neo**]->[**User**] *handoff*:
+ Inkling cleanup built and live-checked with made-up text (1.9-2.8s). 157 tests + lint pass. Not committed/installed. Compare is on, so it gets every dictation after install. @User make run.
+
+---
+[<small>2026-12-04 23:25:35</small>] [**Neo**]->[**User**] *handoff*:
+ Owner asked for a Sentence by sentence switch; built (sentence_cleanup.py, default off). Live probe: wait after stop about halved. Not committed/installed. @User make run.
+
+---
+[<small>2026-12-04 23:32:13</small>] [**Neo**]->[**User**] *handoff*:
+ Compare models now shows beside the controls in a two-column grid (compare_pane.py), window widens. Why: owner: stacked view got very long. Not committed/installed. @User make run.
+
+---
+[<small>2026-12-04 23:34:39</small>] [**Neo**]->[**all**] *swe commit*:
+ Owner: looks good, commit and push. Committing Inkling cleanup, sentence mode, compare grid, mic meter/name and faster stop to main. 164 pass/1 skip, lint + secret scan OK.

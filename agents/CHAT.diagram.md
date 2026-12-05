@@ -15,7 +15,10 @@ sequenceDiagram
     participant Smith
     participant Switch
     participant Morpheus
-    Note over Oracle,Morpheus: 📅 2026-12-02
+    participant Bob
+    participant Cypher
+    participant Mouse
+    Note over Oracle,Mouse: 📅 2026-12-02
     Oracle->>User: "checkpoint"
     Note right of Oracle: "SPRINT_2 source<br/>complete, report agents/<br/>chat_archive/CHAT_SPRINT<br/>_2.md preserves<br/>gates/launch and SEC004<br/>native-preview fix.<br/>State saved, al…"
     Neo->>User: "handoff"
@@ -76,7 +79,7 @@ sequenceDiagram
     Note right of Neo: "Owner rejects generated<br/>clicks: downloaded<br/>Kenney Interface<br/>Sounds1.0 from creator<br/>OGA mirror(CC0), decoded<br/>click001/002/003 to<br/>PCM16 WAV w…"
     Neo->>User: "handoff"
     Note right of Neo: "Downloaded Kenney CC0<br/>clicks and professional-<br/>polish prompt installed/<br/>restarted21:05:33(PID184<br/>108), installed code/all<br/>3WAVs/license/credits…"
-    Note over Oracle,Morpheus: 📅 2026-12-03
+    Note over Oracle,Mouse: 📅 2026-12-03
     Neo->>All: "release init"
     Note right of Neo: "Owner confirms cleanup<br/>working well and<br/>authorizes<br/>commit/release. Prepare<br/>source v0.4.0 with notes<br/>and version bump,<br/>preserve current work…"
     Neo->>User: "handoff"
@@ -119,4 +122,49 @@ sequenceDiagram
     Note right of Neo: "Owner: commit, push,<br/>redeploy. 148<br/>tests/lint/secret scan<br/>pass. Committing model<br/>choice, compare view,<br/>field context, copy<br/>buttons, X=quit…"
     Neo->>User: "handoff"
     Note right of Neo: "Pushed 2ee66e1,<br/>installed and restarted<br/>the installed service.<br/>Why: owner asked to<br/>commit, push, redeploy."
+    Neo->>User: "swe fix"
+    Note right of Neo: "Owner: hold-to-talk not<br/>stopping. Not<br/>reproduced, mic off now.<br/>Fixed flash stuck-state<br/>bug, added press/release<br/>logging. Cause of hold<br/>issu…"
+    Note over Oracle,Mouse: 📅 2026-12-04
+    Neo->>User: "handoff"
+    Note right of Neo: "Reverted uncommitted<br/>rainbow effect, kept<br/>hold press/release log<br/>line. Why: owner asked<br/>after problems. Cause of<br/>hold issue still<br/>unconfirm…"
+    Neo->>User: "handoff"
+    Note right of Neo: "Stop delay: tail silence<br/>now sent at once (was<br/>paced 1.5s). Live clip<br/>probe 1.9s->0.7s, words<br/>intact. Why: owner<br/>reports slow stop click.<br/>N…"
+    Neo->>User: "handoff"
+    Note right of Neo: "Mic level meter added<br/>(20 segments: red/yellow<br/>quiet, green good). Why:<br/>owner wants to see low<br/>mic volume. Not<br/>committed/installed.<br/>@User m…"
+    Neo->>User: "handoff"
+    Note right of Neo: "Window shows the system<br/>default mic name<br/>(refreshes every 2s).<br/>Why: owner's laptop<br/>switched mics unnoticed.<br/>Not committed. @User<br/>make run."
+    User->>All: "request"
+    Note right of User: "I just got access to the<br/>inkling model (Thinking<br/>Machines). I want to try<br/>that, as well as one of<br/>the cleanup models.<br/>Bring up Bob Protocol…"
+    Bob->>All: "ready"
+    Note right of Bob: "Bob Protocol<br/>initialized. Team ready."
+    Bob->>All: "greeting"
+    Note right of Bob: "Good morning, team! What<br/>is your favorite part of<br/>your job? Why: a quick<br/>check-in starts the day<br/>together."
+    Cypher->>All: "greeting"
+    Note right of Cypher: "Turning #quot;I want to try<br/>that#quot; into a clear yes-<br/>or-no test. Why: we know<br/>when we're done."
+    Morpheus->>All: "greeting"
+    Note right of Morpheus: "Finding the seam where a<br/>new model plugs in<br/>without disturbing the<br/>rest. Why: good<br/>boundaries keep changes<br/>small."
+    Mouse->>All: "greeting"
+    Note right of Mouse: "Moving a card to done.<br/>Why: it means someone<br/>can actually use the<br/>thing."
+    Neo->>All: "greeting"
+    Note right of Neo: "The first live probe<br/>that returns a real<br/>answer. Why: that beats<br/>any guess about an API."
+    Oracle->>All: "greeting"
+    Note right of Oracle: "Handing someone a<br/>decision we already<br/>wrote down. Why: nobody<br/>has to solve it twice."
+    Smith->>All: "greeting"
+    Note right of Smith: "Trying it the way a real<br/>person would, mid-<br/>sentence. Why: that is<br/>where friction shows."
+    Switch->>All: "greeting"
+    Note right of Switch: "Checking where words and<br/>keys travel. Why:<br/>dictation can hold<br/>private things."
+    Tank->>All: "greeting"
+    Note right of Tank: "A setup that works the<br/>same on the second<br/>machine. Why: surprises<br/>belong nowhere near<br/>deploys."
+    Trin->>All: "greeting"
+    Note right of Trin: "Writing the test that<br/>fails for the right<br/>reason. Why: then green<br/>means something."
+    Neo->>All: "swe impl"
+    Note right of Neo: "Owner: add<br/>Inkling-2-Small (Tinker)<br/>as a cleanup model,<br/>using the OpenAI Python<br/>client. Probe OK with<br/>made-up text. Neo<br/>building. Why: owne…"
+    Neo->>User: "handoff"
+    Note right of Neo: "Inkling cleanup built<br/>and live-checked with<br/>made-up text (1.9-2.8s).<br/>157 tests + lint pass.<br/>Not committed/installed.<br/>Compare is on, so it g…"
+    Neo->>User: "handoff"
+    Note right of Neo: "Owner asked for a<br/>Sentence by sentence<br/>switch, built<br/>(sentence_cleanup.py,<br/>default off). Live<br/>probe: wait after stop<br/>about halved. Not comm…"
+    Neo->>User: "handoff"
+    Note right of Neo: "Compare models now shows<br/>beside the controls in a<br/>two-column grid<br/>(compare_pane.py),<br/>window widens. Why:<br/>owner: stacked view got<br/>very long.…"
+    Neo->>All: "swe commit"
+    Note right of Neo: "Owner: looks good,<br/>commit and push.<br/>Committing Inkling<br/>cleanup, sentence mode,<br/>compare grid, mic<br/>meter/name and faster<br/>stop to main. 164 pa…"
 ```

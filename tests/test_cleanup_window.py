@@ -15,7 +15,9 @@ from gi.repository import Adw, Gdk, GLib, Gtk
 
 from nerd_dock.app import NerdDockApp
 from nerd_dock.cleanup_mode import CleanupMode
+from nerd_dock.compare_pane import WAITING
 from nerd_dock.comparison import Result
+from nerd_dock.sentence_cleanup import SentenceMode
 from nerd_dock.window import NerdDockWindow
 
 
@@ -114,6 +116,23 @@ class TestCleanupWindow(unittest.TestCase):
         finally:
             window.destroy()
 
+    def test_level_meter_colors_by_loudness_and_clears_when_off(self):
+        app = Adw.Application(application_id="io.github.drusifer.NerdDock.MeterTest")
+        app.register(None)
+        window = NerdDockWindow(app)
+        try:
+            meter = window._meter
+            window.show_mic("Headset Mono")
+            self.assertEqual(window._mic_label.get_label(), "Headset Mono")
+            for value, color in ((0.1, "quiet"), (0.4, "low"), (0.8, "good")):
+                window.show_level(None)
+                window.show_level(value)
+                self.assertIn(color, meter.segments[0].get_css_classes())
+            window.show_level(None)
+            self.assertEqual(meter.segments[0].get_css_classes(), ["level-segment"])
+        finally:
+            window.destroy()
+
     def test_model_dropdown_reports_only_the_users_choice(self):
         app = Adw.Application(application_id="io.github.drusifer.NerdDock.ModelTest")
         app.register(None)
@@ -138,8 +157,12 @@ class TestCleanupWindow(unittest.TestCase):
                 Result("Claude", "1.2s", (("+", "Hi."),)),
                 Result("Codex", "2.0s No changes"),
             )
-            window.show_comparison(results)
-            header = window._comparisons.get_first_child()
+            window.show_comparison(results, True)
+            self.assertTrue(window._pane.get_visible())
+            first = window._pane.get_first_child()
+            second = first.get_next_sibling()
+            self.assertEqual(window._pane.query_child(second)[:2], (1, 0))  # beside
+            header = first.get_first_child()
             self.assertEqual(header.get_first_child().get_label(), "Claude · 1.2s")
             clipboard = MagicMock()
             with patch.object(window, "get_clipboard", return_value=clipboard):
@@ -151,8 +174,10 @@ class TestCleanupWindow(unittest.TestCase):
                 window._copy.emit("clicked")
             copied = [call.args[0] for call in clipboard.set.call_args_list]
             self.assertEqual(copied, ["Hi.", "Hi"])
-            window.show_comparison(())
-            self.assertIsNone(window._comparisons.get_first_child())
+            window.show_comparison((), True)
+            self.assertEqual(window._pane.get_first_child().get_label(), WAITING)
+            window.show_comparison((), False)
+            self.assertFalse(window._pane.get_visible())
         finally:
             window.destroy()
 
@@ -181,7 +206,10 @@ class TestCleanupWindow(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             mode = CleanupMode(
-                MagicMock(available=True), MagicMock(), Path(directory) / "cleanup-mode"
+                MagicMock(available=True),
+                MagicMock(),
+                Path(directory) / "cleanup-mode",
+                sentences=SentenceMode(Path(directory) / "sentence-mode"),
             )
             dictation = MagicMock(mic_on=False, last_error=None)
             talk_mode = MagicMock(hold=False)
@@ -218,6 +246,9 @@ class TestCleanupWindow(unittest.TestCase):
                 app.change_action_state("cleanup", GLib.Variant("b", True))
                 self.assertFalse(app.get_action_state("cleanup").get_boolean())
                 self.assertIn("CLI", app._window._cleanup_status.get_label())
+                self.assertTrue(app._window._sentence_row.get_visible())
+                app.change_action_state("sentences", GLib.Variant("b", True))
+                self.assertTrue(mode.sentences.enabled)
             finally:
                 app._window.destroy()
                 mode.shutdown()

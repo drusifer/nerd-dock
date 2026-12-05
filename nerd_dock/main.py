@@ -37,8 +37,10 @@ def _run_app() -> int:
     from nerd_dock.model_choice import ModelChoice
     from nerd_dock.other_models import ClaudeCleaner
     from nerd_dock.portal_shortcut import PortalShortcut
+    from nerd_dock.sentence_cleanup import SentenceMode
     from nerd_dock.sounds import CLEANUP, CLOSED, FAILED, READY, Sounds
     from nerd_dock.talk_mode import TalkMode
+    from nerd_dock.tinker_cleanup import InklingCleaner
 
     text_entry = IBusTextEntry()
     api_key = load_api_key()
@@ -57,13 +59,18 @@ def _run_app() -> int:
     logger.info("Dictation server: %s", asr_url(SERVER_URL))
     # argv carries --gapplication-service when D-Bus starts us: no window then.
     config = Path(GLib.get_user_config_dir()) / "nerd-dock"
-    models = (AgyCleaner(), ClaudeCleaner(), CodexCleaner())
+    inkling = InklingCleaner(str(config / "tinker.env"))
+    models = (AgyCleaner(), ClaudeCleaner(), CodexCleaner(), inkling)
     choice = ModelChoice(models, config / "cleanup-model")
     comparison = Comparison(
         models, config / "compare-mode", primary=lambda: choice.selected
     )
     cleanup = CleanupMode(
-        choice, text_entry, config / "cleanup-mode", comparison=comparison
+        choice,
+        text_entry,
+        config / "cleanup-mode",
+        comparison=comparison,
+        sentences=SentenceMode(config / "sentence-mode"),
     )
     cleanup.on_applied = lambda: sounds.play(CLEANUP)
     cleanup.on_failed = lambda: sounds.play(FAILED)

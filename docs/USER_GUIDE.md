@@ -79,10 +79,32 @@ that moves its cursor programmatically may move its native composition instead
 of cancelling it; Nerd-Dock cannot promise every such move cancels cleanup.
 It still never deletes existing document text.
 
+#### Sentence by sentence
+
+Off by default. With it on, each finished sentence goes to the selected model while
+you are still speaking, so only the last part is left when you stop. The text field
+still changes once, at the end. Very short sentences travel with the next one.
+
+Trade-offs: the model cannot fix a false start that you correct in a later
+sentence, paragraphs and lists are weaker, and each dictation makes several
+requests. Sentences already sent stay sent even if you then move on. Private fields
+send nothing. If any one request fails, the whole original is kept. With
+**Compare models** on, the other models still clean the whole passage after you
+stop, so you can compare quality; the selected model's time is only the wait after
+stopping.
+
 #### Setup and timing
 
-Each model needs its own installed, signed-in CLI (`codex`, `claude` or `agy`). The
-rest of this section describes Gemini, which uses **Antigravity CLI (`agy` 1.5.22)**.
+Codex, Claude and Gemini each need their own installed, signed-in CLI (`codex`,
+`claude` or `agy`).
+
+**Inkling** (`thinkingmachines/Inkling-2-Small` on Thinking Machines' Tinker) needs
+no CLI. Put `TINKER_API_KEY=...` in `~/.config/nerd-dock/tinker.env` (mode 600), or
+set that environment variable. Selecting it sends the transcript and any field
+context to Tinker; so does **Compare models**, even when another model is selected.
+Short probes on 2026-12-04 took about 3 to 6 seconds, mostly model reasoning.
+
+The rest of this section describes Gemini, which uses **Antigravity CLI (`agy` 1.5.22)**.
 Authenticate using `agy` before enabling Cleanup. Nerd-Dock searches the process
 PATH and then `~/.local/bin/agy`; it does not install the CLI or reuse your STT key.
 If the CLI is missing, Cleanup stays off and the window explains what is needed.
@@ -124,14 +146,25 @@ their text to the input method, and never in private fields.
 #### Compare models
 
 With **Cleanup** and **Compare models** on, the same dictation and context are also
-sent to Claude and Codex through your signed-in CLIs. The selected model fills the box; the
-window shows one panel each for Gemini, Claude and Codex, with its time and changes.
+sent to the other models (Gemini, Claude and Codex through your signed-in CLIs, and
+Inkling through your Tinker key). The selected model fills the box. The window grows
+wider and shows each model's time and changes side by side, two to a row, next to
+the controls; each panel scrolls on its own.
 Gemini and Codex are kept running while Claude starts per passage, which affects
 the times. This counts against those plans, and their
 data settings apply. Both run with tools turned off. Off by default.
 
 **Copy cleaned text** under the change view, and the copy icon on each comparison
 panel, put that cleaned text on the clipboard with one click.
+
+#### Microphone level
+
+While the mic is on, the bar under the status shows how loud you are: red **Too
+quiet**, yellow **A bit quiet** or green **Good level**. It reads only the audio
+being dictated, so it is empty while the mic is off.
+
+Above the bar is the name of the microphone selected in system sound settings, which
+is the one Nerd-Dock records from. Change it there.
 
 #### Sounds
 

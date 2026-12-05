@@ -216,6 +216,7 @@ class PortalShortcut:
         if session != self._session or pressed == self._held:
             return
         self._held = pressed
+        logger.info("Hold shortcut %s", "pressed" if pressed else "released")
         self._callbacks[0 if pressed else 1]()
 
     def _closed(self, *_signal) -> None:

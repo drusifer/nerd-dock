@@ -6,8 +6,13 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib, Gtk
 
+from nerd_dock.compare_pane import ComparePane
 from nerd_dock.diff_view import diff_view, show_diff
+from nerd_dock.level_meter import LevelMeter
 from nerd_dock.text_diff import Segments, cleaned_text
+
+NARROW = (420, 640)
+WIDE = (1180, 780)  # controls plus a two-column comparison
 
 LOOK = {
     True: ("audio-input-microphone-symbolic", "Mic on", "Stop"),
@@ -24,7 +29,7 @@ class NerdDockWindow(Adw.ApplicationWindow):
 
     def __init__(self, application: Adw.Application) -> None:
         super().__init__(application=application, title="Nerd-Dock")
-        self.set_default_size(420, 640)
+        self.set_default_size(*NARROW)
         self.connect("close-request", self._quit_on_close)
         self._mic_on = False
         self._hold = False
@@ -59,15 +64,22 @@ class NerdDockWindow(Adw.ApplicationWindow):
         self._model_row.connect("notify::selected", self._pick_model)
         self._models: tuple[str, ...] = ()
         settings.add(self._model_row)
+        self._sentence_row = Adw.SwitchRow(
+            title="Sentence by sentence",
+            subtitle="With Cleanup, start on each sentence as you speak.",
+            action_name="app.sentences",
+            visible=False,
+        )
+        settings.add(self._sentence_row)
         self._compare_row = Adw.SwitchRow(
             title="Compare models",
-            subtitle="Also run the other two and show all three.",
+            subtitle="Also run the other models, side by side.",
             action_name="app.compare",
             visible=False,
         )
         settings.add(self._compare_row)
-        self._comparisons = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        self._compared: tuple = ()
+        self._pane = ComparePane(lambda text: self.get_clipboard().set(text))
+        self._pane.set_visible(False)
         self._cleanup_status = Gtk.Label(wrap=True, xalign=0, visible=False)
         self._result = ""
         self._diff: Segments = ()
@@ -82,6 +94,10 @@ class NerdDockWindow(Adw.ApplicationWindow):
         self._diff_scroll.set_child(self._diff_text)
         self._copy = Gtk.Button(label="Copy cleaned text", visible=False)
         self._copy.connect("clicked", self._copy_result)
+        self._meter = LevelMeter()
+        self._mic_label = Gtk.Label(
+            wrap=True, justify=Gtk.Justification.CENTER, visible=False
+        )
         content = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL,
             spacing=18,
@@ -92,23 +108,29 @@ class NerdDockWindow(Adw.ApplicationWindow):
         )
         for widget in (
             status,
+            self._mic_label,
+            self._meter,
             self._hint,
             self._toggle,
             settings,
             self._cleanup_status,
             self._diff_scroll,
             self._copy,
-            self._comparisons,
         ):
             content.append(widget)
         clamp = Adw.Clamp(maximum_size=460, tightening_threshold=380, child=content)
-        scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
-        scroll.set_child(clamp)
+        self._controls = Gtk.ScrolledWindow(
+            hscrollbar_policy=Gtk.PolicyType.NEVER, hexpand=True
+        )
+        self._controls.set_child(clamp)
+        columns = Gtk.Box()
+        columns.append(self._controls)
+        columns.append(self._pane)
         header = Adw.HeaderBar()
         header.pack_end(Gtk.Button(label="Quit", action_name="app.quit"))
         view = Adw.ToolbarView()
         view.add_top_bar(header)
-        view.set_content(scroll)
+        view.set_content(columns)
         self.set_content(view)
         self.show_state(False, None)
 
@@ -124,6 +146,13 @@ class NerdDockWindow(Adw.ApplicationWindow):
         self._title.set_label(title)
         self._toggle.set_label(label)
         self._update_hint()
+
+    def show_level(self, level: float | None) -> None:
+        self._meter.show_level(level)
+
+    def show_mic(self, name: str) -> None:
+        self._mic_label.set_label(name)
+        self._mic_label.set_visible(bool(name))
 
     def show_mode(self, hold: bool) -> None:
         self._hold = hold
@@ -152,6 +181,9 @@ class NerdDockWindow(Adw.ApplicationWindow):
             self._diff = diff
             show_diff(self._diff_text, diff)
 
+    def show_sentence_mode(self) -> None:
+        self._sentence_row.set_visible(True)
+
     def show_models(self, models: tuple[str, ...], selected: str) -> None:
         self._models = ()  # filling the list is not a choice by the user
         self._model_row.set_model(Gtk.StringList.new(list(models)))
@@ -166,37 +198,20 @@ class NerdDockWindow(Adw.ApplicationWindow):
                 "cleanup-model", GLib.Variant.new_string(self._models[index])
             )
 
-    def show_comparison(self, results: tuple) -> None:
+    def show_comparison(self, results: tuple, enabled: bool) -> None:
         self._compare_row.set_visible(True)
-        # Gemini has its own panel while comparing, so don't show its diff twice.
+        # The selected model has its own cell, so don't show its diff twice.
         self._diff_scroll.set_visible(bool(self._diff) and not results)
-        if results == self._compared:
-            return
-        self._compared = results
-        while child := self._comparisons.get_first_child():
-            self._comparisons.remove(child)
-        for result in results:
-            title = " · ".join(filter(None, (result.name, result.summary)))
-            label = Gtk.Label(label=title, xalign=0, wrap=True, css_classes=["heading"])
-            label.set_hexpand(True)
-            header = Gtk.Box(spacing=8)
-            header.append(label)
-            if result.diff:
-                copy = Gtk.Button(
-                    icon_name="edit-copy-symbolic",
-                    tooltip_text=f"Copy {result.name}'s text",
-                    css_classes=["flat"],
-                )
-                copy.connect("clicked", self._copy_text, cleaned_text(result.diff))
-                header.append(copy)
-            self._comparisons.append(header)
-            if result.diff:  # empty while working, or after a failure
-                view = diff_view()
-                show_diff(view, result.diff)
-                self._comparisons.append(Gtk.Frame(child=view))
+        if enabled != self._pane.get_visible():
+            self._widen(enabled)
+        self._pane.show_results(results)
 
-    def _copy_text(self, _button, text: str) -> None:
-        self.get_clipboard().set(text)
+    def _widen(self, comparing: bool) -> None:
+        """Make room beside the controls; resize only when the switch changes."""
+        self._pane.set_visible(comparing)
+        self._controls.set_hexpand(not comparing)
+        self._controls.set_size_request(NARROW[0] if comparing else -1, -1)
+        self.set_default_size(*(WIDE if comparing else NARROW))
 
     def _copy_result(self, _button) -> None:
         if text := self._result or cleaned_text(self._diff):
