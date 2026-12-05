@@ -45,6 +45,7 @@ class NerdDockApp(Adw.Application):
         self._cleanup = cleanup
         self._cleanup_action = None
         self._cleanup_error: str | None = None
+        self._settings_error: str | None = None
         self._actions: DictationActions | None = None
         self._mic = MicName()
         self._window: NerdDockWindow | None = None
@@ -71,9 +72,11 @@ class NerdDockApp(Adw.Application):
             )
             compare.connect("change-state", self._set_compare)
             self.add_action(compare)
+            switch = Gio.SimpleAction.new("model-on", GLib.VariantType.new("(sb)"))
+            switch.connect("activate", self._switch_model)
+            self.add_action(switch)
         self._window = NerdDockWindow(self)
         self._add_model_choice()
-        self._add_sentence_mode()
         self._dictation.on_error = self._failed
         self._actions = DictationActions(
             self._dictation, self._talk_mode, self, self._changed
@@ -113,21 +116,6 @@ class NerdDockApp(Adw.Application):
         self.add_action(action)
         self._window.show_models(models, self._cleanup.model)
 
-    def _add_sentence_mode(self) -> None:
-        sentences = getattr(self._cleanup, "sentences", None)
-        if not sentences:
-            return
-        action = Gio.SimpleAction.new_stateful(
-            "sentences", None, GLib.Variant.new_boolean(sentences.enabled)
-        )
-        action.connect("change-state", self._set_sentences)
-        self.add_action(action)
-        self._window.show_sentence_mode()
-
-    def _set_sentences(self, action, value) -> None:
-        self._cleanup.sentences.set_enabled(value.get_boolean())
-        action.set_state(value)
-
     def _set_model(self, action, value) -> None:
         self._cleanup.set_model(value.get_string())
         action.set_state(value)
@@ -137,6 +125,10 @@ class NerdDockApp(Adw.Application):
         self._cleanup.comparison.set_enabled(value.get_boolean())
         action.set_state(value)
 
+    def _switch_model(self, _action, value) -> None:
+        self._cleanup.comparison.set_model_on(*value.unpack())
+        self._refresh()
+
     def _refresh(self) -> bool:
         if self._shutting_down:
             return False
@@ -145,6 +137,7 @@ class NerdDockApp(Adw.Application):
             self._cleanup_action.set_state(
                 GLib.Variant.new_boolean(self._cleanup.enabled)
             )
+            warning = getattr(self._cleanup, "settings_error", None)
             self._window.show_cleanup(
                 self._cleanup.enabled,
                 self._cleanup.processing,
@@ -152,7 +145,11 @@ class NerdDockApp(Adw.Application):
                 self._cleanup.result,
                 self._cleanup.diff,
                 self._cleanup.status,
+                warning=warning,
             )
+            if warning and warning != self._settings_error:
+                self._notify(warning, identifier="settings")
+            self._settings_error = warning
             if self._cleanup.error and self._cleanup.error != self._cleanup_error:
                 self._notify(self._cleanup.error, identifier="cleanup")
             self._cleanup_error = self._cleanup.error

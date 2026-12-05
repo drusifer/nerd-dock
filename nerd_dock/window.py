@@ -64,13 +64,6 @@ class NerdDockWindow(Adw.ApplicationWindow):
         self._model_row.connect("notify::selected", self._pick_model)
         self._models: tuple[str, ...] = ()
         settings.add(self._model_row)
-        self._sentence_row = Adw.SwitchRow(
-            title="Sentence by sentence",
-            subtitle="With Cleanup, start on each sentence as you speak.",
-            action_name="app.sentences",
-            visible=False,
-        )
-        settings.add(self._sentence_row)
         self._compare_row = Adw.SwitchRow(
             title="Compare models",
             subtitle="Also run the other models, side by side.",
@@ -78,7 +71,9 @@ class NerdDockWindow(Adw.ApplicationWindow):
             visible=False,
         )
         settings.add(self._compare_row)
-        self._pane = ComparePane(lambda text: self.get_clipboard().set(text))
+        self._pane = ComparePane(
+            lambda text: self.get_clipboard().set(text), self._switch_model
+        )
         self._pane.set_visible(False)
         self._cleanup_status = Gtk.Label(wrap=True, xalign=0, visible=False)
         self._result = ""
@@ -170,8 +165,11 @@ class NerdDockWindow(Adw.ApplicationWindow):
         result: str,
         diff: Segments,
         status: str = "",
+        warning: str | None = None,
     ) -> None:
         message = error or ("Cleaning text…" if processing else status)
+        # A settings warning stays above the passage's own status, never twice.
+        message = "\n".join(dict.fromkeys(filter(None, (warning, message))))
         self._cleanup_status.set_label(message)
         self._cleanup_status.set_visible(bool(message))
         self._result = result
@@ -180,9 +178,6 @@ class NerdDockWindow(Adw.ApplicationWindow):
         if diff != self._diff:
             self._diff = diff
             show_diff(self._diff_text, diff)
-
-    def show_sentence_mode(self) -> None:
-        self._sentence_row.set_visible(True)
 
     def show_models(self, models: tuple[str, ...], selected: str) -> None:
         self._models = ()  # filling the list is not a choice by the user
@@ -212,6 +207,11 @@ class NerdDockWindow(Adw.ApplicationWindow):
         self._controls.set_hexpand(not comparing)
         self._controls.set_size_request(NARROW[0] if comparing else -1, -1)
         self.set_default_size(*(WIDE if comparing else NARROW))
+
+    def _switch_model(self, name: str, on: bool) -> None:
+        self.get_application().activate_action(
+            "model-on", GLib.Variant("(sb)", (name, on))
+        )
 
     def _copy_result(self, _button) -> None:
         if text := self._result or cleaned_text(self._diff):

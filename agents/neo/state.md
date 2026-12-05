@@ -10,6 +10,15 @@
 - The portal delivers Activated/Deactivated for Super+Z only while the custom keybinding is cleared; key repeat re-sends Activated.
 
 ## Current Task
+2026-12-05 CLOSE-OUT BLOCKERS FIXED (100%), uncommitted, not installed:
+Trin D1/M1 box cache (comparison.py `_cached_box`), D3/D4/M2 fail loud
+(names.py, model_switches.py, new cleanup_error.py, settings_error -> status line
++ notification), D2 no made-up time (Candidate.seconds None), SEC-005 pinned.
+202 pass/1 skip, lint PASS. Next: Trin re-runs UAT-5 + gates, Morpheus re-checks
+M1/M2, Switch SEC-005; Oracle documents the new error behavior. Left in backlog:
+model_choice.py silently falls back to Codex if unreadable; models-off write is
+not atomic; first diff of each box still runs on the GTK thread.
+
 2026-12-04 23:35 COMPARE GRID built (`compare_pane.py`): two columns beside the
 controls, window 420x640 -> 1180x780 while Compare is on. A wrapping panel title
 triggers a GTK min>natural warning; keep titles ellipsized. 164 pass/1 skip,

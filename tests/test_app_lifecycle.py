@@ -43,6 +43,27 @@ class TestCleanupNotices(unittest.TestCase):
         NerdDockApp._refresh(app)
         self.assertEqual(app._notify.call_count, 2)
 
+    def test_a_settings_error_reaches_the_status_line_and_notifies_once(self):
+        app = MagicMock()
+        app._shutting_down = False
+        app._cleanup_error = app._settings_error = None
+        app._cleanup = SimpleNamespace(
+            enabled=True,
+            processing=False,
+            error=None,
+            result="",
+            diff=(),
+            status="Cleanup applied.",
+            settings_error="Could not save the model checkboxes.",
+        )
+        NerdDockApp._refresh(app)
+        NerdDockApp._refresh(app)
+        shown = app._window.show_cleanup.call_args.kwargs
+        self.assertEqual(shown["warning"], app._cleanup.settings_error)
+        app._notify.assert_called_once_with(
+            app._cleanup.settings_error, identifier="settings"
+        )
+
 
 def find_quit(widget):
     if isinstance(widget, Gtk.Button) and widget.get_label() == "Quit":

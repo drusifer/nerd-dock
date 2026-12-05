@@ -92,6 +92,16 @@ class PortalShortcut:
         except GLib.Error as error:
             logger.warning("The shortcut session was not closed: %s", error.message)
 
+    def key_up(self) -> None:
+        """Super or z came up while typing into a field.
+
+        GNOME sends no Deactivated when Super is let go before z.
+        """
+        if self._held:
+            logger.info("Hold shortcut released: seen by the input method")
+            self._held = False
+            self._callbacks[1]()
+
     def _create_session(self, attempt: int) -> bool:
         if attempt != self._attempt:
             return False

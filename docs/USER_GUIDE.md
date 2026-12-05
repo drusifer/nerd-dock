@@ -29,6 +29,13 @@ cancels that start; wait for the opening click before speaking.
 
 Turn on **Hold to talk** in the Nerd-Dock window. The mic is then open only while you hold
 **Super+Z**. The choice is remembered. GNOME may ask once to approve the shortcut.
+You can let go of Super or Z first. GNOME reports no release when Super comes up first,
+so Nerd-Dock's input method also watches for Super or Z coming up while you dictate into
+a text field. It compares releases with those keys only and records no keys.
+
+That second signal needs a text field with the cursor in it. With none focused,
+letting go of Super first can leave the mic on. To stop it, press **Super+Z** again
+and let go of **Z** first, or open the window and click **Stop**.
 
 While it is on, Super+Z cannot start Nerd-Dock, so Nerd-Dock starts by itself at login
 (`~/.config/autostart/io.github.drusifer.NerdDock.desktop`, removed when you switch back).
@@ -36,23 +43,49 @@ If it ends without quitting, Super+Z does nothing until you open it from Activit
 errors are notified.
 
 Nerd-Dock stays running until you quit it. Open **Nerd-Dock** from Activities to see
-the mic state and the **Hold to talk** and **Cleanup** settings. Toggle mode has a
-**Start**/**Stop** button; hold mode uses the shortcut, with **Stop** available while
-listening. **Quit** stays in the header bar. Notifications report changes and errors.
+the mic state and the **Hold to talk**, **Cleanup**, **Cleanup model** and **Compare
+models** settings. Toggle mode has a **Start**/**Stop** button; hold mode uses the
+shortcut, with **Stop** available while listening. **Quit** stays in the header bar.
+Notifications report changes and errors.
+
+### Microphone level
+
+While the mic is on, the bar under the status shows how loud you are: red **Too
+quiet**, yellow **A bit quiet** or green **Good level**. It reads only the audio
+being dictated, so it is empty while the mic is off.
+
+Above the bar is the name of the microphone selected in system sound settings, which
+is the one Nerd-Dock records from. Change it there.
+
+### Sounds
+
+You can follow the status by ear, without looking away from the text field. These are
+the desktop's own sounds:
+
+| Sound | Meaning |
+|---|---|
+| Connected (`network-connectivity-established`) | Ready: speak now |
+| Disconnected (`network-connectivity-lost`) | Mic off, and the final words have arrived |
+| Volume change (`audio-volume-change`) | Cleanup improved the text. If nothing changed, the underline just disappears, silently |
+| Attention (`window-attention`) | Something failed: mic did not open, connection failed or dropped (once per outage), released before ready, final words not confirmed, or cleanup not applied |
+
+The app bundles no sounds; if a system file or `paplay` is missing, it stays silent.
+Playback is asynchronous and uses the normal output volume; unavailable audio playback
+does not interrupt dictation. Reconnection can produce a new open/close pair for the
+new connection.
 
 ### Cleanup
 
-Turn on **Cleanup** in the Nerd-Dock window to add professional polish after
-dictation: correct grammar, improve clarity and flow, remove filler and repetition,
-and add paragraph breaks or simple lists where helpful while preserving your meaning
-and facts. It is off by default, remembers your choice, and
+Turn on **Cleanup** in the Nerd-Dock window to clean up what you dictated: it fixes
+mishearings, spoken punctuation, filler and grammar while keeping your own wording. It
+is off by default, remembers your choice, and
 works independently of **Hold to talk**. A change applies to the next dictation;
 the current passage keeps the setting it started with.
 
 With Cleanup on, words appear in the focused text field as a **live inline preview**
 while you speak. They are finalized as document text after cleanup. Turning the mic
 off or releasing **Super+Z** closes the mic, receives the final words, then starts
-cleanup. The window shows **Cleaning text…** while Gemini is working; the corrected
+cleanup. The window shows **Cleaning text…** while the model is working; the corrected
 passage is inserted once when ready. Existing document text is never deleted to
 make room for a rewrite. With Cleanup off, words are inserted immediately as before.
 The window then reports **Cleanup applied.** or **No edits needed.** Skipped or
@@ -79,63 +112,121 @@ that moves its cursor programmatically may move its native composition instead
 of cancelling it; Nerd-Dock cannot promise every such move cancels cleanup.
 It still never deletes existing document text.
 
-#### Sentence by sentence
-
-Off by default. With it on, each finished sentence goes to the selected model while
-you are still speaking, so only the last part is left when you stop. The text field
-still changes once, at the end. Very short sentences travel with the next one.
-
-Trade-offs: the model cannot fix a false start that you correct in a later
-sentence, paragraphs and lists are weaker, and each dictation makes several
-requests. Sentences already sent stay sent even if you then move on. Private fields
-send nothing. If any one request fails, the whole original is kept. With
-**Compare models** on, the other models still clean the whole passage after you
-stop, so you can compare quality; the selected model's time is only the wait after
-stopping.
-
-#### Setup and timing
-
-Codex, Claude and Gemini each need their own installed, signed-in CLI (`codex`,
-`claude` or `agy`).
-
-**Inkling** (`thinkingmachines/Inkling-2-Small` on Thinking Machines' Tinker) needs
-no CLI. Put `TINKER_API_KEY=...` in `~/.config/nerd-dock/tinker.env` (mode 600), or
-set that environment variable. Selecting it sends the transcript and any field
-context to Tinker; so does **Compare models**, even when another model is selected.
-Short probes on 2026-12-04 took about 3 to 6 seconds, mostly model reasoning.
-
-The rest of this section describes Gemini, which uses **Antigravity CLI (`agy` 1.5.22)**.
-Authenticate using `agy` before enabling Cleanup. Nerd-Dock searches the process
-PATH and then `~/.local/bin/agy`; it does not install the CLI or reuse your STT key.
-If the CLI is missing, Cleanup stays off and the window explains what is needed.
-
-The selected model is **`gemini-4-hydrogen-low`**. Enabling Cleanup prepares a
-background `agy` process; a saved-on preference prepares it when Nerd-Dock starts.
-Every passage uses a fresh conversation session, so earlier dictation is not
-continued into the next request. Session closing and preparation happen in the
-background after delivering a result.
-
-One short production probe took 2.54 seconds with startup and 1.74 seconds with the
-same process already warm. These are samples, not guaranteed response times.
-The observed background process used about 255 MiB of resident memory. Cleanup has
-a 20-second request deadline including any wait for background preparation. One
-request runs at a time, with only the latest completed passage allowed to wait.
-The mic can reopen while a previous request finishes; its older result cannot
-change the new passage. Passages longer than 32,000 characters skip cleanup.
-
-The process is recycled after 32 sessions and stopped on Quit. It is not kept warm
-until Cleanup has been enabled; turning the preference off prevents cleanup for
-new passages, while the existing process can remain warm until Quit or recycling.
-
 When cleanup changes your text, the window shows it inline: removed characters are
 struck through on red and added characters are on green. It stays until the next
 dictation and is never saved to disk.
 
 #### Choosing the model
 
-**Cleanup model** selects Codex (default), Claude or Gemini, using that command-line
-tool's own sign-in. Switch when one reaches its usage limit; there is no automatic
-fallback. The choice is saved and applies from the next cleanup.
+**Cleanup model** selects Codex (default), Claude, Gemini, Inkling, **Best (Jev)** or
+**First**. The choice is saved and applies from the next cleanup. A single model never
+falls back to another when it fails or reaches its usage limit: switch by hand.
+
+If the saved choice cannot be read, Nerd-Dock currently uses Codex without saying so.
+Check **Cleanup model** if it matters which provider receives your text.
+
+#### Setup and timing
+
+You need only the sign-ins and keys for the models you use. Nerd-Dock installs no CLI
+and does not reuse your STT key.
+
+| Model | What it needs | How it runs | Time limit |
+|---|---|---|---|
+| Codex | installed, signed-in `codex` CLI | background `codex app-server`, a fresh ephemeral thread per passage | 30 s |
+| Claude | installed, signed-in `claude` CLI (Sonnet) | a new process per passage | 30 s |
+| Gemini | installed, signed-in Antigravity CLI (`agy`) | background `agy` process, a fresh session per passage | 20 s |
+| Inkling | `TINKER_API_KEY=...` in `~/.config/nerd-dock/tinker.env` (mode 600), or that environment variable | `thinkingmachines/Inkling-2-Small` on Thinking Machines' Tinker | 30 s |
+
+If the chosen model's CLI or key is missing, the window says **Cleanup model not set
+up**. A CLI that is installed but not signed in is found only when a cleanup fails.
+
+A single-model cleanup runs one request at a time, with only the latest completed
+passage allowed to wait. The mic can reopen while a previous request finishes; its
+older result cannot change the new passage. Passages longer than 32,000 characters
+skip cleanup.
+
+Short probes on 2026-12-04 took about 3 to 6 seconds for Inkling, mostly model
+reasoning.
+
+**Gemini details.** Nerd-Dock uses **`agy` 1.5.22** with the
+**`gemini-4-hydrogen-low`** model, searching the process PATH and then
+`~/.local/bin/agy`. With Cleanup on and Gemini in use, a background process is prepared
+in advance; every passage uses a fresh conversation session, so earlier dictation is
+not continued into the next request. One short production probe took 2.54 seconds with
+startup and 1.74 seconds with the process already warm; these are samples, not
+guaranteed response times. The observed process used about 255 MiB of resident memory.
+It is recycled after 32 sessions and stopped on Quit.
+
+#### Best (Jev)
+
+Choose **Best (Jev)** under **Cleanup model** to run the checked models on the same
+passage and have TypeSafe's Jev decision model pick the cleanup that is used. Put
+`TYPESAFE_API_KEY=...` in `~/.config/nerd-dock/typesafe.env` (mode 600), or set that
+environment variable.
+
+- With **Compare models** on, each model's box shows Jev's score (its probability of
+  being the best answer), and the picked box is outlined and marked with a gold star.
+  Models that gave the same answer share one score.
+- The status line names the pick and the time the Jev step added, such as
+  `adding 0.26s`. That time does not include waiting for the models. The line is not
+  shown when the cleaned text is only offered for copying.
+- If Jev fails or takes over 5 seconds, your original text is kept and the window says
+  why. No other answer is substituted; you can still copy one from its box.
+- If only one distinct answer comes back, it is used and the window says Jev was not
+  asked. No score is shown.
+- It waits for every checked model. From 15 seconds after the start it stops waiting as
+  soon as one good answer is in; with none, it waits up to 40 seconds. A model left
+  behind is not cancelled. Jev's step comes on top.
+- Your transcript, field context and names list go to every checked model provider.
+  TypeSafe receives those and the candidate answers. Jev is not told which model wrote
+  which answer.
+
+#### First
+
+Choose **First** under **Cleanup model** to run the checked models together and use
+whichever good cleanup comes back first. Failed answers are skipped. Jev is not used.
+
+- The status line names the winner and its time. With **Compare models** on, its box
+  is outlined and starred, and the other boxes fill in as their answers arrive.
+- The other models still run to the end, so each passage counts against every checked
+  model's plan. Your transcript, field context and names list go to all of their
+  providers.
+- With no good answer within 40 seconds, your original text is kept.
+
+#### What cleanup changes
+
+Cleanup aims at an accurate record of what you said, not a rewrite. The models and
+Jev follow the same ranked list, in `nerd_dock/rubric.py`:
+
+1. Keep your meaning, wording, word order and hedges.
+2. Fix misheard words, listed names and spoken punctuation.
+3. Remove filler, repetition and false starts.
+4. Fix grammar, capitalization and punctuation, with no other rewriting.
+
+The list ends with paired GOOD and BAD examples. To change a behavior, add or edit a
+pair there, then run `make run`, which reinstalls and restarts Nerd-Dock.
+
+#### Names and terms
+
+Speech recognition often mishears proper nouns. List the ones you use in
+`~/.config/nerd-dock/names.txt`, one per line; `#` starts a comment. A line can say
+what it is often heard as, such as `Jev (often heard as Kev)`.
+
+Every cleanup model, and Jev, receives the list with each request, so it also reaches
+their providers. Edits apply to the next dictation. It helps only with **Cleanup** on,
+and a model can still miss a name.
+
+Having no file is fine. A file that is there but cannot be sent whole stops cleanup:
+your original text is kept and the window and a notification say why. That happens when
+the file is over 4,000 characters (comments count), is not UTF-8 text or cannot be
+read. Nothing is cut short or silently left out.
+
+#### Spoken punctuation
+
+With **Cleanup** on, you can say punctuation and symbols by name, such as "question
+mark", "new line", "hash mark" or "slash": "slash sprint" becomes `/sprint`. A model
+decides from the sentence whether you meant the symbol or the word, so it can
+occasionally get it wrong. The live preview still shows the words you said.
 
 #### Context from the text box
 
@@ -145,63 +236,54 @@ their text to the input method, and never in private fields.
 
 #### Compare models
 
-With **Cleanup** and **Compare models** on, the same dictation and context are also
-sent to the other models (Gemini, Claude and Codex through your signed-in CLIs, and
-Inkling through your Tinker key). The selected model fills the box. The window grows
-wider and shows each model's time and changes side by side, two to a row, next to
-the controls; each panel scrolls on its own.
-Gemini and Codex are kept running while Claude starts per passage, which affects
-the times. This counts against those plans, and their
-data settings apply. Both run with tools turned off. Off by default.
+With **Cleanup** and **Compare models** on, the same dictation, context and names list
+are also sent to the other checked models (Gemini, Claude and Codex through your
+signed-in CLIs, and Inkling through your Tinker key). The chosen model's answer is the
+one put in the field, and its box comes first. With **Best (Jev)** or **First** the
+boxes show the answers that choice collected; no model is called twice. The window
+grows wider and shows each model's time and changes side by side, two to a row, next
+to the controls; each panel scrolls on its own. Codex, Gemini and Inkling keep a
+process or client ready while Claude starts a process per passage, which affects the
+times. This counts against those plans, and their data settings apply. No model is
+given tools. Off by default.
+
+Every model has a box as soon as comparison is on. Uncheck a box to stop using that
+model, for example when it is out of tokens; check it again later. This is saved and
+also applies to **Best (Jev)** and **First**. A single model chosen under **Cleanup
+model** always runs, so its checkbox is locked.
+
+If the saved checkboxes (`~/.config/nerd-dock/models-off`) cannot be read, no model is
+treated as checked, because any of them may have been one you unchecked. The status
+line says so and you get one notification. A single chosen model still runs; **Best
+(Jev)** and **First** keep your original text until you check a box. Boxes you check
+then last only until Quit; fix or delete the file and restart Nerd-Dock. If a change
+cannot be saved, the status line says that it ends at Quit.
 
 **Copy cleaned text** under the change view, and the copy icon on each comparison
 panel, put that cleaned text on the clipboard with one click.
 
-#### Microphone level
-
-While the mic is on, the bar under the status shows how loud you are: red **Too
-quiet**, yellow **A bit quiet** or green **Good level**. It reads only the audio
-being dictated, so it is empty while the mic is off.
-
-Above the bar is the name of the microphone selected in system sound settings, which
-is the one Nerd-Dock records from. Change it there.
-
-#### Sounds
-
-You can follow the status by ear, without looking away from the text field. These are
-the desktop's own sounds:
-
-| Sound | Meaning |
-|---|---|
-| Connected (`network-connectivity-established`) | Ready: speak now |
-| Disconnected (`network-connectivity-lost`) | Mic off, and the final words have arrived |
-| Volume change (`audio-volume-change`) | Cleanup improved the text. If nothing changed, the underline just disappears, silently |
-| Attention (`window-attention`) | Something failed: mic did not open, connection failed or dropped (once per outage), released before ready, final words not confirmed, or cleanup not applied |
-
-The app bundles no sounds; if a system file or `paplay` is missing, it stays silent.
-Playback is asynchronous and uses the normal output volume; unavailable audio playback does not interrupt
-dictation. Reconnection can produce a new open/close pair for the new connection.
-
 #### Text handling
 
-Enabling Cleanup sends the completed transcript, and any text box context, to the
-**selected model through your own CLI account**. Nerd-Dock keeps pending/recovery text in memory, clears it on quit, and
-does not write transcript history or include transcripts in logs or notifications.
-Diagnostics record only cleanup phases, character counts, durations and static
-skip/context-change reasons to distinguish a model failure from a delivery failure.
+Enabling Cleanup sends the completed transcript, any text box context and your names
+list to the model providers in use: the selected model; every checked model with
+**Best (Jev)**, **First** or **Compare models**; and, with **Best (Jev)**, TypeSafe,
+which also receives the candidate answers. Models are reached through your own CLI
+sign-in or API key. Jev requests always go to `https://api.typesafe.ai`;
+`TYPESAFE_BASE_URL` is ignored and the TypeSafe library's debug request logging is
+kept off.
 
-The background CLI can create temporary session records in a private mode-0700
-`~/.gemini/nerd-dock-cleanup-*` directory. Those records may remain while the
-process is warm. Recycling or Quit removes only that owned directory, best
-effort; crashes or failed cleanup can leave it behind. Your other conversations,
-global history and settings are not cleared. Fresh sessions isolate passages;
-they are not a promise that the CLI never writes temporary records. Google
-service-side retention remains outside Nerd-Dock's control.
+Nerd-Dock keeps pending and recovery text in memory, clears it on quit, and does not
+write transcript history or include transcripts in logs or notifications. Diagnostics
+record cleanup phases, model names, character counts, durations, Jev's winning
+probability, error types and static skip or context-change reasons.
 
-**Build status, 2026-12-02:** Cleanup passed tests, code/security review and actual
-GTK preview/model/failure/focus checks. The follow-up launch/quit fix was installed
-and checked through `make run`; the updated installed window exposes Cleanup.
-No version bump, commit or push was performed by the agent.
+Codex threads are requested as ephemeral and Claude runs without session persistence.
+Gemini's CLI can create temporary session records in a private mode-0700
+`~/.gemini/nerd-dock-cleanup-*` directory. Those records may remain while the process
+is warm. Recycling or Quit removes only that owned directory, best effort; crashes or
+failed cleanup can leave it behind. Your other conversations, global history and
+settings are not cleared. Fresh sessions isolate passages; they are not a promise that
+a CLI never writes records. Retention by any provider is outside Nerd-Dock's control.
 
 ### Refreshing the app and quitting
 
@@ -225,7 +307,8 @@ gapplication action io.github.drusifer.NerdDock toggle
 ```
 
 In hold-to-talk mode Nerd-Dock takes the key from this shortcut and binds it through the
-desktop's GlobalShortcuts portal, which reports the release. It gives the key back on Quit.
+desktop's GlobalShortcuts portal, which reports the release (with the exception described
+under [Hold to talk](#hold-to-talk)). It gives the key back on Quit.
 
 ## Troubleshooting
 
@@ -234,8 +317,18 @@ desktop's GlobalShortcuts portal, which reports the release. It gives the key ba
 - Words recognised but nothing appears: click into the text field first. IBus must be running
   (it is by default on GNOME).
 - Typing in another layout or language stops working after Nerd-Dock crashed: press Super+Space.
-- Cleanup unavailable: confirm `agy` is installed and signed in, then enable
-  **Cleanup** again. A service/model access error leaves the original words untouched.
+- **Cleanup model not set up**: sign in to the chosen model's CLI or add its key (see
+  [Setup and timing](#setup-and-timing)), then choose it or enable **Cleanup** again.
+  **Best (Jev)** also needs `TYPESAFE_API_KEY`. With **Best (Jev)** or **First**, this
+  also appears when no model is checked.
+- A model or service error leaves the original words untouched; check its sign-in, key
+  or usage limit.
+- **Every model is unchecked or not set up**: turn on **Compare models** and check a
+  box, or choose a single model.
+- A message about `names.txt` or `models-off`: fix the file named, as described under
+  [Names and terms](#names-and-terms) and [Compare models](#compare-models).
+- Mic stays on after letting go in hold mode: press **Super+Z** again and let go of
+  **Z** first, or click **Stop** in the window.
 - The raw passage stayed instead of the cleaned result: open Nerd-Dock for
   **Copy cleaned text**; the field may lack inline-preview support or the input
   context changed during processing.

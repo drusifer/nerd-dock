@@ -1,3 +1,46 @@
+# Sprint 3 close record: cleanup choices (2026-12-05)
+
+Written at close, not planned in advance. The work was owner-driven and iterative.
+**Sprint Stage 1 was not run:** no Sprint 3 stories, Smith Gate 1 or 2, architecture
+gate, Switch design gate before implementation, Mouse plan or Morpheus plan review.
+No per-phase reviews or complexity levels either. ADR-0008..0013 were recorded after
+implementation, and Switch's `security gate (design)` line was posted at close-out.
+
+## Delivered
+
+- Selectable cleanup models (Codex by default, Claude, Gemini, Inkling), `Best (Jev)`
+  and `First`, with per-model checkboxes.
+- **Compare models** boxes with diffs, copy buttons and Jev scores; field text as context.
+- One ranked cleanup rubric with spoken punctuation; `names.txt` for proper nouns.
+- Hold-to-talk release also reported by the input method; status sounds, mic level
+  meter and name, faster stop.
+- Unreadable names or model switches are reported, not guessed around (not yet true
+  of the saved model choice: B1).
+- Sentence-by-sentence cleanup was added and then removed (ADR-0012).
+
+## Close-out gates
+
+- [x] Trin UAT: FAIL (D1), then PASS. 202 tests passed, 1 skipped; lint passed.
+- [x] Switch: no blocking findings; Low SEC-005..008. Reviewed before Neo's fixes.
+- [x] Morpheus: changes requested, then APPROVE of M1, M2 and SEC-005.
+- [x] Neo: close-out blockers fixed.
+- [x] Tank `sdlc-check`: conforms.
+- [x] Oracle groom, including M3/SEC-006 wording (no Morpheus or Switch re-check recorded).
+- [x] Smith: APPROVE from code, tests, docs and the owner's report; **not a live test**.
+- [x] Mouse retro: `docs/sprints/RETRO_SPRINT3.md`; `agents/mouse/sprint_log.md`.
+
+## Not done
+
+- [ ] Commit and push (owner asked; not done when this was written).
+- [ ] Cypher `*pm launch` and priorities (B1, B38, B39).
+- [ ] Oracle `*ora report SPRINT_3` after launch.
+- [ ] Oracle SDLC rubric TRUE=FAIL: SDLC section 1 describes a missing extension (B34).
+- [ ] Smith's `dictated-musing` lesson FAIL: no re-check recorded.
+
+**Open work:** `docs/sprints/BACKLOG_SPRINT3.md` (unscheduled).
+
+---
+
 # Sprint 2 Task Board: Cleanup mode
 
 - **Goal:** Show dictated words in a native live inline preview with Cleanup on,

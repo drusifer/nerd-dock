@@ -30,7 +30,6 @@ class Session:
     text: str = ""
     overflow: bool = False
     closed: bool = False
-    by_sentence: object = None  # SentenceCleanup, when that mode is on
     words: Queue = field(default_factory=lambda: Queue(maxsize=256))
 
     def receive(self, text: str) -> None:
@@ -54,10 +53,8 @@ class CleanupMode:
         path: Path,
         submit: Callable = background,
         comparison=None,
-        sentences=None,
     ) -> None:
         self.comparison = comparison
-        self.sentences = sentences
         self._cleaner = cleaner
         self._entry = entry
         self._path = path
@@ -103,6 +100,11 @@ class CleanupMode:
         self._prepare()
 
     @property
+    def settings_error(self) -> str | None:
+        """A saved-settings problem, which outlives any one passage."""
+        return self.comparison.error if self.comparison else None
+
+    @property
     def models(self) -> tuple[str, ...]:
         names = getattr(self._cleaner, "names", ())
         return names if isinstance(names, tuple) else ()  # () for a single cleaner
@@ -131,10 +133,6 @@ class CleanupMode:
             self._entry.invalidate_passage(self._latest.token)
         token = self._entry.begin_passage() if self.enabled else None
         session = Session(self.enabled, token)
-        if self.enabled and self.sentences:
-            session.by_sentence = self.sentences.start(
-                self._cleaner.clean, self._context(session), self._submit
-            )
         self._sessions.append(session)
         self._latest = session
         self._pending = None
@@ -160,20 +158,8 @@ class CleanupMode:
                     session.text += text
                 else:
                     session.overflow = True
-                self._send_sentences(session)
             else:
                 self._entry.commit(text)
-
-    def _send_sentences(self, session: Session) -> None:
-        """Early requests obey the same limits as the one made after stopping."""
-        if (
-            session.by_sentence
-            and session is self._latest
-            and not session.overflow
-            and getattr(session.token, "sensitive", False) is not True
-            and getattr(session.token, "abandoned", False) is not True
-        ):
-            session.by_sentence.feed(session.text)
 
     @staticmethod
     def _context(session: Session) -> str:
@@ -247,10 +233,7 @@ class CleanupMode:
         def work() -> None:
             started = time.monotonic()
             try:
-                if session.by_sentence:
-                    value = session.by_sentence.finish(session.text)
-                else:
-                    value = self._cleaner.clean(session.text, context)
+                value = self._cleaner.clean(session.text, context)
                 error = None
             except CleanupError as exc:
                 value = ""
@@ -301,7 +284,7 @@ class CleanupMode:
         if value.strip() == session.text.strip():
             # Nothing improved: just drop the underline, with no "improved" sound.
             self._entry.invalidate_passage(session.token)
-            self.status = "No edits needed."
+            self.status = self._with_verdict("No edits needed.")
             self.result, self.diff = "", ()
             logger.info("Cleanup phase=applied changed=False")
             return
@@ -309,7 +292,7 @@ class CleanupMode:
         replacement = value.rstrip() + trailing
         self.diff = changes(session.text, value)
         if self._entry.replace_passage(session.token, session.text, replacement):
-            self.status = "Cleanup applied."
+            self.status = self._with_verdict("Cleanup applied.")
             logger.info("Cleanup phase=applied changed=True")
             self.result = ""
             self._feedback(self.on_applied)
@@ -322,6 +305,10 @@ class CleanupMode:
             getattr(session.token, "reason", "preview_unavailable"),
         )
         self._feedback(self.on_failed)
+
+    def _with_verdict(self, status: str) -> str:
+        verdict = getattr(self._cleaner, "verdict", "")
+        return f"{status} {verdict}" if verdict and isinstance(verdict, str) else status
 
     @staticmethod
     def _feedback(callback: Callable[[], None]) -> None:

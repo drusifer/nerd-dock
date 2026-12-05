@@ -1,5 +1,17 @@
 # Sprint log
 
+## Sprint 3: Cleanup choices (close-out reviews done 2026-12-05)
+
+- Owner-driven and iterative. Stage 1 planning gates were not run; no stories, sized
+  tasks or phase markers, so no velocity figure.
+- Delivered: selectable cleanup models, Best (Jev), First, comparison boxes, shared
+  rubric and names list, hold release fix, audio/mic feedback, fail-loud read errors.
+- Close-out: Trin FAIL then PASS (202 pass, 1 skip; lint); Switch no blocking findings;
+  Morpheus changes requested then approved; Tank conforms; Oracle groom; Smith
+  APPROVE without a live test.
+- Retro: `docs/sprints/RETRO_SPRINT3.md`. Backlog: `docs/sprints/BACKLOG_SPRINT3.md`.
+- Pending when written: commit/push, Cypher launch, Oracle chat report.
+
 ## Sprint 2: Cleanup mode (source completed 2026-12-02)
 
 - Delivered separate remembered Cleanup switch; live native inline preview;

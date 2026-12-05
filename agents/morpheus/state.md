@@ -3,53 +3,51 @@
 Agents *must* use this for keeping their `state.md` file organized. One file, three sections — this is the only state a persona writes on exit and reads on entry.
 
 ## Context
-- Sprint 2 architecture/ADR-0007 revised after SEC-004: cleanup-on visible native
-  owned preedit then one corrected/original commit; cleanup-off commits immediately.
-- Cached surrounding-text cannot authorize deletion in actual GTK clients. Native
-  document deletion path must be removed, not guarded with more stale checks.
-- Root owns CleanupMode/main/UI integration; separate agents own agy backend and
-  IBus rewrite. Contracts use 32k input/64k result, 20s, one active + latest pending.
-- agy is an optional external runtime prerequisite: Tank Phase 0 records it,
-  with no download/build-system change. No source control action authorized.
+- 2026-12-05 close-out re-check (uncommitted over eb8cfe6): M1, M2, SEC-005 APPROVED.
+  M3 (false data-disclosure docs in USER_GUIDE/README/ARCH) goes to Oracle in groom,
+  before the commit.
+- Evidence: Neo's 202 passed/1 skip; build.out lint PASSED, no source newer than it.
+  Offline mock-transport probe in a fresh process with hostile env: Jev URL pinned,
+  no dictation in log. OPENAI_LOG=debug (openai 3.64.0) did not log the body either.
+- First diff of each box still runs on the GTK thread, and Best recomputes all once
+  when scores arrive (synthetic: 3k chars 0.67 s, 6k 3.0 s per pass). Backlog.
+- CleanupError now lives in cleanup_error.py (cleanup.py re-exports it).
+- Owner rule: fail loud (only FileNotFoundError is "no file").
+- Owner rejected a watchdog fallback for the release bug; never propose one.
+- Earlier (2026-12-02): SEC-004, cleanup never deletes committed document text.
 
 ## Current Task
-**Status:** Final source review APPROVE; revised architecture and SEC004 fix verified
+**Status:** Close-out re-check complete: approved
 **Assigned to:** Morpheus
-**Started:** 2026-12-02
-
-### Task Description
-Complete architecture and later review root task.md against PLAN rubric.
+**Started:** 2026-12-05
 
 ### Progress
-- [x] Trace current main/Dictation/IBus/actions boundaries.
-- [x] Write bounded flow, failure/security contract, ADR and SDLC impact.
-- [x] Smith Gate 2 and Switch design gate approved with runtime evidence pending.
-- [x] PLAN: SIZE=A GATE=A VERIF=A ALIGN=A OWNER=A LEVEL=A; board approved.
-- [x] Runtime SEC-004 triggers architecture correction preserving owner's visible
-  words; window/help must explain native preview timing rather than hide the change.
-- [x] Execution findings/code review complete; no source blocker remains.
-- [x] Final source code review APPROVE after8-scenario Trin UAT and Switch phase2/4
-  clearance. See sprint2_code_review.md. No cached document deletion remains.
+- [x] Re-review M1, M2, SEC-005 fixes.
 
 ### Blockers
 None
 
 ### Oracle Consultations
-None yet
+ADR candidates handed over: multi-model Best/First; data egress; hold release via
+IBus (amends ADR-0006, SEC-001); shared rubric; names file; sentence mode removal;
+fail-loud settings/names errors (cleanup_error.py).
 
 ## Next Steps
 ### Immediate Next Action
-Smith reviews native-preview UX, Switch reviews revised design, then Neo removes
-cached deletion and real GTK probes verify corrected/original exactly-once commit.
-Only final test/lint/security/UAT evidence can close SEC-004 and source acceptance.
-Those gates are now complete for source scope. Next: Tank/Oracle/Smith/Mouse/Cypher
-source closeout, with install/release/commit/push explicitly separate.
+Oracle grooms docs (M3, new error behavior, SEC-006, cleanup_error.py in ARCH),
+then commit/push. Nothing further needed from Morpheus for this close-out.
 
 ### Waiting On
-None
+Oracle
 
 ### Planned Work
-- [ ] No planned work
+- [ ] Backlog: diff off the GTK thread / cache by (text, cleaned); model_choice.py
+  silent Codex fallback when unreadable (same fail-loud rule); non-atomic models-off
+  write; broken names.txt symlink reads as no file; codex lock wait vs deadline;
+  superseded Best wait blocks next cleanup; stale verdict on model switch; silent skip
+  of not-set-up models; log exception type in model_race; tests read real names.txt;
+  import CleanupError from cleanup_error everywhere; extract cleanup contract from
+  cleanup.py, box formatting from comparison.py, model wiring from main.py.
 
 ---
-*Last updated: 2026-12-02*
+*Last updated: 2026-12-05*

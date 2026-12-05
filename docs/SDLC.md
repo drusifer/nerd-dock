@@ -10,7 +10,7 @@ ask `@Tank *devops sdlc <what and why>` — the mechanism and this document chan
 |---|---|---|
 | Runtime version | OS interpreter (`python3`, `requires-python >=3.10` in `pyproject.toml`); not pinned in mise (see section 9) | GJS bundled with `gnome-shell` 51; `shell-version` in the extension's `metadata.json` |
 | Manifest | `pyproject.toml` | `extension/nerd-dock@drusifer.github.io/metadata.json` |
-| Lockfile | None — dev tools and `websockets` use lower bounds; the app is installed via pipx on user machines | None — no third-party JavaScript dependencies |
+| Lockfile | None — runtime dependencies and dev tools use lower bounds; the app is installed via pipx on user machines | None — no third-party JavaScript dependencies |
 | Package manager | `pip` in a venv created with `--system-site-packages` | None; installed with `gnome-extensions` |
 | Local environment | `venv/` (gitignored) | `~/.local/share/gnome-shell/extensions/` (installed copy) |
 
@@ -21,31 +21,39 @@ git curl pipx` — installed by `make install-system-deps`.
 
 ### Optional cleanup runtime
 
-Cleanup mode additionally uses the owner's installed and authenticated
-**Antigravity CLI (`agy`)**. It is not a Python dependency and is not installed by
-`setup`, `install-tools` or Nerd-Dock. Ordinary dictation works without it.
-The integration was checked against **agy 1.5.22** (`agy --version`), using its
-ACP server protocol and fresh session/model configuration controls. `agy models`
-discovers models available to the owner's account. A newer binary must be checked
-against the adapter's real-binary contract before claiming compatibility.
+Ordinary dictation needs none of this. Each cleanup model is usable only when the owner
+has set up its provider; `setup`, `install-tools` and Nerd-Dock install no CLI and create
+no sign-in or key.
 
-Authenticate using the owner's normal CLI setup outside the repository; never
-copy authentication files or reuse the STT API key. Cleanup sends completed
-dictation text to the configured Gemini service. When Cleanup is enabled, one
-background `agy acp` process is prepared with an empty session; each passage gets
-a fresh session, not a continued conversation. The completed result is delivered
-before background session close/next-session preparation. After 32 sessions the
-server is retired and replaced to bound its session records and caches.
+| Model | Needs from the owner |
+|---|---|
+| Codex (default) | installed, signed-in `codex` CLI |
+| Claude | installed, signed-in `claude` CLI |
+| Gemini | installed, signed-in Antigravity CLI (`agy`) |
+| Inkling | `TINKER_API_KEY`, in the environment or `~/.config/nerd-dock/tinker.env` |
+| Best (Jev) | the checked models above, plus `TYPESAFE_API_KEY`, in the environment or `~/.config/nerd-dock/typesafe.env` |
+| First | the checked models above |
 
-CLI state lives in an owned mode-0700 temporary `~/.gemini/nerd-dock-cleanup-*`
-namespace. Session records can remain there while the process is warm. Retirement
-and Quit kill/reap the owned process group and remove only that namespace,
-best effort; crashes or failed removal can leave it behind. Other CLI history,
-settings and credentials are untouched. Google service-side retention is outside
-Nerd-Dock's control; Nerd-Dock writes no transcript history. No additional Python
-dependency or build target is needed. Click playback uses optional
-`paplay` (from existing pulseaudio-utils) and GNOME's installed click sound; missing/broken playback leaves
-dictation functional. See the user guide and actual warm-ACP probe evidence.
+The `openai` client (Inkling, via Tinker) and `typesafe-sdk` (Jev) are ordinary runtime
+dependencies in `pyproject.toml`, so `setup` and `install` always install them. Keep
+authentication and key files outside the repository, mode 600; never copy them in or
+reuse the STT API key. What each choice sends, and to whom, is described in
+`docs/USER_GUIDE.md`; provider-side retention is outside Nerd-Dock's control.
+
+The `agy` adapter was checked against **agy 1.5.22** (`agy --version`), using its ACP
+server protocol and fresh session/model configuration controls. A newer binary must be
+checked against the adapter's real-binary contract before claiming compatibility.
+One background `agy acp` process is prepared with an empty session; each passage gets a
+fresh session, and after 32 sessions the server is replaced. Its CLI state lives in an
+owned mode-0700 temporary `~/.gemini/nerd-dock-cleanup-*` namespace, removed best effort
+on retirement and Quit; a crash or failed removal can leave it behind. Other CLI history,
+settings and credentials are untouched.
+
+Click playback uses optional `paplay` (from pulseaudio-utils) and GNOME's installed
+sounds; missing or broken playback leaves dictation functional.
+
+Tests use fakes for every provider. The one real-model probe is opt-in
+(`NERD_DOCK_LIVE_AGY=1`) and skipped by default.
 
 Source acceptance uses isolated synthetic GTK/IBus fields and the existing test
 target. It does not require reinstalling/restarting the owner's running app;
@@ -141,7 +149,7 @@ Where another document, skill or habit disagrees with this one, this one wins �
 
 ### Rules
 
-- Never commit secrets, `venv/`, `.task/` or the STT API key (`~/.config/pi-patch/stt.env` stays outside the repo).
+- Never commit secrets, `venv/`, `.task/` or API keys (`~/.config/pi-patch/stt.env` and the cleanup key files in section 1 stay outside the repo).
 - **Rollback:** `git revert` the change; for the installed app, `make install` from the reverted tree.
 - **Changing this document:** only Tank edits it; every edit updates the Last verified line.
 
@@ -159,7 +167,17 @@ None — everything runs locally. A future pipeline must call the same `make` ta
 
 - **No pinned Python in mise and no uv:** the venv must see the OS `gi` bindings (`python3-gobject` is not on PyPI-buildable terms without GTK dev headers), so it uses the OS interpreter with `--system-site-packages`, and pip rather than uv.
 - **`sudo` in `install-system-deps`:** OS packages cannot come from mise. It is a user-run, pre-Task Makefile target.
-- **Unverified:** a clean `mise install` flow; `install` and `run` end-to-end on a machine with the OS packages present; the gitleaks hook. `task` was verified via `go-task-bin` in the venv, and `make test` / `make lint` through the shim.
+- **Unverified:** a clean `mise install` flow and a fresh OS bootstrap (`fedora-toolbox-45`
+  has no `mise`; the shim there finds the system `go-task` and `~/.local/bin/gitleaks`).
+- **`setup` is not isolated from user site-packages:** `--system-site-packages` (needed
+  for `gi`) also exposes `~/.local/lib/python3.*/site-packages`, and pip treats packages
+  there as already installed, so the venv and possibly the pipx install can run code that
+  neither of them installed. To check that `pyproject.toml` is complete, rebuild a copy of
+  the tree with `PYTHONNOUSERSITE=1 make setup test lint`.
+- **Complexity is report-only:** `radon cc` in `lint` prints grades but never fails.
+  `Dictation.sync` and `CleanupMode.finish` are grade C.
+- **Python dependencies are neither locked nor audited**, and `security-scan` reads git
+  history only (SEC-007, `agents/switch/findings/`).
 - **Historical GTK test gap:** the earlier 13 `tests/test_ui.py` failures belonged
   to the retired tray implementation. Sprint 2's current suite passes in
   `fedora-toolbox-45` with the desktop bindings available: 90 tests, including the
@@ -183,4 +201,4 @@ Run by Tank at sprint close (`*devops sdlc-check`):
 7. `make run` starts and the window appears (needs a desktop session).
 
 ---
-*Last verified: 2026-12-02 by Tank for the owner-requested make-run/Quit correction. Ordered setup → graceful existing-owner stop → install → launch verified against actual D-Bus owners: new source owner exposes Cleanup, hold mode/portal preserved; Quit releases the owner and exits make run in under1s; installed relaunch exposes Cleanup with mic off and the window left ready. Full real-Gemini suite104passed,17warnings,12.34s,87%coverage; format/lint passed with noC+ functions; git-aware security-scan110commits/8.47MB/no leaks. Prior fresh-venv source validation retained; no fresh OS/bootstrap install claimed. User-requested installed refresh performed; no version bump, commit or push.*
+*Last verified: 2026-12-05 by Tank, Sprint 3 close sdlc-check of the uncommitted tree on eb8cfe6: conforms. Rebuilt from a copy of the tracked and untracked non-ignored files in fedora-toolbox-45 (Python 3.15.2) with `PYTHONNOUSERSITE=1`: setup passed, installing every declared dependency into the new venv; tests 202 passed, 1 skipped, 88% coverage (also with an empty `HOME`); lint passed. Direct third-party imports (`gi` from the OS; `msgpack`, `openai`, `typesafe_sdk`, `websockets`; `pytest` in tests) are all declared. `security-scan` in the checkout: 224 commits, no leaks. Step 7: the owner ran and confirmed the app live this sprint; Tank did not run `run` or `install`, and ran `distclean` only in a copy. No fresh OS/bootstrap install claimed. No commit or push.*

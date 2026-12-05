@@ -7,7 +7,9 @@ from unittest.mock import MagicMock, patch
 
 from nerd_dock.cleanup import CleanupError, request_text
 from nerd_dock.comparison import Comparison
+from nerd_dock.model_race import Candidate
 from nerd_dock.other_models import ClaudeCleaner
+from nerd_dock.text_diff import changes
 
 
 class TestComparison(unittest.TestCase):
@@ -60,14 +62,50 @@ class TestComparison(unittest.TestCase):
         self.assertEqual(self.comparison.results[0].diff, ((" ", "hello"),))
         self.comparison.clear()
         report(1.0, "Hello.", None)
-        self.assertEqual(self.comparison.results, ())
+        self.assert_only_waiting_boxes()
 
     def test_late_result_from_an_older_passage_is_dropped(self):
         self.comparison.set_enabled(True)
         self.comparison.start("hello", "")
         self.comparison.clear()
         self.jobs[0]()
-        self.assertEqual(self.comparison.results, ())
+        self.assert_only_waiting_boxes()
+
+    def assert_only_waiting_boxes(self):
+        summaries = {result.summary for result in self.comparison.results}
+        self.assertEqual(summaries, {"Waiting for dictation"})
+
+
+class TestGroupBoxes(unittest.TestCase):
+    def test_a_box_is_diffed_again_only_when_its_answer_changes(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        models = [MagicMock(), MagicMock()]
+        models[0].name, models[1].name = "A", "B"
+        group = MagicMock()
+        group.name = "Best"
+        answers = [Candidate("A", 1.0, "One."), Candidate("B", pending=True)]
+        group.candidates.side_effect = lambda _text: tuple(answers)
+        comparison = Comparison(
+            models,
+            Path(directory.name) / "compare-mode",
+            primary=lambda: "Best",
+            groups=(group,),
+        )
+        comparison.set_enabled(True)
+        comparison.start("one", "")(1.0, "One.", None)
+        with patch("nerd_dock.comparison.changes", wraps=changes) as diff:
+            first = comparison.results
+            for _ in range(3):
+                self.assertEqual(comparison.results, first)
+            self.assertEqual(diff.call_count, 1)
+            answers[1] = Candidate("B", 2.0, "Won.")
+            self.assertTrue(comparison.results[1].diff)
+            self.assertTrue(comparison.results)  # a second read of the new one
+            self.assertEqual(diff.call_count, 2)
+            answers[0] = Candidate("A", 1.0, "One.", score=0.4)
+            self.assertIn("Jev 40%", comparison.results[0].summary)
+            self.assertEqual(diff.call_count, 3)
 
 
 class TestCliCleaners(unittest.TestCase):

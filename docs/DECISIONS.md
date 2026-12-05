@@ -91,7 +91,7 @@ AppIndicator is removed.
 
 ## ADR-0006: Hold to talk through the GlobalShortcuts portal
 
-*   **Status**: Accepted
+*   **Status**: Accepted; release detection amended by ADR-0010
 *   **Deciders**: Owner
 *   **Date**: 2026-12-02
 
@@ -105,7 +105,7 @@ AppIndicator is removed.
 
 ## ADR-0007: Visible native preview followed by optional after-stop cleanup
 
-* **Status:** Accepted for implementation; runtime feasibility and acceptance pending
+* **Status:** Accepted; shipped in v0.4.0. Model choice and data recipients amended by ADR-0008 and ADR-0009, cleanup behavior by ADR-0011
 * **Deciders:** Owner (behavior and Gemini/agy preference), Morpheus (boundaries)
 * **Date:** 2026-12-02
 
@@ -147,3 +147,257 @@ session/failure tests; actual GTK native preview followed by corrected/original
 commit, preserving prefix/suffix; focus/new-session/quit/error exactly-once tests;
 no native delete path; full existing quality gates. SEC-004 remains open until
 that removal and real-client behavior are reviewed.
+
+## ADR-0008: Selectable cleanup providers, plus Best (Jev) and First
+
+*   **Status**: Accepted. Amends ADR-0007 (Gemini only).
+*   **Deciders**: Owner (features, default), Morpheus (review)
+*   **Date**: 2026-12-05
+*   **Related**: ADR-0009; `agents/CHAT.md` 2026-12-03 and 2026-12-04; `docs/sprints/UAT_PLAN_SPRINT3.md`
+
+*Recorded 2026-12-05 at Sprint 3 close from the code and review notes, after implementation.*
+
+### Context and problem
+
+Cleanup used one model. The owner's plans run out of tokens, and the owner wants to try other
+models and use whichever serves a passage best.
+
+### Decision drivers
+
+- Keep working when one plan is exhausted, without sending text to a provider unasked.
+- Short wait after the mic goes off.
+- Failure keeps the original words.
+
+### Considered options
+
+| Option | Benefits | Costs / risks | Outcome |
+|---|---|---|---|
+| Gemini only | One adapter, one recipient | No way around a usage limit | Replaced |
+| One selectable model (Codex, Claude, Gemini, Inkling) | One recipient per passage; owner decides | Manual switching | Chosen; Codex is the default |
+| Automatic fallback to another model | No manual switching | Sends text to a provider the owner did not pick for that passage | Not built |
+| `Best (Jev)`: ask the checked models, Jev picks | A judged choice among answers | Waits for the slow models; every provider plus TypeSafe gets the text | Chosen as an option |
+| `First`: first good answer wins | Short wait, tolerates a failing model | No quality judgment; every checked provider is used | Chosen as an option |
+
+### Decision
+
+All four adapters share one interface and one instruction text. `Best (Jev)` and `First` are
+further entries in **Cleanup model** that implement the same interface over the checked models.
+
+- Jev sees unnamed candidates. Identical answers count as one candidate.
+- A single distinct answer is used without asking Jev, and the window says so.
+- A Jev failure keeps the original text; no answer is chosen for Jev.
+- `Best` stops waiting 15 s after the start once one model has succeeded, with a 40 s limit.
+- Slower models are not cancelled; their answers can still fill the comparison boxes (`First`).
+
+### Consequences
+
+- **Expected benefit:** the owner can switch, compare and combine models without code changes.
+- **Costs or risks:** more recipients and plan usage; stragglers can delay the next passage; a
+  second third-party SDK (`typesafe-sdk`), unlocked and unaudited (SEC-007). The saved choice
+  still falls back to Codex silently when unreadable (backlog, high priority).
+
+## ADR-0009: Dictation goes only to the providers in use, controlled by choice and checkboxes
+
+*   **Status**: Accepted. Extends ADR-0007's data-handling statement.
+*   **Deciders**: Owner (features), Morpheus, Switch (review)
+*   **Date**: 2026-12-05
+*   **Related**: SEC-005, SEC-006; `agents/switch/reviews/2026-12-05-closeout-best-first-names.md`
+
+*Recorded 2026-12-05 at Sprint 3 close from the code and review notes, after implementation.*
+
+### Context and problem
+
+With several models, transcript, field context (up to 8,000 characters), names list and, for
+Jev, candidate answers can leave the machine to several parties.
+
+### Decision drivers
+
+- The owner must be able to tell and limit who receives dictation.
+- Private fields send nothing; transcripts are not logged or stored by Nerd-Dock.
+- Environment variables must not redirect or log Jev requests.
+
+### Considered options
+
+| Option | Benefits | Costs / risks | Outcome |
+|---|---|---|---|
+| Send only to one selected model | Smallest exposure | Rules out Best, First and comparison | Kept as the single-model default only |
+| Choice plus per-model checkboxes, Compare off by default | Explicit control; saved | The owner must read what each choice sends | Chosen |
+| Confirm recipients on every passage | Hard to miss | Breaks hands-free dictation | Not built |
+
+### Decision
+
+Recipients are: the chosen model; every checked model under `Best (Jev)`, `First` or **Compare
+models**; and TypeSafe under `Best (Jev)`. Unchecking a model removes it, except a single chosen
+model, which always runs. The Jev base URL is fixed in code and the SDK logger is held at
+WARNING. The user guide and README state the recipients.
+
+### Consequences
+
+- **Expected benefit:** one rule for who receives text.
+- **Costs or risks:** every model is checked until unchecked, so a first use of `Best` or
+  `First` reaches every set-up provider. Provider retention is outside Nerd-Dock's control.
+  The silent Codex fallback for an unreadable choice breaks this rule (backlog, high priority).
+
+## ADR-0010: The input method also reports the hold-to-talk release
+
+*   **Status**: Accepted. Amends ADR-0006; narrows SEC-001 and ADR-0001's pass-through rule.
+*   **Deciders**: Owner, Morpheus, Switch (review)
+*   **Date**: 2026-12-05
+*   **Related**: SEC-001, SEC-008; `nerd_dock/portal_shortcut.py`, `nerd_dock/ibus_engine.py`
+
+*Recorded 2026-12-05 at Sprint 3 close from the code and review notes, after implementation.*
+
+### Context and problem
+
+GNOME's GlobalShortcuts portal sends no `Deactivated` when Super is let go before Z, so hold to
+talk kept the mic open.
+
+### Decision drivers
+
+- Fix the cause; the owner rejected a fallback.
+- Read as little keyboard input as possible, and log or store no key.
+
+### Considered options
+
+| Option | Benefits | Costs / risks | Outcome |
+|---|---|---|---|
+| Do nothing; tell users to release Z first | No key reading | Mic stays open on a natural release order | Rejected |
+| Watchdog or maximum hold time | Closes a stuck mic anywhere | Guesses at a release; can cut off speech | Watchdog rejected by the owner |
+| Read keys outside the input method | Works with no field focused | Wider key access (SEC-001) | Rejected in SEC-008 |
+| Input method reports Super or Z coming up | Uses events it already receives | Works only with a text field focused | Chosen |
+
+### Decision
+
+`NerdDockEngine` compares key values on releases only, against Super and z, and calls
+`PortalShortcut.key_up`, which ends the hold if one is active. Every key still passes through.
+
+### Consequences
+
+- **Expected benefit:** either key can be released first while dictating into a field.
+- **Costs or risks:** the engine now reads some key values. With no field focused the mic can
+  stay on (SEC-008, open). Live behavior is the owner's report; tests use mocks.
+
+## ADR-0011: Restore what was said, using one ranked rubric and the owner's names
+
+*   **Status**: Accepted. Supersedes ADR-0007's "professional polish" behavior.
+*   **Deciders**: Owner, Morpheus (review)
+*   **Date**: 2026-12-05
+*   **Related**: ADR-0008; `nerd_dock/rubric.py`, `nerd_dock/names.py`
+
+*Recorded 2026-12-05 at Sprint 3 close from the code and review notes, after implementation.*
+
+### Context and problem
+
+Cleanup was instructed to improve clarity, flow and wording. The models and Jev need one
+definition of a good result, spoken punctuation, and the right spelling of proper nouns that
+speech recognition mishears.
+
+### Decision drivers
+
+- The speaker's meaning and wording come first.
+- Models and judge must not apply different standards.
+- The owner can add names without a code change.
+
+### Considered options
+
+| Option | Benefits | Costs / risks | Outcome |
+|---|---|---|---|
+| Keep the "professional polish" prompt | Smoother prose | Rewrites the speaker | Replaced |
+| Separate instructions for models and Jev | Each tuned alone | Standards drift apart | Not built |
+| One ranked list with GOOD/BAD examples, read by both | One place to change behavior | Restart (reinstall) to apply | Chosen |
+| Names built into the code | No file handling | Owner's names would be in the repository | Not built |
+| Names in `~/.config/nerd-dock/names.txt` | Edits apply at the next dictation; stays out of the repository | Sent to every provider in use | Chosen |
+
+### Decision
+
+`rubric.RULES` ranks: say what was said; write what was meant (mishearings, names, dictated
+punctuation); remove filler and false starts; fix grammar without other rewriting. It is part of
+every model's instructions and of Jev's question state. The names list goes with each request.
+
+### Consequences
+
+- **Expected benefit:** one behavior across providers, adjustable by adding an example pair.
+- **Costs or risks:** model behavior under the rubric has not been evaluated (UAT-8 checks
+  wiring only). Dictated symbols make model-written newlines and `/commands` more likely, which
+  matters in a terminal. Names are another piece of personal data sent out.
+
+## ADR-0012: Remove sentence-by-sentence cleanup
+
+*   **Status**: Accepted
+*   **Deciders**: Owner, Morpheus (review)
+*   **Date**: 2026-12-05
+*   **Related**: ADR-0007; commit `8415003` (where it was added)
+
+*Recorded 2026-12-05 at Sprint 3 close from the code and review notes, after implementation.*
+
+### Context and problem
+
+An opt-in mode sent each finished sentence to the model while the owner was still speaking. A
+probe about halved the wait after stopping. It added a second request path beside whole-passage
+cleanup. The owner asked for its removal: "It was an experiment that didn't pan out."
+
+### Decision drivers
+
+The first is the owner's; the rest are Oracle's reading of the recorded trade-offs:
+
+- The experiment did not pan out.
+- One cleanup path for every model choice.
+- The model should see the whole passage, including later corrections.
+
+### Considered options
+
+| Option | Benefits | Costs / risks | Outcome |
+|---|---|---|---|
+| Keep it, default off | Shorter wait after stopping | Cannot fix a false start corrected in a later sentence; weaker paragraphs; several requests; sent sentences stay sent | Removed |
+| Clean the whole passage after stop | One request per model; full context | Longer wait | Chosen |
+
+### Decision
+
+`sentence_cleanup.py`, its switch, action and tests are deleted.
+
+### Consequences
+
+- **Expected benefit:** less code and one data path.
+- **Costs or risks:** the shorter wait is gone. An old `sentence-mode` settings file may remain
+  in the config directory and is ignored.
+
+## ADR-0013: A saved setting or names list that cannot be used is reported, not guessed around
+
+*   **Status**: Accepted
+*   **Deciders**: Owner (fail-loud rule), Morpheus, Neo (implementation)
+*   **Date**: 2026-12-05
+*   **Related**: `nerd_dock/cleanup_error.py`, `nerd_dock/names.py`, `nerd_dock/model_switches.py`; UAT-7, UAT-10
+
+*Recorded 2026-12-05 at Sprint 3 close from the code and review notes, after implementation.*
+
+### Context and problem
+
+An unreadable or oversized names list was silently dropped or truncated, and unreadable model
+checkboxes turned every model back on, sending text to providers the owner had unchecked.
+
+### Decision drivers
+
+- Only a missing file means "no setting".
+- Never send text on a guess about who may receive it.
+- The reason must be visible with the window hidden.
+
+### Considered options
+
+| Option | Benefits | Costs / risks | Outcome |
+|---|---|---|---|
+| Default silently on any read error | Dictation never interrupted | Wrong recipients or missing names, unnoticed | Rejected |
+| Use what can be read (truncate) | Partial benefit | The owner cannot tell what was left out | Rejected |
+| Stop the affected step and say why | Nothing happens behind the owner's back | Cleanup is unavailable until the file is fixed | Chosen |
+
+### Decision
+
+A bad `names.txt` raises `CleanupError` and keeps the original text. An unreadable `models-off`
+checks no model and is not overwritten; that and a failed save show on the status line and
+notify once. `CleanupError` lives in its own module so settings code need not import an adapter.
+
+### Consequences
+
+- **Expected benefit:** failures are visible and no unchecked provider receives text.
+- **Costs or risks:** the rule is not yet applied everywhere. `model_choice.py` falls back to
+  Codex silently; failed saves of the model choice and compare switch are only logged; a
+  dangling `names.txt` symlink counts as no file (backlog).

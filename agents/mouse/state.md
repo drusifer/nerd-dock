@@ -1,47 +1,41 @@
-# Agent State Template
-
-Agents *must* use this for keeping their `state.md` file organized. One file, three sections — this is the only state a persona writes on exit and reads on entry.
+# Mouse State
 
 ## Context
-- Sprint 2 planning gates approved; task.md is the single active board.
-- Prior Sprint 1 board moved verbatim except explanatory heading to
-  docs/sprints/TASK_SPRINT1_PENDING_SNAPSHOT.md; unchecked items remain pending.
-- Short phases split implementation/UAT/security tasks from the subsequent
-  Morpheus review phase, preserving 1–3 tasks and mandatory gate order.
-- Source-only acceptance; no commit/push/release/install requested.
+- 2026-12-05 Sprint 3 (cleanup choices) was owner-driven and iterative. Stage 1 gates
+  were not run; never record them as approved. No sized tasks, so no velocity.
+- Close-out: Trin FAIL then PASS, Switch no blocking findings (before Neo's fixes),
+  Morpheus changes requested then APPROVE, Neo fixes, Tank conforms, Oracle groom,
+  Smith APPROVE (not a live test).
+- Owner corrections: fix the bug, no fallback; a musing is not a request.
+- Root `task.md` holds the Sprint 3 close record above the completed Sprint 2 board.
+  The Sprint 2 board is not yet archived to `docs/sprints/TASK_SPRINT2.md`.
+- Earlier: Sprint 1 unfinished items are pending in
+  `docs/sprints/TASK_SPRINT1_PENDING_SNAPSHOT.md`.
 
 ## Current Task
-**Status:** Sprint2 source complete — all root board tasks verified and checked
+**Status:** Sprint 3 retro and board close done (100%); sprint not yet committed or launched
 **Assigned to:** Mouse
-**Started:** 2026-12-02
-
-### Task Description
-Plan cleanup-mode sprint execution and retain unfinished prior-sprint history.
+**Started:** 2026-12-05
 
 ### Progress
-- [x] Existing SDLC and mandatory planning gates checked.
-- [x] task.md includes optional-prerequisite Phase 0, spikes, bounded coding/review
-  phases, live acceptance and all closeout owners with evidence requirements.
-- [x] Planning and execution gates complete; real native-preview pivot fixes SEC004.
-- [x] Root board evidence reconciled, retrospective/backlog and sprint_log saved.
-- [x] Cypher source milestone launched; Oracle report is final recording step.
+- [x] `task.md` Sprint 3 section, `agents/mouse/sprint_log.md`, `docs/sprints/RETRO_SPRINT3.md`.
+- [x] Retro posted to Cypher.
 
 ### Blockers
 None
 
-### Oracle Consultations
-None yet
-
 ## Next Steps
 ### Immediate Next Action
-Cypher records source product verdict from final UAT/security/code/SDLC/UX evidence;
-then Oracle generates SPRINT_2 report. No install/release/git actions are implied.
+Conductor commits and pushes (owner asked). Then Cypher `*pm launch SPRINT_3` and
+priorities (B1, B38, B39), then Oracle `*ora report SPRINT_3`.
 
 ### Waiting On
-None
+Commit/push, Cypher.
 
 ### Planned Work
-- [ ] No planned work
+- [ ] Update the "Not done" items in `task.md` as evidence is posted.
+- [ ] Close backlog B37 with Oracle (`task.md` now shows Sprint 3).
+- [ ] Next planning: archive the old board, write a new one and post a phase marker.
 
 ---
-*Last updated: 2026-12-02*
+*Last updated: 2026-12-05*

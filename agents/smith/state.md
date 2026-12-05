@@ -11,6 +11,16 @@ Agents *must* use this for keeping their `state.md` file organized. One file, th
   claimed to support automatic rewriting.
 
 ## Current Task
+**Status:** Sprint 3 close: APPROVE (evidence-based, not seen live), 2026-12-05
+- Basis: code, `make test` 202 pass/1 skip, offline fake-model probes, user guide, owner's
+  "that's working really well". App not run by instruction; settings-file error paths and
+  post-review fixes untried live.
+- rubric UAT: COVER=A STEPS=A FAIL=A DATA=A EVID=A
+- LESSON: portal release PASS, fix-the-bug PASS, GTK polling PASS; dictated-musing FAIL
+  (WHAT, CAUSE, PLACE weak) -> Oracle.
+- Added B38-B44 to docs/sprints/BACKLOG_SPRINT3.md; B38 first among them.
+
+## Previous task (2026-12-02)
 **Status:** UX correction APPROVE — compact layout verified and installed
 **Assigned to:** Smith
 **Started:** 2026-12-02

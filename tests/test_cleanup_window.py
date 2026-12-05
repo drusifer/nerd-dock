@@ -15,9 +15,8 @@ from gi.repository import Adw, Gdk, GLib, Gtk
 
 from nerd_dock.app import NerdDockApp
 from nerd_dock.cleanup_mode import CleanupMode
-from nerd_dock.compare_pane import WAITING
+from nerd_dock.compare_pane import PICKED, WAITING, ComparePane
 from nerd_dock.comparison import Result
-from nerd_dock.sentence_cleanup import SentenceMode
 from nerd_dock.window import NerdDockWindow
 
 
@@ -113,6 +112,12 @@ class TestCleanupWindow(unittest.TestCase):
             self.assertFalse(window._copy.get_visible())
             window.show_cleanup(True, False, None, "", (), status="No edits needed.")
             self.assertEqual(window._cleanup_status.get_label(), "No edits needed.")
+            window.show_cleanup(
+                True, False, None, "", (), status="Applied.", warning="Not saved."
+            )
+            self.assertEqual(window._cleanup_status.get_label(), "Not saved.\nApplied.")
+            window.show_cleanup(True, False, "Not saved.", "", (), warning="Not saved.")
+            self.assertEqual(window._cleanup_status.get_label(), "Not saved.")
         finally:
             window.destroy()
 
@@ -163,7 +168,8 @@ class TestCleanupWindow(unittest.TestCase):
             second = first.get_next_sibling()
             self.assertEqual(window._pane.query_child(second)[:2], (1, 0))  # beside
             header = first.get_first_child()
-            self.assertEqual(header.get_first_child().get_label(), "Claude · 1.2s")
+            label = header.get_first_child().get_next_sibling()  # after checkbox
+            self.assertEqual(label.get_label(), "Claude · 1.2s")
             clipboard = MagicMock()
             with patch.object(window, "get_clipboard", return_value=clipboard):
                 header.get_last_child().emit("clicked")
@@ -180,6 +186,28 @@ class TestCleanupWindow(unittest.TestCase):
             self.assertFalse(window._pane.get_visible())
         finally:
             window.destroy()
+
+    def test_picked_box_is_outlined_and_checkboxes_switch_models(self):
+        switch = MagicMock()
+        pane = ComparePane(lambda _text: None, switch)
+        pane.show_results(
+            (
+                Result("Claude", "Jev 90%", picked=True),
+                Result("Codex", "Off", on=False),
+                Result("Gemini", "Waiting", locked=True),
+            )
+        )
+        cells = [pane.get_child_at(*at) for at in ((0, 0), (1, 0), (0, 1))]
+        self.assertEqual([c.has_css_class(PICKED) for c in cells], [True, False, False])
+        claude, codex, gemini = (c.get_first_child().get_first_child() for c in cells)
+        self.assertEqual((codex.get_active(), gemini.get_sensitive()), (False, False))
+        switch.assert_not_called()  # drawing a box is not a choice by the user
+        codex.set_active(True)
+        claude.set_active(False)
+        self.assertEqual(
+            [call.args for call in switch.call_args_list],
+            [("Codex", True), ("Claude", False)],
+        )
 
     def test_real_cleanup_action_persists_and_is_independent(self):
         # GTK's process-wide application/default-context state survives other
@@ -209,7 +237,6 @@ class TestCleanupWindow(unittest.TestCase):
                 MagicMock(available=True),
                 MagicMock(),
                 Path(directory) / "cleanup-mode",
-                sentences=SentenceMode(Path(directory) / "sentence-mode"),
             )
             dictation = MagicMock(mic_on=False, last_error=None)
             talk_mode = MagicMock(hold=False)
@@ -246,9 +273,6 @@ class TestCleanupWindow(unittest.TestCase):
                 app.change_action_state("cleanup", GLib.Variant("b", True))
                 self.assertFalse(app.get_action_state("cleanup").get_boolean())
                 self.assertIn("CLI", app._window._cleanup_status.get_label())
-                self.assertTrue(app._window._sentence_row.get_visible())
-                app.change_action_state("sentences", GLib.Variant("b", True))
-                self.assertTrue(mode.sentences.enabled)
             finally:
                 app._window.destroy()
                 mode.shutdown()

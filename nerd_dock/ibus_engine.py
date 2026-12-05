@@ -1,7 +1,9 @@
 """Native IBus text entry, with visible engine-owned composition for cleanup.
 
-Key values are never inspected, logged or stored (SEC-001). Cleanup never deletes
-application text: it commits either the corrected composition or its raw words.
+Key values are only compared with Super and z coming up, to end hold to talk; no
+other key is looked at, and none is logged or stored (SEC-001). Cleanup never
+deletes application text: it commits either the corrected composition or its raw
+words.
 """
 
 import logging
@@ -23,6 +25,9 @@ FALLBACK_ENGINE = "xkb:us::eng"
 MAX_PASSAGE_CHARS = 32768
 MAX_CONTEXT_CHARS = 8000
 SURROUNDING_CAPABILITY = 32  # IBus.Capabilite.SURROUNDING_TEXT
+RELEASED = 1 << 30  # IBus.ModifierType.RELEASE_MASK
+# The hold to talk keys. Either coming up means the key is no longer held.
+SHORTCUT_KEYS = frozenset((IBus.KEY_Super_L, IBus.KEY_Super_R, IBus.KEY_z, IBus.KEY_Z))
 
 
 @dataclass
@@ -74,6 +79,7 @@ class NerdDockEngine(IBus.Engine):
 
     __gtype_name__ = "NerdDockEngine"
     current: "NerdDockEngine | None" = None
+    on_shortcut_key_up: Callable[[], None] = staticmethod(lambda: None)
 
     def __init__(self, **kwargs) -> None:
         super().__init__(**kwargs)
@@ -121,10 +127,12 @@ class NerdDockEngine(IBus.Engine):
             token.sensitive = True
             _finish_raw(token, "private_field")
 
-    def do_process_key_event(self, _keyval: int, _keycode: int, _state: int) -> bool:
+    def do_process_key_event(self, keyval: int, _keycode: int, state: int) -> bool:
+        if state & RELEASED and keyval in SHORTCUT_KEYS:
+            NerdDockEngine.on_shortcut_key_up()
         token = getattr(self, "_passage", None)
-        # Read only press/release state. Recording control keys must pass through.
-        if isinstance(token, Passage) and token.released and not _state & (1 << 30):
+        # Otherwise read only press/release. Recording control keys must pass through.
+        if isinstance(token, Passage) and token.released and not state & RELEASED:
             # Enter or typing after speaking: keep what is shown, add nothing later.
             if token.preedit_active:
                 token.abandoned = True

@@ -4,6 +4,8 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+from gi.repository import IBus
+
 from nerd_dock import ibus_engine, ibus_restore
 from nerd_dock.ibus_engine import ENGINE_NAME, IBusTextEntry, NerdDockEngine
 
@@ -185,6 +187,24 @@ class TestKeys(unittest.TestCase):
         with self.assertNoLogs(level="DEBUG"):
             self.assertFalse(NerdDockEngine.do_process_key_event(engine, 97, 38, 0))
         self.assertEqual(engine.method_calls, [])
+
+    def test_only_super_or_z_coming_up_is_noticed(self) -> None:
+        released, key_up = 1 << 30, MagicMock()
+        with patch.object(NerdDockEngine, "on_shortcut_key_up", key_up):
+            for keyval, state in (
+                (IBus.KEY_Super_L, 0),  # a press
+                (IBus.KEY_z, 0),
+                (IBus.KEY_a, released),  # any other key
+                (IBus.KEY_Control_L, released),
+            ):
+                NerdDockEngine.do_process_key_event(MagicMock(), keyval, 0, state)
+            key_up.assert_not_called()
+            for keyval in (IBus.KEY_Super_L, IBus.KEY_Super_R, IBus.KEY_z, IBus.KEY_Z):
+                handled = NerdDockEngine.do_process_key_event(
+                    MagicMock(), keyval, 0, released
+                )
+                self.assertFalse(handled)  # still passed on to the app
+            self.assertEqual(key_up.call_count, 4)
 
 
 class TestTextEntry(unittest.TestCase):

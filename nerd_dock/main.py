@@ -28,16 +28,19 @@ def _run_app() -> int:
     from gi.repository import GLib
 
     from nerd_dock.app import NerdDockApp
+    from nerd_dock.best_cleanup import BestCleaner
     from nerd_dock.cleanup import AgyCleaner
     from nerd_dock.cleanup_mode import CleanupMode
     from nerd_dock.codex_server import CodexCleaner
     from nerd_dock.comparison import Comparison
     from nerd_dock.dictation import Dictation
-    from nerd_dock.ibus_engine import IBusTextEntry
+    from nerd_dock.first_cleanup import FirstCleaner
+    from nerd_dock.ibus_engine import IBusTextEntry, NerdDockEngine
+    from nerd_dock.jev_judge import JevJudge
     from nerd_dock.model_choice import ModelChoice
+    from nerd_dock.model_switches import ModelSwitches
     from nerd_dock.other_models import ClaudeCleaner
     from nerd_dock.portal_shortcut import PortalShortcut
-    from nerd_dock.sentence_cleanup import SentenceMode
     from nerd_dock.sounds import CLEANUP, CLOSED, FAILED, READY, Sounds
     from nerd_dock.talk_mode import TalkMode
     from nerd_dock.tinker_cleanup import InklingCleaner
@@ -61,22 +64,31 @@ def _run_app() -> int:
     config = Path(GLib.get_user_config_dir()) / "nerd-dock"
     inkling = InklingCleaner(str(config / "tinker.env"))
     models = (AgyCleaner(), ClaudeCleaner(), CodexCleaner(), inkling)
-    choice = ModelChoice(models, config / "cleanup-model")
+    switches = ModelSwitches(config / "models-off")
+    judge = JevJudge(str(config / "typesafe.env"))
+    best = BestCleaner(models, judge, switches)
+    first = FirstCleaner(models, switches)
+    choice = ModelChoice((*models, best, first), config / "cleanup-model")
     comparison = Comparison(
-        models, config / "compare-mode", primary=lambda: choice.selected
+        models,
+        config / "compare-mode",
+        primary=lambda: choice.selected,
+        groups=(best, first),
+        switches=switches,
     )
     cleanup = CleanupMode(
         choice,
         text_entry,
         config / "cleanup-mode",
         comparison=comparison,
-        sentences=SentenceMode(config / "sentence-mode"),
     )
     cleanup.on_applied = lambda: sounds.play(CLEANUP)
     cleanup.on_failed = lambda: sounds.play(FAILED)
     dictation = Dictation(new_stream, text_entry, cleanup)
     dictation.on_failed = lambda: sounds.play(FAILED)
-    talk_mode = TalkMode(dictation, PortalShortcut())
+    portal = PortalShortcut()
+    NerdDockEngine.on_shortcut_key_up = portal.key_up
+    talk_mode = TalkMode(dictation, portal)
     try:
         return NerdDockApp(dictation, talk_mode, cleanup).run(sys.argv)
     finally:

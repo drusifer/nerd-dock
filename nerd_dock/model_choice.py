@@ -38,6 +38,11 @@ class ModelChoice:
     def available(self) -> bool:
         return self.cleaners[self.selected].available
 
+    @property
+    def verdict(self) -> str:
+        """Why this text was chosen, for a cleaner that chooses among several."""
+        return getattr(self.cleaners[self.selected], "verdict", "")
+
     def prepare(self) -> None:
         self.cleaners[self.selected].prepare()
 

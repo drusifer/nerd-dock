@@ -25,19 +25,34 @@ It connects to SUPERMAN (`http://superman.lan:8001`) and enters the words into t
 
 The window has separate **Hold to talk** and **Cleanup** switches. Cleanup starts
 off and remembers your choice. When enabled, words appear as a live inline preview
-while you speak; after stopping, the selected model (Codex by default, or Claude, Gemini or Inkling) adds professional polish and the edited text
-is inserted once. Text already in the document is not deleted. Applications that
-cannot show the preview keep ordinary raw dictation, with explicit copying of the
-cleaned result from the window.
+while you speak; after stopping, the chosen **Cleanup model** cleans up what you said
+and the edited text is inserted once. Text already in the document is not deleted.
+Applications that cannot show the preview keep ordinary raw dictation, with explicit
+copying of the cleaned result from the window.
 
-Cleanup uses your signed-in Antigravity CLI (`agy` 1.5.22), with
-`gemini-4-hydrogen-low` selected from short latency probes. The process stays warm
-between cleanups, with a fresh conversation for each passage. Distinct desktop sounds
-mark connection open, connection close and applied cleanup. It sends the transcript
-to Gemini. See the [user guide](docs/USER_GUIDE.md#cleanup) for setup, timing and
-CLI record-retention limits. Use `make run` to stop the previous background
-instance, install current source and open the updated window. Reinstalling files
-alone does not refresh an already running process.
+| Cleanup model | Needs |
+|---|---|
+| Codex (default) | signed-in `codex` CLI |
+| Claude | signed-in `claude` CLI |
+| Gemini | signed-in Antigravity CLI (`agy`) |
+| Inkling | `TINKER_API_KEY` in `~/.config/nerd-dock/tinker.env` |
+| Best (Jev) | the checked models, plus `TYPESAFE_API_KEY` in `~/.config/nerd-dock/typesafe.env` |
+| First | the checked models |
+
+**Best (Jev)** runs the checked models and lets TypeSafe's Jev pick the answer;
+**First** uses whichever good answer comes back first.
+
+**Where your text goes.** With Cleanup on, your transcript, any text box context and
+your names list go to the model providers in use: the chosen model; every checked
+model with **Best (Jev)**, **First** or **Compare models**. **Best (Jev)** also sends
+your transcript, field context, names list and the candidate answers to TypeSafe.
+See the [user guide](docs/USER_GUIDE.md#cleanup) for setup, controls and
+[text handling](docs/USER_GUIDE.md#text-handling).
+
+Desktop sounds mark connection open, connection close, applied cleanup and failure.
+Use `make run` to stop the previous background instance, install current source and
+open the updated window. Reinstalling files alone does not refresh an already running
+process.
 
 ## Develop
 

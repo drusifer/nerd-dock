@@ -116,6 +116,19 @@ class TestPortalShortcut(unittest.TestCase):
         self.events.release.assert_called_once()
         self.events.failed.assert_not_called()
 
+    def test_a_key_up_releases_when_super_was_let_go_first(self) -> None:
+        # The portal sends no Deactivated then; the input method sees the key.
+        self._bind()
+        self.portal.key_up()  # nothing held: Super or z used for something else
+        self.events.release.assert_not_called()
+        self._signal("Activated", "/session/1", "hold", 0, {})
+        self.portal.key_up()
+        self.portal.key_up()
+        self._signal("Deactivated", "/session/1", "hold", 0, {})
+        self.events.release.assert_called_once()
+        self._signal("Activated", "/session/1", "hold", 0, {})
+        self.assertEqual(self.events.press.call_count, 2)
+
     def test_declined_binding_fails(self) -> None:
         self._signal("Response", 1, {})
         self.events.failed.assert_called_once()
