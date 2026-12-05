@@ -1,8 +1,8 @@
-TL;DR: On startup, read CHAT.md for context, load your persona's state.md, then wait for user direction. If resuming mid-task, check its Next Steps section and continue from there.
+TL;DR: Init runs automatically at session start (main conversation only; persona subagents skip it). Read CHAT.md and PROJECT.md, load your persona's state.md, then continue with the user's request if their first message asks for work — otherwise wait for direction. If resuming mid-task, continue from state.md's Next Steps.
 
 # BobProtocol: LLM Startup Instructions
 
-Read `.agents/skills/init/SKILL.md` on session startup or cold-start resume, and `.agents/skills/prep-clear/SKILL.md` before clearing context or switching personas.
+At session start, the main conversation reads `.agents/skills/init/SKILL.md` automatically before answering the user's first message (once per session; persona subagents skip it). Read `.agents/skills/prep-clear/SKILL.md` before clearing context or switching personas.
 
 ## On Startup (Fresh Session)
 
@@ -12,7 +12,7 @@ Read `.agents/skills/init/SKILL.md` on session startup or cold-start resume, and
 4. If skills or `agents/PROJECT.md` are missing, ask the user to run `bobp update <project>`
 5. Post the persona's initialization message to `agents/CHAT.md`
 6. Display the quick reference below
-7. Wait for user input — do not auto-execute tasks
+7. Wait for user direction — do not auto-execute unrequested tasks. If init ran automatically at session start and the user's first message already asks for work, continue with that request instead.
 
 ## Cold Start Recovery (After Context Clear or Session Restart)
 
@@ -37,13 +37,13 @@ If `CHAT.md` has no clear handoff, ask the user: *"I'm resuming — what should 
 ### Planning Loops (Strategic Scoping & Specification)
 ```
 *plan epic <name>    → Cypher shape → Smith gate → Morpheus domain → (Spikes)
-*plan story <slice>  → Cypher story → Smith gate 1 → Morpheus arch → Trin test → Smith gate 2
-*plan sprint         → Cypher → Smith gate → Morpheus → Smith gate → Mouse task board
+*plan story <slice>  → Cypher story → Smith gate 1 → Morpheus arch → Smith gate 2 → Trin test
+*plan sprint         → Cypher → Smith gate → Morpheus → Smith gate → Switch → Mouse task board
 ```
 
 ### Work Loops (Tactical Execution Chains)
 ```
-*impl <task>         → Neo TDD (red-green-refactor) → Trin verify → Morpheus review
+*impl <task>         → Neo TDD (red-green-refactor) → Trin verify → Switch → Morpheus review
 *fix <bug>           → Neo repro/diagnose → confirm → surgical fix → Trin regression → Morpheus review
 *refactor <target>   → Morpheus plan → Trin baseline → Neo restructure → Trin parity → Morpheus review
 *spike <topic>       → Oracle prior art → Neo prototype → Morpheus decision/ADR
@@ -62,17 +62,17 @@ If `CHAT.md` has no clear handoff, ask the user: *"I'm resuming — what should 
 
 ### Direct Skill Triggers
 ```
-*swe impl / *swe fix / *swe test     # Neo
-*qa test / *qa verify / *qa review   # Trin
-*lead arch / *lead decide            # Morpheus
-*ora ask / *ora record / *ora groom  # Oracle
-*sm status / *sm plan / *sm blocked  # Mouse
-*pm story / *pm doc / *pm assess     # Cypher
-*user review / *user test / *user approve  # Smith
-*prompt / *reprompt / *learn         # Bob
+*swe impl / *swe fix / *swe test               # Neo
+*qa test / *qa verify / *qa uat / *qa review   # Trin
+*lead arch / *lead decide                      # Morpheus
+*ora ask / *ora record / *ora groom            # Oracle
+*sm status / *sm plan / *sm blocked            # Mouse
+*pm story / *pm doc / *pm assess / *pm launch  # Cypher
+*user review / *user test / *user approve      # Smith
+*prompt / *reprompt / *learn                   # Bob
 *devops deploy / *devops infra / *devops sdlc  # Tank
 *sec review / *sec threat / *sec deps          # Switch
-*judge <persona-or-skill>            # Evaluate and improve a persona, skill, or tool
+*judge <persona-or-skill>                      # Evaluate and improve a persona, skill, or tool
 ```
 
 ### Make Targets (Single Front Door via bobp make)

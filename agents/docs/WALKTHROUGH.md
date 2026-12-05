@@ -2,7 +2,7 @@
 
 Welcome to the **Bob Protocol** walkthrough. This guide takes you step-by-step through building a greenfield application from scratch — an automated CLI and API-driven restaurant reservation system called **TableCraft**.
 
-You will learn how to initialize the protocol, coordinate with a specialized 9-persona AI team, execute strategic **Planning Loops**, drive quality through test-first **Work Loops**, and use **Brookhart Rubrics** to ensure production-grade software delivery.
+You will learn how to initialize the protocol, coordinate with a specialized 10-persona AI team, execute strategic **Planning Loops**, drive quality through test-first **Work Loops**, and use **Brookhart Rubrics** to ensure production-grade software delivery.
 
 ---
 
@@ -71,8 +71,7 @@ flowchart TD
 ## Step 0: Setup & Session Initialization
 
 This walkthrough uses BobProtocol from the local source checkout so that it
-matches the current `main` branch (the 0.1.0 release on PyPI predates the Switch
-security persona). From the root of that
+matches the current `main` branch. From the root of that
 checkout, create a new directory for your restaurant reservation app,
 `tablecraft`:
 
@@ -97,17 +96,17 @@ tools with `uv run bobp ...` unless the project's environment is activated.
 
 ### Starting Your Session
 
-Open your agent harness (Codex, Gemini CLI, Cursor, Copilot, or Antigravity) and initialize the session:
+Open your agent harness (Claude Code, Codex, Gemini CLI, Cursor, Copilot, or Antigravity) and initialize the session:
 
 ```text
 User: *init
 ```
 
-**Bob** initializes the environment, confirms the installed `.agents/skills/` roster (10 personas, 25 shared skills), reads `agents/CHAT.md`, and prints the team quick reference:
+**Bob** checks the project setup (10 persona subagents, 34 skills under `.agents/skills/`), reads `agents/CHAT.md` and `agents/PROJECT.md`, posts that the team is ready, and prints the team quick reference:
 
 ```text
-[bob]->[all] *init*:
- Bob Protocol initialized. 10 personas online, 25 skills active, test runner ready. why? Ready for project execution.
+[bob]->[all] *ready*:
+ Bob Protocol initialized. Team ready.
 ```
 
 ---
@@ -158,7 +157,7 @@ Grounded in Ryan Singer's *Shape Up* and Marty Cagan's *Inspired*, Cypher frames
 6. **Gate 2 — Smith Approves Shaped Epic**:
    Smith reviews `DOMAIN.md` against the Brookhart DOMAIN rubric:
    ```text
-   rubric DOMAIN: BOUND=S AGGR=A UBIQ=S CONSTR=S ACTION=A
+   rubric DOMAIN: LANG=PASS BOUND=PASS INVAR=PASS STATE=PASS EVENT=PASS
    ```
    Smith posts `*user approve`. Cypher hands off to the **Story Loop**.
 
@@ -208,7 +207,7 @@ So that our table is guaranteed when we arrive.
 Smith audits the user stories:
 ```text
 [smith]->[cypher] *user review*:
- rubric STORIES: OUT=S TEST=S SCOPE=A FAIL=S SIZE=A DESIGN=A
+ rubric STORIES: OUT=PASS TEST=PASS FAIL=PASS SCOPE=PASS SIZE=PASS DESIGN=PASS
  Stories approved. Vertical slices clear with testable boundary conditions. @Morpheus *lead arch story
 ```
 
@@ -223,8 +222,8 @@ Morpheus defines the technical architecture:
 
 ```text
 [smith]->[morpheus] *user feedback*:
- rubric ARCH: MODUL=S CONTRACT=A DATA=S ERROR=S TRADEOFF=A
- Architecture approved. Boundaries cleanly isolate domain rules from CLI and database. @Trin *qa strategy
+ rubric ARCH: BOUND=PASS FLOW=PASS FAIL=PASS USER=PASS DECS=PASS FEAS=PASS
+ Architecture approved. Boundaries cleanly isolate domain rules from CLI and database. @Trin write the test strategy.
 ```
 
 ### 2.5 Trin Establishes Quality Strategy (`docs/TEST_STRATEGY.md`)
@@ -256,11 +255,11 @@ Mouse breaks the stories into ordered, atomic **Work Loops**:
 # Sprint 1: TableCraft Core Seating & Booking
 
 ## Phase 1: Domain Entities & Table Management
-- [ ] Task 1.1: (*impl) Implement Table entity and capacity validation (Neo -> Trin -> Morpheus)
-- [ ] Task 1.2: (*impl) Implement Reservation entity and TimeSlot overlapping logic (Neo -> Trin -> Morpheus)
+- [ ] Task 1.1: (*impl) Implement Table entity and capacity validation (Neo -> Trin -> Switch -> Morpheus)
+- [ ] Task 1.2: (*impl) Implement Reservation entity and TimeSlot overlapping logic (Neo -> Trin -> Switch -> Morpheus)
 
 ## Phase 2: Booking Service & Concurrency Protection
-- [ ] Task 2.1: (*impl) Implement ReservationService with atomic double-booking protection (Neo -> Trin -> Morpheus)
+- [ ] Task 2.1: (*impl) Implement ReservationService with atomic double-booking protection (Neo -> Trin -> Switch -> Morpheus)
 - [ ] Task 2.2: (*uat) End-to-end CLI reservation flow verification (Trin -> Smith -> Cypher)
 ```
 
@@ -331,12 +330,19 @@ Trin runs the affected tests and audits edge conditions:
 ```bash
 uv run pytest tests/unit/test_table.py -q
 ```
-Run broader regression tests when changes span multiple areas or at sprint close. Trin hands off to Morpheus:
+Run broader regression tests when changes span multiple areas or at sprint close. Trin hands off to Switch:
 ```bash
-uv run bobp chat "Task 1.1 unit tests green. Acceptance verified. @Morpheus *lead review Task 1.1" --persona Trin --cmd "qa handoff" --to Morpheus
+uv run bobp chat "Task 1.1 unit tests green. Acceptance verified. @Switch *sec review Task 1.1" --persona Trin --cmd "qa handoff" --to Switch
 ```
 
-#### Step 4: Morpheus Reviews & Scores (`LOOP_IMPL` Rubric)
+#### Step 4: Switch Reviews Security
+
+Switch reviews the diff. A one-line pass is enough when nothing security-relevant changed:
+```bash
+uv run bobp chat "security gate: PASS, Task 1.1. @Morpheus *lead review Task 1.1" --persona Switch --cmd "sec review" --to Morpheus
+```
+
+#### Step 5: Morpheus Reviews & Scores (`LOOP_IMPL` Rubric)
 
 Morpheus inspects the diff: pure dataclass, strict validation, no leaky dependencies.
 ```text
@@ -491,7 +497,7 @@ Smith evaluates the human experience:
 
 #### Step 3: Cypher Signs Off Business Value
 
-Cypher confirms all acceptance criteria from `USER_STORIES.md` are fulfilled without scope creep.
+Cypher confirms all acceptance criteria from `docs/sprints/USER_STORIES_SPRINT1.md` are fulfilled without scope creep.
 
 ---
 
@@ -500,7 +506,7 @@ Cypher confirms all acceptance criteria from `USER_STORIES.md` are fulfilled wit
 With all Work Loops passing, Mouse coordinates sprint close:
 
 1. **SDLC Compliance Audit**: Tank runs `*devops sdlc-check` to verify no dependency drift occurred in `pyproject.toml`.
-2. **Knowledge Grooming**: Oracle runs `*ora groom` to log key architectural lessons (e.g., SQLite WAL mode locks) to `docs/LESSONS.md` and archive old messages in `agents/CHAT.md`.
+2. **Knowledge Grooming**: Oracle runs `*ora groom` to bring the docs up to date and `*ora record` to log key lessons (e.g., SQLite WAL mode locks) to `docs/LESSONS.md`. After the launch post, `*ora report <MONIKER>` archives the sprint chat.
 3. **Sprint Retrospective**: The team holds a retro (`*sprint retro`). Insights:
    - *Keep*: Spike loops dramatically reduced concurrency bugs upfront.
    - *Improve*: Add `--json` CLI output earlier in Phase 1 for easier automated UAT testing.

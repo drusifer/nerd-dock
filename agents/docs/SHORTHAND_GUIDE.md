@@ -8,10 +8,12 @@ Formalized in `.agents/skills/init/SKILL.md` & `.agents/skills/prep-clear/SKILL.
 
 | Command / Trigger | Action | Primary Handler |
 |-------------------|--------|-----------------|
-| `/init`, `*init`, `/bob-protocol init` | Read chat/state, verify project setup, post initialization, and display quick reference | Bob (`*prompt`) |
+| `*init`, `/bob-protocol init` | Read chat/state, verify project setup, post initialization, and display quick reference | Bob (`*prompt`) |
 | `*resume` | Cold-start recovery from last CHAT.md handoff | Last active persona |
 | `*prep-clear`, `/prep-clear`, `*checkpoint` | Reconcile state, write resume plan, prepare for `/clear` | Active persona |
 | `*startup`, `*chat init` | Startup protocol alias | Bob (`*prompt`) |
+
+The `/` forms need a harness that offers `.agents/skills/` as slash commands. Claude Code does not, so type the `*` forms there.
 
 ---
 
@@ -24,17 +26,17 @@ Multi-persona automated workflow loops decomposed into two hierarchical tiers: *
 | Command / Loop | Skill | Sequence | Primary Deliverables / Gates | Literature |
 |----------------|-------|----------|------------------------------|------------|
 | `*plan epic <name>` | `skills/epic` | Cypher → Smith → Morpheus → (Spikes) | Problem framing, appetite, `DOMAIN.md`, de-risking spikes | *Shape Up* (Singer) / *Inspired* (Cagan) |
-| `*plan story <slice>` | `skills/story` | Cypher → [Smith Gate 1] → Morpheus → Trin → [Smith Gate 2] | Vertical slice, INVEST criteria, `ARCH.md` ADRs, `TEST_STRATEGY.md` | *User Story Mapping* (Patton) / *Agile Estimating* (Cohn) |
-| `*plan sprint [tier1\|tier2]` | `skills/sprint` | Cypher → Smith → Morpheus → Smith → Mouse → Morpheus | Sprint goal, scoped stories, prioritized `task.md` with Work Loops | *The Scrum Guide* (Schwaber & Sutherland) |
+| `*plan story <slice>` | `skills/story` | Cypher → [Smith Gate 1] → Morpheus → [Smith Gate 2] → Trin | Vertical slice, INVEST criteria, `ARCH.md` ADRs, `TEST_STRATEGY.md` | *User Story Mapping* (Patton) / *Agile Estimating* (Cohn) |
+| `*plan sprint [tier1\|tier2]` | `skills/sprint` | Cypher → Smith → Morpheus → Smith → Switch → Mouse → Morpheus | Sprint goal, scoped stories, prioritized `task.md` with Work Loops | *The Scrum Guide* (Schwaber & Sutherland) |
 
 ### Work Loops (Tactical Execution & Verification)
 
 | Command / Loop | Skill | Sequence | Core Invariant | Literature |
 |----------------|-------|----------|----------------|------------|
-| `*impl <task>` | `skills/impl` | Neo → Trin → Morpheus | Test-first (no code without failing test); acceptance verified | *TDD: By Example* (Beck) |
+| `*impl <task>` | `skills/impl` | Neo → Trin → Switch → Morpheus | Test-first (no code without failing test); acceptance verified | *TDD: By Example* (Beck) |
 | `*fix <defect>` | `skills/fix` | Neo → Trin → Morpheus | Reproduce & diagnose first; confirm diagnosis before editing; zero regressions | *Debugging* (Agans) |
-| `*refactor <target>` | `skills/refactor` | Neo → Trin → Morpheus | Two-Hats rule; zero behavioral change; green baseline before and after | *Refactoring* (Fowler) |
-| `*spike <unknown>` | `skills/spike` | Neo / Morpheus → Oracle | Disposable exploration; zero production code; outputs finding/decision | *XP Installed* (Jeffries) / *Shape Up* |
+| `*refactor <target>` | `skills/refactor` | Morpheus → Trin → Neo → Trin → Morpheus | Two-Hats rule; zero behavioral change; green baseline before and after | *Refactoring* (Fowler) |
+| `*spike <unknown>` | `skills/spike` | Oracle → Neo / Tank → Morpheus | Disposable exploration; zero production code; outputs finding/decision | *XP Installed* (Jeffries) / *Shape Up* |
 | `*uat <phase>` | `skills/uat` | Trin → Smith → (Neo if defect) | End-to-end acceptance + UX heuristic evaluation; defect halts to `*fix` | *Agile Testing* (Crispin & Gregory) |
 | `*deploy <target>` | `skills/deploy` | Tank → Trin smoke | Automated release via Makefile; live smoke test before pass | *Continuous Delivery* (Humble & Farley) |
 | `*judge <persona-or-skill>` | `skills/judge` | Trin → Smith → Neo or Bob → Trin | Evaluate a fixed scenario with evidence, then verify a focused fix in a fresh run | Eval-driven development |
@@ -54,6 +56,7 @@ Invoke a persona directly — bypasses `*chat` routing.
 | `*swe fix <issue>` | Diagnose and fix a bug |
 | `*swe test <scope>` | Write and run tests |
 | `*swe refactor <target>` | Refactor without changing behaviour |
+| `*swe review <target>` | Peer review code |
 
 ### Morpheus — Tech Lead
 | Trigger | Action |
@@ -64,6 +67,8 @@ Invoke a persona directly — bypasses `*chat` routing.
 | `*lead guide <area>` | Provide technical guidance |
 | `*lead refactor <target>` | Plan a refactoring strategy |
 | `*lead review <target>` | Review code for architecture alignment |
+| `*lead story <story>` | Shape a technical story |
+| `*advise <conundrum>` | Recommend a design option with tradeoffs |
 
 ### Trin — QA Guardian
 | Trigger | Action |
@@ -85,16 +90,17 @@ Invoke a persona directly — bypasses `*chat` routing.
 | `*ora groom` | Audit and organise the knowledge base |
 | `*ora archive` | Archive old CHAT.md messages (>50-100 messages) |
 | `*ora report <moniker>` | Archive the sprint chat and reset the current log through `bobp chat-report` |
+| `*ora review <target>` | Review docs and templates |
 
 ### Cypher — Product Manager
 | Trigger | Action |
 |---------|--------|
-| `*pm plan sprint` | Define sprint stories and acceptance criteria |
-| `*pm story <request>` | Write user stories from a feature request |
+| `*pm story <sprint or request>` | Write user stories and acceptance criteria for a sprint or feature |
 | `*pm doc <topic>` | Create or update a PRD or product document |
-| `*pm assess <scope>` | Assess feature readiness or completion status |
+| `*pm assess <topic>` | Assess value, feasibility and tradeoffs |
 | `*pm prioritize` | Prioritize the backlog |
-| `*pm update` | Post product status update |
+| `*pm update <artifact>` | Update product docs or stories after a scope change |
+| `*pm review [target]` | Check delivered work against acceptance criteria |
 | `*pm launch <sprint>` | Close sprint — announce, backlog retro feedback, update changelog |
 
 ### Mouse — Scrum Master
@@ -108,6 +114,7 @@ Invoke a persona directly — bypasses `*chat` routing.
 | `*sm done <task>` | Mark a task complete |
 | `*sm assign <task> <persona>` | Assign a task to a persona |
 | `*sm velocity` | Report team velocity metrics |
+| `*sm review` | Audit board hygiene and closeout readiness |
 
 ### Smith — HCI Expert & UX Advocate
 | Trigger | Action |
@@ -126,7 +133,7 @@ Invoke a persona directly — bypasses `*chat` routing.
 ### Bob — Prompt Engineer
 | Trigger | Action |
 |---------|--------|
-| `*prompt <description>` | Create a new agent SKILL.md |
+| `*prompt <description>`, `*new <role>` | Create a new persona or role skill |
 | `*reprompt <instructions>` | Update existing agent prompts |
 | `*learn <lesson>` | Broadcast lesson to all agents |
 | `*help` | Show full system reference |
@@ -138,6 +145,8 @@ Invoke a persona directly — bypasses `*chat` routing.
 | `*sec review <target>` | Security review of a diff, file, or feature |
 | `*sec threat <feature>` | Lightweight threat model |
 | `*sec deps` | Dependency & supply-chain audit |
+| `*sec scan` | Run build-time security scans |
+| `*sec help` | Show Switch's commands |
 | `*sec audit <area>` | Secrets, permissions, CI/config hardening review |
 | `*sec triage <finding>` | Severity & proposed fix |
 
@@ -149,7 +158,10 @@ Invoke a persona directly — bypasses `*chat` routing.
 | `*devops ci` | Maintain CI/CD pipelines |
 | `*devops env` | Environment hygiene & secrets |
 | `*devops bootstrap <lang>` | Setup build environment (`mise.toml`, `Taskfile.yml`, thin `Makefile` shim, manifest) |
-| `*devops sdlc [check]` | Create or audit docs/SDLC.md |
+| `*devops sdlc [change]` | Create or update docs/SDLC.md |
+| `*devops sdlc-check` | Sprint-close conformance check |
+| `*devops monitor <target>` | Health checks and runbooks |
+| `*devops review <target>` | Review infrastructure changes |
 
 ---
 
@@ -184,22 +196,24 @@ Personas are subagents, not skills. Ask for one by name (for example, "use the n
 
 ```
 *plan sprint (or *plan epic / *plan story)
-  → Cypher *pm plan sprint
+  → Cypher *pm story <sprint>
   → [Smith *user approve]         ← gate
   → Morpheus *lead arch sprint
   → [Smith *user approve]         ← gate
+  → Switch *sec threat <sprint>   ← gate
   → Mouse *sm plan sprint (task board with typed Work Loops)
   → Morpheus *lead review sprint plan
 
 Per task / phase (execute typed Work Loops):
-  → *impl <task>          (Neo TDD → Trin verify → Morpheus review)
+  → *impl <task>          (Neo TDD → Trin verify → Switch → Morpheus review)
   → *fix <defect>         (Neo diagnose/fix → Trin test → Morpheus review)
   → *refactor <target>    (Neo restructure → Trin parity → Morpheus review)
-  → *spike <unknown>      (Neo/Morpheus prototype → Oracle record)
+  → *spike <unknown>      (Oracle survey → Neo prototype → Morpheus decision)
   → *uat <phase>          (Trin acceptance → Smith UX evaluation)
   → *deploy <target>      (Tank automated deploy → Trin smoke)
 
 Sprint close:
+  → Tank *devops sdlc-check
   → Oracle *ora groom
   → Smith *user test + *user feedback
   → All *sprint retro             ← feeds backlog

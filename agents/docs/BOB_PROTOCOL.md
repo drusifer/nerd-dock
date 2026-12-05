@@ -37,12 +37,12 @@ Bob Protocol organizes autonomous workflows into hierarchical loops and supporti
 |-----------------|---------------------|------------|
 | `epic` / `*plan epic` | Problem framing, appetite budget, domain model (`DOMAIN.md`) | *Shape Up* (Singer) / *Inspired* (Cagan) |
 | `story` / `*plan story` | Vertical user story slicing, INVEST criteria, ADRs (`ARCH.md`), test strategy | *User Story Mapping* (Patton) / *Agile Estimating* (Cohn) |
-| `sprint` / `*plan sprint` | Sprint planning, SDLC verification, task board (`task.md`) with Work Loops | *The Scrum Guide* (Schwaber & Sutherland) |
+| `sprint` / `*plan sprint` | Sprint planning, SDLC verification, Switch design gate, task board (`task.md`) with Work Loops | *The Scrum Guide* (Schwaber & Sutherland) |
 
 ### Work Loops (Tactical Execution Chains)
 | Skill / Trigger | Execution Chain | Invariant / Literature |
 |-----------------|-----------------|------------------------|
-| `impl` / `*impl` | Neo TDD → Trin verify → Morpheus review | **Test-First**: failing test required before production code (*TDD* — Beck) |
+| `impl` / `*impl` | Neo TDD → Trin verify → Switch security review → Morpheus review | **Test-First**: failing test required before production code (*TDD* — Beck) |
 | `fix` / `*fix` | Neo diagnose → User confirm → Neo fix → Trin test → Morpheus review | **Reproduce First**: diagnose & confirm before edits (*Debugging* — Agans) |
 | `refactor` / `*refactor` | Morpheus plan → Trin baseline → Neo restructure → Trin parity → Morpheus | **Two Hats**: zero behavioral change, green before/after (*Refactoring* — Fowler) |
 | `spike` / `*spike` | Oracle survey → Neo prototype → Morpheus decision/ADR | **Disposable**: timeboxed, zero prod commits (*XP Installed* / *Shape Up*) |
@@ -60,11 +60,11 @@ Bob Protocol organizes autonomous workflows into hierarchical loops and supporti
 ```bash
 # Strategic Planning Loops
 *plan epic <name>        # Cypher framing → Smith gate → Morpheus domain → (Spikes)
-*plan story <slice>      # Cypher story → Smith gate 1 → Morpheus arch → Trin test → Smith gate 2
-*plan sprint             # Cypher → Smith gate → Morpheus → Smith gate → Mouse task board
+*plan story <slice>      # Cypher story → Smith gate 1 → Morpheus arch → Smith gate 2 → Trin test
+*plan sprint             # Cypher → Smith gate → Morpheus → Smith gate → Switch → Mouse task board
 
 # Tactical Work Loops
-*impl <task>             # Neo TDD (red-green-refactor) → Trin verify → Morpheus review
+*impl <task>             # Neo TDD (red-green-refactor) → Trin verify → Switch → Morpheus review
 *fix <bug>               # Neo repro/diagnose → confirm → surgical fix → Trin regression sweep
 *refactor <target>       # Morpheus plan → Trin baseline → Neo restructure → Trin parity
 *spike <topic>           # Oracle survey → Neo prototype → Morpheus decision / ADR
@@ -171,7 +171,7 @@ Fill in `agents/PROJECT.md`: what the project is, its stack, commands, working r
 
 `bobp install` and `bobp update` place 34 real skill directories in `.agents/skills/`, compile 30 harness-native persona subagents (10 personas × 3 harnesses), and write a real root `AGENTS.md` with **no symlinks**:
 
-- **Harness-native persona subagents (shared working memory):** `.claude/agents/<persona>.md` (Claude Code), `.codex/agents/<persona>.toml` (OpenAI Codex), and `.gemini/agents/<persona>.md` (Gemini CLI). Every subagent across all three harnesses reads and writes the exact same `agents/<persona>/state.md` and `agents/CHAT.md` (no harness-private memory), letting you switch between Claude, Codex, and Gemini mid-task. Tracked in `agents/.bobp-subagents` so custom user agents stay untouched.
+- **Harness-native persona subagents (shared working memory):** `.claude/agents/<persona>.md` (Claude Code), `.codex/agents/<persona>.toml` (OpenAI Codex), and `.gemini/agents/<persona>.md` (Gemini CLI). Every subagent across all three harnesses reads and writes the exact same `agents/<persona>/state.md` and `agents/CHAT.md` (no harness-private memory), letting you switch between Claude, Codex, and Gemini mid-task. Tracked in `agents/.bobp-inventory` so custom user agents stay untouched.
 - **Skills (`.agents/skills/`):** discovered automatically by Codex, Gemini CLI, Cursor, and Copilot. Claude Code discovers the 10 personas natively in `.claude/agents/` and reads shared workflow skills from `.agents/skills/` on demand.
 - **Root instructions (`AGENTS.md`) + `agents/BOB_AGENTS.md`:** `bobp install` and `bobp update` keep `agents/BOB_AGENTS.md` refreshed with Bob Protocol's operating rules, and install the root `AGENTS.md` pointer to it, overwriting whatever is there. Read natively by Codex, Cursor, and Copilot; **Gemini CLI** requires `context.fileName` to include `"AGENTS.md"` in its own settings.
 
