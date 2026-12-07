@@ -6,6 +6,8 @@
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+import pytest
+
 from nerd_dock.cleanup_mode import CleanupMode
 
 
@@ -280,7 +282,8 @@ def test_long_passage_stays_live_without_unbounded_cleanup_buffer(tmp_path):
     )
 
 
-def test_abandoned_passage_drops_cleanup_silently(tmp_path):
+@pytest.mark.parametrize("moved_before_finish", [True, False])
+def test_moved_on_cleanup_goes_to_output_text_quietly(tmp_path, moved_before_finish):
     control, _cleaner, entry, jobs = mode(tmp_path)
     control.set_enabled(True)
     applied = control.on_applied = MagicMock()
@@ -289,12 +292,56 @@ def test_abandoned_passage_drops_cleanup_silently(tmp_path):
     session.receive("hello ")
     control.release(session)
     entry.release_passage.assert_called_once_with(session.token)
+    session.token.abandoned = moved_before_finish
     control.finish(session)
     session.token.abandoned = True
     jobs.pop()()
     control.sync()
+    assert control.transcript.text == "Hello. "
+    assert "Output text" in control.status
     entry.replace_passage.assert_not_called()
     applied.assert_not_called()
     failed.assert_not_called()
-    assert not control.result
     assert not control.error
+
+
+def test_transcript_keeps_words_with_cleanup_off_and_nowhere_to_type(tmp_path):
+    control, _cleaner, entry, _jobs = mode(tmp_path)
+    entry.commit.return_value = False
+    session = control.begin()
+    session.receive("hello ")
+    control.drain(session)
+    assert control.transcript.text == "hello "
+    entry.private_field = True
+    session.receive("secret ")
+    control.drain(session)
+    assert control.transcript.text == "hello "
+
+
+def test_transcript_takes_the_cleaned_text_even_if_the_field_cannot(tmp_path):
+    control, _cleaner, entry, jobs = mode(tmp_path)
+    control.set_enabled(True)
+    entry.replace_passage.return_value = False
+    session = control.begin()
+    session.receive("hello ")
+    control.finish(session)
+    jobs.pop()()
+    control.sync()
+    assert control.transcript.text == "Hello. "
+
+
+def test_new_dictation_drops_the_passage_still_being_cleaned(tmp_path):
+    control, _cleaner, _entry, jobs = mode(tmp_path)
+    control.set_enabled(True)
+    for words in ("kept ", "dropped "):
+        session = control.begin()
+        session.receive(words)
+        control.finish(session)
+        if words == "kept ":
+            jobs.pop()()
+            control.sync()
+    control.begin()
+    assert control.transcript.text == "Kept. "
+    jobs.pop()()  # its late answer does not bring it back
+    control.sync()
+    assert control.transcript.text == "Kept. "

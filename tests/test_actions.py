@@ -11,7 +11,7 @@ from nerd_dock.app import notice
 
 class TestActions(unittest.TestCase):
     def setUp(self) -> None:
-        self.dictation = MagicMock(mic_on=False, last_error=None)
+        self.dictation = MagicMock(mic_on=False, last_error=None, connected=False)
         self.mode = MagicMock(hold=False)
         self.group = Gio.SimpleActionGroup()
         self.changes: list = []
@@ -45,13 +45,18 @@ class TestActions(unittest.TestCase):
         self.assertEqual(self.changes, [])
         self.dictation.mic_on = True
         self.actions.refresh()
-        self.assertEqual(self.changes, [(False, True, None)])
+        self.assertEqual(self.changes, [(False, True, None, False)])
+        self.dictation.connected = True
+        self.actions.refresh()
+        self.assertEqual(self.changes[-1], (True, True, None, True))
 
 
 class TestNotice(unittest.TestCase):
     def test_messages(self) -> None:
         self.assertIsNone(notice(None, False, None))  # at start-up
-        self.assertIsNone(notice(True, True, "retrying"))
+        self.assertEqual(notice(True, True, "no server"), "no server")
+        self.assertIsNone(notice(True, True, "retrying", had_error=True))
+        self.assertIsNone(notice(True, False, "no server", had_error=True))
         self.assertEqual(notice(False, True, None), "Mic on")
         self.assertEqual(notice(True, False, None), "Mic off")
         self.assertEqual(notice(True, False, "key rejected"), "key rejected")

@@ -22,17 +22,22 @@ MIC_NAME_SECONDS = 2  # notices a laptop switching microphones
 
 
 def notice(
-    was_on: bool | None, mic_on: bool, error: str | None, hold: bool = False
+    was_on: bool | None,
+    mic_on: bool,
+    error: str | None,
+    hold: bool = False,
+    had_error: bool = False,
 ) -> str | None:
     """The notification for a change, or None when there is nothing to say.
 
-    In hold mode every press changes the mic, so only errors are worth saying.
+    A new error is always said, also while the mic stays on. In hold mode every
+    press changes the mic, so only errors are worth saying.
     """
-    if was_on is None or was_on == mic_on or (hold and not error):
+    if error:
+        return None if had_error else error
+    if was_on is None or was_on == mic_on or hold:
         return None
-    if mic_on:
-        return "Mic on"
-    return error or "Mic off"
+    return "Mic on" if mic_on else "Mic off"
 
 
 class NerdDockApp(Adw.Application):
@@ -52,6 +57,7 @@ class NerdDockApp(Adw.Application):
         self._sources: list[int] = []
         self._shutting_down = False
         self._held = False
+        self._had_error = False
 
     def do_startup(self) -> None:
         Adw.Application.do_startup(self)
@@ -77,6 +83,9 @@ class NerdDockApp(Adw.Application):
             self.add_action(switch)
         self._window = NerdDockWindow(self)
         self._add_model_choice()
+        # Size the window before it opens: a resize just after opening can be lost.
+        if comparison := getattr(self._cleanup, "comparison", None):
+            self._window.show_comparison(comparison.results, comparison.enabled)
         self._dictation.on_error = self._failed
         self._actions = DictationActions(
             self._dictation, self._talk_mode, self, self._changed
@@ -147,6 +156,7 @@ class NerdDockApp(Adw.Application):
                 self._cleanup.status,
                 warning=warning,
             )
+            self._window.show_transcript(self._cleanup.transcript.text)
             if warning and warning != self._settings_error:
                 self._notify(warning, identifier="settings")
             self._settings_error = warning
@@ -213,10 +223,17 @@ class NerdDockApp(Adw.Application):
                 # Cleanup errors can carry private text or process diagnostics.
                 logger.error("Could not release %s during shutdown", name)
 
-    def _changed(self, was_on: bool | None, mic_on: bool, error: str | None) -> None:
-        self._window.show_state(mic_on, error)
-        message = notice(was_on, mic_on, error, self._talk_mode.hold)
-        if message:
+    def _changed(
+        self, was_on: bool | None, mic_on: bool, error: str | None, connected: bool
+    ) -> None:
+        self._window.show_state(mic_on, error, connected)
+        message = notice(was_on, mic_on, error, self._talk_mode.hold, self._had_error)
+        self._had_error = bool(error)
+        if not error:
+            self.withdraw_notification("problem")
+        if message and error:
+            self._notify_problem(message)
+        elif message:
             self._notify(message)
 
     def _mode_changed(self) -> None:
@@ -228,13 +245,22 @@ class NerdDockApp(Adw.Application):
     def _failed(self, reason: str) -> None:
         if self._shutting_down:
             return
-        self._notify(reason)
+        self._notify_problem(reason)
         if self._actions:
             self._actions.refresh()
 
-    def _notify(self, message: str, identifier: str = "dictation") -> None:
+    def _notify_problem(self, message: str) -> None:
+        self._notify(message, "problem", Gio.NotificationPriority.HIGH)
+
+    def _notify(
+        self,
+        message: str,
+        identifier: str = "dictation",
+        priority: Gio.NotificationPriority = Gio.NotificationPriority.NORMAL,
+    ) -> None:
         if self._shutting_down:
             return
         notification = Gio.Notification.new("Nerd-Dock")
         notification.set_body(message)
+        notification.set_priority(priority)
         self.send_notification(identifier, notification)

@@ -10,14 +10,18 @@ from nerd_dock.compare_pane import ComparePane
 from nerd_dock.diff_view import diff_view, show_diff
 from nerd_dock.level_meter import LevelMeter
 from nerd_dock.text_diff import Segments, cleaned_text
+from nerd_dock.transcript_view import TranscriptView
 
-NARROW = (420, 640)
-WIDE = (1180, 780)  # controls plus a two-column comparison
+NARROW = (420, 840)
+WIDE = (1180, 840)  # controls plus a two-column comparison
 
 LOOK = {
     True: ("audio-input-microphone-symbolic", "Mic on", "Stop"),
     False: ("microphone-disabled-symbolic", "Mic off", "Start"),
 }
+CONNECTING = ("content-loading-symbolic", "Connecting…", "Stop")
+OFFLINE = ("network-offline-symbolic", "Not connected", "Stop")
+OFFLINE_HINT = "Your words are not being typed. Retrying…"
 HINT = {
     False: "Press Super+Z to start or stop.",
     True: "Hold Super+Z while you speak.",
@@ -33,7 +37,8 @@ class NerdDockWindow(Adw.ApplicationWindow):
         self.connect("close-request", self._quit_on_close)
         self._mic_on = False
         self._hold = False
-        self._error: str | None = None
+        self._offline = False
+        self._banner = Adw.Banner(use_markup=False)
         self._icon = Gtk.Image(pixel_size=48)
         self._title = Gtk.Label(css_classes=["title-2"])
         status = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER)
@@ -89,6 +94,7 @@ class NerdDockWindow(Adw.ApplicationWindow):
         self._diff_scroll.set_child(self._diff_text)
         self._copy = Gtk.Button(label="Copy cleaned text", visible=False)
         self._copy.connect("clicked", self._copy_result)
+        self._transcript = TranscriptView(lambda text: self.get_clipboard().set(text))
         self._meter = LevelMeter()
         self._mic_label = Gtk.Label(
             wrap=True, justify=Gtk.Justification.CENTER, visible=False
@@ -108,9 +114,10 @@ class NerdDockWindow(Adw.ApplicationWindow):
             self._hint,
             self._toggle,
             settings,
-            self._cleanup_status,
+            self._transcript,
             self._diff_scroll,
             self._copy,
+            self._cleanup_status,
         ):
             content.append(widget)
         clamp = Adw.Clamp(maximum_size=460, tightening_threshold=380, child=content)
@@ -125,6 +132,7 @@ class NerdDockWindow(Adw.ApplicationWindow):
         header.pack_end(Gtk.Button(label="Quit", action_name="app.quit"))
         view = Adw.ToolbarView()
         view.add_top_bar(header)
+        view.add_top_bar(self._banner)
         view.set_content(columns)
         self.set_content(view)
         self.show_state(False, None)
@@ -133,17 +141,33 @@ class NerdDockWindow(Adw.ApplicationWindow):
         self.get_application().activate_action("quit", None)
         return True  # application shutdown destroys the window
 
-    def show_state(self, mic_on: bool, error: str | None) -> None:
+    def show_state(
+        self, mic_on: bool, error: str | None, connected: bool = True
+    ) -> None:
+        """An error shows in a banner; a mic with no server never reads "Mic on"."""
         self._mic_on = mic_on
-        self._error = error
-        icon, title, label = LOOK[mic_on]
+        self._offline = mic_on and not connected and bool(error)
+        look = LOOK[mic_on]
+        if mic_on and not connected:
+            look = OFFLINE if error else CONNECTING
+        icon, title, label = look
         self._icon.set_from_icon_name(icon)
         self._title.set_label(title)
         self._toggle.set_label(label)
+        for widget in (self._icon, self._title):
+            if error:
+                widget.add_css_class("error")
+            else:
+                widget.remove_css_class("error")
+        self._banner.set_title(error or "")
+        self._banner.set_revealed(bool(error))
         self._update_hint()
 
     def show_level(self, level: float | None) -> None:
         self._meter.show_level(level)
+
+    def show_transcript(self, text: str) -> None:
+        self._transcript.show_text(text)
 
     def show_mic(self, name: str) -> None:
         self._mic_label.set_label(name)
@@ -154,7 +178,7 @@ class NerdDockWindow(Adw.ApplicationWindow):
         self._update_hint()
 
     def _update_hint(self) -> None:
-        self._hint.set_label(self._error or HINT[self._hold])
+        self._hint.set_label(OFFLINE_HINT if self._offline else HINT[self._hold])
         self._toggle.set_visible(not self._hold or self._mic_on)
 
     def show_cleanup(

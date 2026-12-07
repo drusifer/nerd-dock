@@ -39,6 +39,11 @@ class Dictation:
         return self._stream.level if self.mic_on else None
 
     @property
+    def connected(self) -> bool:
+        """True while the microphone is on and the speech server is receiving it."""
+        return self.mic_on and self._stream.connected
+
+    @property
     def last_error(self) -> str | None:
         return self._error or (self._stream.last_error if self._stream else None)
 
@@ -77,7 +82,10 @@ class Dictation:
     def sync(self) -> None:
         """Notices streams that ended and releases the input method. Poll this."""
         self._sync_cleanup()
-        self._closing = [s for s in self._closing if s.state != STATE_STOPPED]
+        for stream in [s for s in self._closing if s.state == STATE_STOPPED]:
+            self._closing.remove(stream)
+            if not self._stream:
+                self._error = stream.last_error  # may only be known after release
         if self._stream and self._stream.state == STATE_STOPPED:
             self._error = self._stream.last_error  # it gave up, e.g. key rejected
             self._stream = None
@@ -115,6 +123,7 @@ class Dictation:
         if session:
             self._cleanup.release(session)
         self._closing.append(self._stream)
+        self._error = self._stream.last_error  # stays on screen after release
         self._stream = None
 
     def _activated(self, error: str | None) -> None:

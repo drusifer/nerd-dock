@@ -17,9 +17,10 @@
 
 ## State
 
-The user sees two states: mic on and mic off. `Dictation.mic_on` is the truth; the app polls
-it every 250 ms on the GTK thread, so a stream that gives up (key rejected) shows up without
-cross-thread calls.
+The user sees mic on and mic off, and while on, whether the server is connected.
+`Dictation.mic_on`, `connected` and `last_error` are the truth; the app polls them every
+250 ms on the GTK thread, so a failure shows up without cross-thread calls. An error stays
+after the mic goes off, until the next start.
 
 A `StreamingSTT` is one mic-on period with its own server connection: `RECORDING`, then
 `STOPPING` (mic closed, last words arriving), then `STOPPED`. Connecting takes about 20 ms on
@@ -30,8 +31,9 @@ start. This bounds speech-server concurrency to one connection per app.
 
 ## Threads
 
-Each stream has one thread that connects, streams, and reconnects with backoff, and one per
-connection that receives words. Stop closes the mic, sends trailing silence and a `Marker`,
+Each stream has one thread that reads the microphone (so the level is true with or without a
+server, and the last 5 s are buffered), one that connects, streams, and reconnects with
+backoff, and one per connection that receives words. Stop closes the mic, sends trailing silence and a `Marker`,
 then waits for the server to echo it (about 2 s).
 
 ## Optional after-stop cleanup (ADR-0007 to ADR-0013)
@@ -60,6 +62,8 @@ display. `main.py` wires these additions:
 | `names.py` | The owner's names list from `~/.config/nerd-dock/names.txt`, sent with every cleanup request; only a missing file means no names |
 | `keyed_client.py` | Shared key lookup, lazy construction and close for the Inkling and Jev clients |
 | `mic_name.py` | Name of the system default microphone |
+| `transcript.py` | Dictated text kept in memory for copying; `CleanupMode` fills it as words are drained, skipping private fields |
+| `transcript_view.py` | **Output text**: titled read-only box with a copy icon |
 | `audio_level.py` | Microphone loudness on a decibel scale |
 | `level_meter.py` | Segmented, color-coded microphone meter |
 | `diff_view.py` | Highlighted change view |
@@ -76,7 +80,9 @@ they are not committed document text while the cleanup result is pending.
 After mic-off and final stream flush, a worker passes the completed transcript to the
 selected cleaner (`model_choice.py`). `CleanupMode` runs one such worker at a time and
 keeps only the latest pending session. Starting a new session revokes older automatic
-correction; late results and results after quit cannot edit the field. The owned raw
+correction; late results and results after quit cannot edit the field. If the user moves
+on after releasing the mic, cleanup still runs and its result goes only to `Transcript`.
+A new dictation removes from `Transcript` a passage whose cleanup has not finished. The owned raw
 preview is finalized once on failure, context loss/reset, a new session or quit. A
 valid completion commits only the corrected owned composition. Clients lacking preedit
 support receive raw committed words and explicit cleaned-result recovery instead.
@@ -163,7 +169,8 @@ gone within 3 s.
 
 Transcripts leave the machine for cleanup only for enabled, nonempty, non-sensitive
 completed sessions within the limit, to the providers in use (ADR-0009). Nerd-Dock
-retains no transcript history and logs no transcript or model bodies. Logs carry
+saves no transcript history (**Output text** is memory only) and logs no transcript or model
+bodies. Logs carry
 phases, lengths, model names, durations, Jev's winning probability, error types and
 static skip/preview invalidation reasons. Failure/recovery notifications remain visible
 with the window hidden; applied/unchanged status remains in the window. The runtime

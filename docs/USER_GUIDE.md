@@ -6,7 +6,7 @@
 nerd-dock
 ```
 
-It takes no options. It connects to `http://superman.lan:8001`, reads the key from the
+It takes no options. It connects to `http://superman.pi-patch.lan:8001`, reads the key from the
 `STT_API_KEY=...` line in `~/.config/pi-patch/stt.env`, and enters words through an IBus input method that it switches on while you dictate and
 switches off afterwards. There is nothing to add in Settings.
 
@@ -48,11 +48,28 @@ models** settings. Toggle mode has a **Start**/**Stop** button; hold mode uses t
 shortcut, with **Stop** available while listening. **Quit** stays in the header bar.
 Notifications report changes and errors.
 
+### Output text
+
+Everything you dictate also appears under **Output text**, below the settings, so you
+can copy it even if no text field had the cursor. When cleanup succeeds, it shows the
+cleaned version. The box is read-only: select part of it, or use the copy icon above it
+to copy it all. It holds what you have dictated since Nerd-Dock started, except that starting a
+new dictation drops a passage that is still being cleaned. It is emptied when you quit; nothing is saved to disk. Words dictated into a password field are left out.
+
+### When the speech server cannot be reached
+
+The window never reads **Mic on** unless the server is receiving you. It shows
+**Connecting…**, then **Not connected** in red, with a banner giving the server and the
+reason, and a notification says the same even when the window is hidden. The banner
+stays after you stop, until the next attempt. While the mic stays on, Nerd-Dock keeps
+retrying and sends the last 5 seconds you spoke once it connects.
+
 ### Microphone level
 
 While the mic is on, the bar under the status shows how loud you are: red **Too
-quiet**, yellow **A bit quiet** or green **Good level**. It reads only the audio
-being dictated, so it is empty while the mic is off.
+quiet**, yellow **A bit quiet** or green **Good level**. It shows the microphone even
+while the server is unreachable, so a moving bar means the mic works. It is empty while
+the mic is off.
 
 Above the bar is the name of the microphone selected in system sound settings, which
 is the one Nerd-Dock records from. Change it there.
@@ -92,15 +109,16 @@ The window then reports **Cleanup applied.** or **No edits needed.** Skipped or
 failed cleanup also sends a notification, including when the window is hidden.
 
 You don't have to wait for cleanup. If you press Enter or type after releasing the mic,
-or the app resets or leaves the field, the cleanup is dropped silently and nothing more
-is added, including final words still on their way.
+or the app resets or leaves the field, nothing more is added to that field, including
+final words still on their way. The cleanup still runs and its result goes to **Output
+text**, quietly: no sound or notification, only the window's status line.
 
-Stay in the original field if you want the cleanup. If you change the input context,
+Stay in the original field if you want the cleanup put there. If you change the input context,
 begin another dictation or quit, the owned preview is finalized as raw text instead
 of applying a late correction. A service failure also preserves the raw passage
 and shows a reason. If automatic delivery is unavailable, open the window to view
-what changed, then choose **Copy cleaned text** to paste it
-yourself. Copying never happens automatically; raw words are not inserted twice.
+what changed. The cleaned text is in **Output text**; **Copy cleaned text** copies just
+that passage for you to paste yourself. Copying never happens automatically; raw words are not inserted twice.
 
 Some applications cannot show an inline preview. They receive ordinary raw words
 and use manual-copy recovery for the cleaned result. Support is not promised for

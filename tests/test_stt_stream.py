@@ -1,6 +1,7 @@
 """Streaming client against a fake server (no gi)."""
 
 import os
+import sys
 import tempfile
 import threading
 import unittest
@@ -12,6 +13,7 @@ from websockets.sync.server import serve
 
 from nerd_dock.stt_stream import (
     FRAME_SAMPLES,
+    STATE_RECORDING,
     STATE_STOPPED,
     STATE_STOPPING,
     StreamingSTT,
@@ -133,6 +135,31 @@ class TestStream(unittest.TestCase):
         finally:
             stt.stop()
             wait_for(lambda: stt.state == STATE_STOPPED)
+
+    def test_unreachable_server_is_reported_while_the_level_still_moves(self) -> None:
+        stt = StreamingSTT(
+            "http://127.0.0.1:1", None, self.typed.append, capture_cmd=FAKE_MIC
+        )
+        try:
+            self.assertTrue(stt.start())
+            self.assertTrue(wait_for(lambda: stt.last_error and stt.level > 0))
+            self.assertIn("No connection to speech server 127.0.0.1:1", stt.last_error)
+            self.assertFalse(stt.connected)
+            self.assertEqual(stt.state, STATE_RECORDING)
+        finally:
+            stt.stop()
+            wait_for(lambda: stt.state == STATE_STOPPED)
+
+    def test_dead_microphone_is_not_blamed_on_the_server(self) -> None:
+        stt = StreamingSTT(
+            f"http://127.0.0.1:{self.server.port}",
+            None,
+            self.typed.append,
+            capture_cmd=[sys.executable, "-c", ""],
+        )
+        self.assertTrue(stt.start())
+        self.assertTrue(wait_for(lambda: stt.state == STATE_STOPPED))
+        self.assertEqual(stt.last_error, "The microphone stopped sending audio.")
 
     def test_wrong_key_stops_without_retry(self) -> None:
         def reject(connection, _request):

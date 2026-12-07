@@ -19,7 +19,7 @@ Put the key in `~/.config/pi-patch/stt.env` as `STT_API_KEY=...`, then:
 nerd-dock
 ```
 
-It connects to SUPERMAN (`http://superman.lan:8001`) and enters the words into the focused text field through its own IBus input method, which it switches on while you dictate and switches off afterwards. Press Super+Z to turn the mic on and off. See `docs/USER_GUIDE.md`.
+It connects to SUPERMAN (`http://superman.pi-patch.lan:8001`) and enters the words into the focused text field through its own IBus input method, which it switches on while you dictate and switches off afterwards. Press Super+Z to turn the mic on and off. See `docs/USER_GUIDE.md`.
 
 ## Optional cleanup
 

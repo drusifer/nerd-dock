@@ -16,6 +16,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk
 
 from nerd_dock.app import NerdDockApp
 from nerd_dock.cleanup_mode import CleanupMode
+from nerd_dock.window import WIDE
 
 
 class TestCleanupNotices(unittest.TestCase):
@@ -30,6 +31,7 @@ class TestCleanupNotices(unittest.TestCase):
             result="",
             diff=(),
             status="",
+            transcript=SimpleNamespace(text=""),
         )
         NerdDockApp._refresh(app)
         app._notify.assert_not_called()
@@ -39,7 +41,7 @@ class TestCleanupNotices(unittest.TestCase):
         app._notify.assert_called_once_with(app._cleanup.error, identifier="cleanup")
         app._cleanup.error = None
         NerdDockApp._refresh(app)
-        app._cleanup.error = "Original text kept. Copy the cleaned text below."
+        app._cleanup.error = "Original text kept. The cleaned text is in Output text."
         NerdDockApp._refresh(app)
         self.assertEqual(app._notify.call_count, 2)
 
@@ -54,6 +56,7 @@ class TestCleanupNotices(unittest.TestCase):
             result="",
             diff=(),
             status="Cleanup applied.",
+            transcript=SimpleNamespace(text=""),
             settings_error="Could not save the model checkboxes.",
         )
         NerdDockApp._refresh(app)
@@ -149,6 +152,24 @@ class TestAppLifecycle(unittest.TestCase):
         GLib.timeout_add(550, lambda: (loop.quit(), False)[1])
         loop.run()
         self.assertEqual(dictation.sync.call_count, calls_at_quit)
+
+    def test_window_is_already_wide_when_it_opens_with_compare_on(self):
+        cleanup = MagicMock(models=(), enabled=False, comparison=MagicMock())
+        cleanup.comparison.enabled = True
+        cleanup.comparison.results = ()
+        app = NerdDockApp(
+            MagicMock(mic_on=False, last_error=None), MagicMock(hold=False), cleanup
+        )
+        app.set_application_id("io.github.drusifer.NerdDock.Test" + uuid.uuid4().hex)
+        sizes = []
+
+        def before_first_poll(_app):
+            sizes.append(app.get_active_window().get_default_size())
+            app.quit()
+
+        app.connect_after("activate", before_first_poll)
+        self.assertEqual(app.run(["nerd-dock-width-test"]), 0)
+        self.assertEqual(tuple(sizes[0]), WIDE)
 
     def test_title_bar_close_quits_like_the_quit_button(self):
         dictation = MagicMock(mic_on=False, last_error=None)

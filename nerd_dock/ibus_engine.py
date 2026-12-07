@@ -175,6 +175,11 @@ class IBusTextEntry:
         # Async: IBus calls back into this process to create the engine.
         self._bus.set_global_engine_async(ENGINE_NAME, -1, None, switched)
 
+    @property
+    def private_field(self) -> bool:
+        """True while the cursor is in a password or similar field."""
+        return bool(getattr(NerdDockEngine.current, "_sensitive", False))
+
     def commit(self, text: str) -> bool:
         """Enters text in the focused field. Main thread only."""
         engine = NerdDockEngine.current

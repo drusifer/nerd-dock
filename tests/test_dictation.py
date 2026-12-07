@@ -101,6 +101,23 @@ class TestDictation(unittest.TestCase):
         self.assertFalse(self.dictation.mic_on)
         self.assertEqual(self.dictation.last_error, "key rejected")
 
+    def test_connection_error_stays_after_the_key_is_released(self) -> None:
+        self.dictation.start()
+        self.streams[0].last_error = "no server"
+        self.dictation.stop()
+        self.assertEqual(self.dictation.last_error, "no server")
+        self.streams[0].state = STATE_STOPPED
+        self.dictation.sync()
+        self.assertEqual(self.dictation.last_error, "no server")
+
+    def test_error_found_only_after_release_is_still_reported(self) -> None:
+        self.dictation.start()
+        self.dictation.stop()
+        self.streams[0].last_error = "no server"
+        self.streams[0].state = STATE_STOPPED
+        self.dictation.sync()
+        self.assertEqual(self.dictation.last_error, "no server")
+
     def test_input_method_failure_opens_no_microphone(self) -> None:
         self.entry.activate.side_effect = lambda done: done("IBus is not running")
         self.dictation.toggle()

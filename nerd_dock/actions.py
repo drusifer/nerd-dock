@@ -18,12 +18,12 @@ class DictationActions:
         dictation,
         talk_mode,
         action_map: Gio.ActionMap,
-        on_change: Callable[[bool | None, bool, str | None], None],
+        on_change: Callable[[bool | None, bool, str | None, bool], None],
     ) -> None:
         self._dictation = dictation
         self._talk_mode = talk_mode
         self._on_change = on_change
-        self._shown: tuple[bool, str | None] | None = None
+        self._shown: tuple[bool, str | None, bool] | None = None
         self._toggle_action = Gio.SimpleAction.new("toggle", None)
         self._toggle_action.connect("activate", lambda _a, _p: self._toggle())
         action_map.add_action(self._toggle_action)
@@ -48,9 +48,16 @@ class DictationActions:
         self._toggle_action.set_enabled(not hold or self._dictation.mic_on)
 
     def refresh(self) -> bool:
-        """Calls on_change(was_on, is_on, error) on a change. True keeps a timer."""
+        """Calls on_change(was_on, is_on, error, connected) on a change.
+
+        True keeps a timer.
+        """
         self._dictation.sync()
-        current = (self._dictation.mic_on, self._dictation.last_error)
+        current = (
+            self._dictation.mic_on,
+            self._dictation.last_error,
+            self._dictation.connected,
+        )
         if current != self._shown:
             was_on = self._shown[0] if self._shown else None
             self._shown = current

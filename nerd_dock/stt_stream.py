@@ -20,6 +20,7 @@ import subprocess  # nosec B404
 import sys
 import threading
 import time
+from collections import deque
 from collections.abc import Callable
 
 import msgpack
@@ -40,10 +41,13 @@ SILENCE = [0.0] * FRAME_SAMPLES
 FLUSH_TIMEOUT = 5.0  # stop: max wait for the marker echo
 FLUSH_TAIL_S = 1.5  # stop: silence before the marker so the last word completes
 MAX_BACKOFF = 15.0
+BUFFER_FRAMES = int(5 / FRAME_SECONDS)  # speech kept while (re)connecting
+MIC_LOST = "The microphone stopped sending audio."
+NOT_SENT = "Stopped before the speech server was connected. Nothing was sent."
 ASR_PATH = "/api/asr-streaming"
 KEY_FILE = "~/.config/pi-patch/stt.env"
 KEY_VAR = "STT_API_KEY"
-SERVER_URL = "http://superman.lan:8001"
+SERVER_URL = "http://superman.pi-patch.lan:8001"
 
 
 def load_api_key(key_file: str = KEY_FILE, key_var: str = KEY_VAR) -> str | None:
@@ -90,6 +94,10 @@ def pcm16_to_floats(chunk: bytes) -> list[float]:
     return [s / 32768.0 for s in samples]
 
 
+class MicrophoneLostError(Exception):
+    """The capture tool ended while the mic was meant to be on."""
+
+
 def audio_message(samples: list[float]) -> bytes:
     """One msgpack Audio message (float32 on the wire)."""
     return msgpack.packb(
@@ -124,7 +132,10 @@ class StreamingSTT:
         self._failure_reported = False  # once per outage, not once per retry
         self.state: str = STATE_STOPPED
         self.last_error: str | None = None
-        self.level = 0.0  # loudness of the latest frame sent, 0 to 1
+        self.level = 0.0  # loudness of the latest microphone frame, 0 to 1
+        self._frames: deque[list[float]] = deque(maxlen=BUFFER_FRAMES)
+        self._frame_ready = threading.Event()
+        self._mic_lost = threading.Event()
         self._stop = threading.Event()
         self._marker_seen = threading.Event()
         self._marker_ack = False
@@ -132,6 +143,11 @@ class StreamingSTT:
         self._ws = None
 
     # Public control surface -------------------------------------------------
+
+    @property
+    def connected(self) -> bool:
+        """True while the speech server is receiving the microphone."""
+        return self._ws is not None
 
     def start(self) -> bool:
         """Opens the microphone and begins streaming. False if it cannot start."""
@@ -152,7 +168,12 @@ class StreamingSTT:
             return False
         self.last_error = None
         self._stop.clear()
+        self._mic_lost.clear()
+        self._frames.clear()
         self.state = STATE_RECORDING
+        threading.Thread(
+            target=self._read_mic, args=(self._capture,), daemon=True
+        ).start()
         threading.Thread(target=self._run, daemon=True).start()
         return True
 
@@ -174,6 +195,18 @@ class StreamingSTT:
             proc.kill()
             proc.wait()
 
+    def _read_mic(self, capture: subprocess.Popen) -> None:
+        """Reads the mic whether or not the server is there, so the level is true."""
+        while chunk := capture.stdout.read(FRAME_BYTES):
+            samples = pcm16_to_floats(chunk)
+            self.level = level(samples)
+            self._frames.append(samples)
+            self._frame_ready.set()
+        if not self._stop.is_set():
+            self.level = 0.0
+            self._mic_lost.set()
+            self._frame_ready.set()
+
     def _send(self, data: bytes) -> None:
         ws = self._ws
         if ws is None:
@@ -187,16 +220,24 @@ class StreamingSTT:
         """Connect/stream loop; reconnects with backoff until stopped."""
         backoff = 1.0
         while not self._stop.is_set():
+            if self._mic_lost.is_set():
+                self.last_error = MIC_LOST
+                logger.error(MIC_LOST)
+                self._report_failure()
+                break
             try:
                 self._session()
                 backoff = 1.0
+            except MicrophoneLostError:
+                continue  # reported at the top of the loop
             except PermissionError as e:
                 self.last_error = str(e)
                 logger.error("STT: %s", e)
                 self._report_failure()
                 break
             except Exception as e:
-                self.last_error = f"STT connection failed: {e}"
+                server = self.url.split("/")[2]
+                self.last_error = f"No connection to speech server {server}: {e}"
                 logger.warning("%s; retrying in %.0fs", self.last_error, backoff)
                 self._report_failure()
                 self._stop.wait(backoff)
@@ -226,6 +267,7 @@ class StreamingSTT:
             if self._stop.is_set():
                 # Released while connecting: never say "ready" with the mic off,
                 # and say that nothing spoken was sent.
+                self.last_error = NOT_SENT
                 self._report_failure()
                 return
             self._ws = ws
@@ -266,15 +308,13 @@ class StreamingSTT:
 
     def _stream_audio(self, receiver: threading.Thread) -> None:
         while not self._stop.is_set() and receiver.is_alive():
-            capture = self._capture
-            chunk = capture.stdout.read(FRAME_BYTES) if capture else b""
-            if not chunk:
-                if self._stop.is_set():
-                    return
-                raise ConnectionError("microphone capture ended")
-            samples = pcm16_to_floats(chunk)
-            self.level = level(samples)
-            self._send(audio_message(samples))
+            if self._frames:
+                self._send(audio_message(self._frames.popleft()))
+            elif self._mic_lost.is_set():
+                raise MicrophoneLostError
+            else:
+                self._frame_ready.wait(FRAME_SECONDS)
+                self._frame_ready.clear()
         if not self._stop.is_set():
             raise ConnectionError("server closed the connection")
 

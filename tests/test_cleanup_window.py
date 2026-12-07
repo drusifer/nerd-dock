@@ -49,7 +49,7 @@ class TestCleanupWindow(unittest.TestCase):
             loop = GLib.MainLoop()
             GLib.timeout_add(120, lambda: (loop.quit(), False)[1])
             loop.run()
-            self.assertLessEqual(window.get_height(), 640)
+            self.assertLessEqual(window.get_height(), 840)
             for name in ("app.hold-to-talk", "app.cleanup", "app.quit"):
                 control = find_action(window, name)
                 self.assertIsNotNone(control)
@@ -80,6 +80,52 @@ class TestCleanupWindow(unittest.TestCase):
             window.show_state(False, None)
             self.assertTrue(window._toggle.get_visible())
             self.assertEqual(window._toggle.get_label(), "Start")
+        finally:
+            window.destroy()
+
+    def test_mic_without_a_server_never_reads_mic_on(self):
+        app = Adw.Application(
+            application_id="io.github.drusifer.NerdDock.OfflineWindowTest"
+        )
+        app.register(None)
+        window = NerdDockWindow(app)
+        try:
+            window.show_state(True, None, connected=False)
+            self.assertEqual(window._title.get_label(), "Connecting…")
+            window.show_state(True, "No connection", connected=False)
+            self.assertEqual(window._title.get_label(), "Not connected")
+            self.assertTrue(window._banner.get_revealed())
+            window.show_state(False, "No connection", connected=False)
+            self.assertTrue(window._banner.get_revealed())
+            window.show_state(True, None, connected=True)
+            self.assertEqual(window._title.get_label(), "Mic on")
+            self.assertFalse(window._banner.get_revealed())
+        finally:
+            window.destroy()
+
+    def test_transcript_box_is_read_only_and_keeps_a_selection(self):
+        app = Adw.Application(
+            application_id="io.github.drusifer.NerdDock.TranscriptWindowTest"
+        )
+        app.register(None)
+        window = NerdDockWindow(app)
+        try:
+            view = window._transcript.view
+            buffer = view.get_buffer()
+            self.assertFalse(view.get_editable())
+            button = window._transcript.copy_button
+            self.assertFalse(button.get_visible())
+            window.show_transcript("hello ")
+            self.assertTrue(button.get_visible())
+            self.assertEqual(button.get_icon_name(), "edit-copy-symbolic")
+            buffer.select_range(buffer.get_start_iter(), buffer.get_end_iter())
+            window.show_transcript("hello world ")
+            self.assertTrue(buffer.get_has_selection())
+            self.assertEqual(
+                buffer.get_text(*buffer.get_bounds(), False), "hello world "
+            )
+            window.show_transcript("")
+            self.assertEqual(buffer.get_char_count(), 0)
         finally:
             window.destroy()
 
