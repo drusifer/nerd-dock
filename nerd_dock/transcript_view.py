@@ -37,16 +37,24 @@ class TranscriptView(Gtk.Box):
         self._shown = ""
 
     def show_text(self, text: str) -> None:
-        """Appends where it can, so a selection survives words still arriving."""
+        """Append live words at the end; open full replacements at line 1."""
         if text == self._shown:
             return
         buffer = self.view.get_buffer()
-        if text.startswith(self._shown):
+        appended = bool(self._shown) and text.startswith(self._shown)
+        if appended:
             buffer.insert(buffer.get_end_iter(), text[len(self._shown) :])
         else:
             buffer.set_text(text)
         self._shown = text
         self.copy_button.set_visible(bool(text))
-        end = buffer.create_mark(None, buffer.get_end_iter(), False)
-        self.view.scroll_mark_onscreen(end)
-        buffer.delete_mark(end)
+        if appended:
+            mark = buffer.create_mark(None, buffer.get_end_iter(), False)
+            self.view.scroll_mark_onscreen(mark)
+            buffer.delete_mark(mark)
+        else:
+            if vadj := self.view.get_vadjustment():
+                vadj.set_value(vadj.get_lower())
+            mark = buffer.create_mark(None, buffer.get_start_iter(), True)
+            self.view.scroll_mark_onscreen(mark)
+            buffer.delete_mark(mark)

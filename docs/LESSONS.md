@@ -128,3 +128,95 @@ recompute, and time it with realistically long text.
   `nerd_dock/comparison.py` (`_cached_box`). After the fix later polls take 0.01 to 0.02 ms; the
   first diff of each box still runs on the GTK thread (about 430 ms at 4,133 characters).
 - **Applies when:** adding data to anything refreshed by a `GLib.timeout_add` callback.
+
+## [2026-12-08] Verify tool-less CLI sandboxing with offline config/read, not just flags
+
+> **Tags:** #Security #CLI #Switch #Neo #Trin
+
+### Context
+While designing Sprint 4 prompt mode — where spoken text is evaluated as instructions — the
+default `CodexCleaner` adapter (`nerd_dock/codex_server.py`) relied on 10 `--disable` tool flags
+and `sandbox="read-only"` / `approvalPolicy="never"` to keep `codex app-server` tool-less.
+
+### Observation and Cause
+Running `codex features list` and an offline `codex app-server` `config/read` probe against an
+isolated `CODEX_HOME` containing synthetic `config.toml` and `AGENTS.md` (zero network calls) on
+`codex-cli 0.174.0` revealed 8 default-on capabilities still enabled (`view_image`, `sleep_tool`,
+`remote_plugin`, browser, and MCP features), plus inherited `developer_instructions`,
+`project_doc_max_bytes=32768` (`AGENTS.md` loading), `history.persistence="save-all"`, and
+`include_environment_context=true`. The cause: denylist CLI flags drift as upstream CLIs add new
+default-on features and inherit user config unless explicitly overridden.
+
+### Rule
+When wrapping an external agent CLI in a tool-less mode — and whenever that CLI is upgraded — run
+an offline binary probe (`features list` / `config/read` or `--help` against a synthetic config
+directory) to verify effective runtime settings instead of trusting an existing denylist. Pair CLI
+overrides with protocol-level enforcement (reject server-initiated `"id"` requests, filter by
+`threadId`, and cap cumulative turn bytes).
+
+### Evidence and Scope
+- **References:** `SEC-009` (`agents/switch/findings/2026-12-08-codex-tool-and-transport-hardening.md`);
+  `nerd_dock/codex_server.py` (`DISABLED`, `CONFIG_OVERRIDES`, `_collect`);
+  `tests/test_codex_server.py`; `docs/sprints/UAT_PLAN_SPRINT4.md` (`UAT-P1-04`).
+- **Applies when:** hardening or upgrading any external LLM CLI adapter (`codex`, `claude`, `agy`)
+  that relies on denylist flags or inherits user configuration files.
+
+## [2026-12-08] Reset Gtk.TextView vadjustment before scroll_mark_onscreen on full replacement
+
+> **Tags:** #GTK #UI #Neo #Smith
+
+### Context
+In Sprint 4, **Output text** (`TranscriptView`) needed to scroll to the bottom during live word
+appends while opening full multi-line prompt answers at line 1 inside its framed
+`Gtk.ScrolledWindow` (`nerd_dock/text_box.py`, `top_margin=8`).
+
+### Observation and Cause
+After scrolling down during live dictation, calling `self.view.scroll_mark_onscreen(start_mark)`
+alone left `vadjustment` at `14.0` instead of `0.0`, clipping the top margin above line 1.
+Separately, checking only `text.startswith(self._shown)` matched `"".startswith("")` on initial
+multi-line text from empty, jumping straight to the bottom. The cause: `scroll_mark_onscreen`
+scrolls only the minimum distance needed to place the text iter's line rectangle in view, ignoring
+the `Gtk.TextView`'s `top_margin`, and an empty string is a prefix of every string.
+
+### Rule
+When replacing text in a scrolled `Gtk.TextView` that has top margins, guard live-append detection
+with `bool(self._shown) and text.startswith(self._shown)`, and on full replacement explicitly
+reset `vadj.set_value(vadj.get_lower())` before calling `scroll_mark_onscreen(start_mark)`.
+
+### Evidence and Scope
+- **References:** `nerd_dock/transcript_view.py` (`TranscriptView.show_text`);
+  `nerd_dock/text_box.py` (`top_margin=8`); `tests/test_cleanup_window.py`
+  (`test_transcript_view_scrolls_to_top_on_replacement_and_bottom_on_append`);
+  `agents/neo/state.md` (2026-12-08); Smith Gate 2 Note #1.
+- **Applies when:** replacing multi-line content in a GTK 4 `Gtk.TextView` with non-zero margins
+  inside a `Gtk.ScrolledWindow`.
+
+## [2026-12-08] Locked GNOME Wayland sessions stall frame-clock-dependent GTK widget tests
+
+> **Tags:** #GTK #Wayland #Testing #Tank
+
+### Context
+During Sprint 4 closeout `sdlc-check`, Tank ran the real-GTK test suite on the desktop display
+while GNOME ScreenSaver was active (`GetActive=true`).
+
+### Observation and Cause
+Two real-GTK widget tests in `tests/test_cleanup_window.py`
+(`test_real_cleanup_action_persists_and_is_independent` and
+`test_transcript_view_scrolls_to_top_on_replacement_and_bottom_on_append`) failed while the screen
+was locked (`323 passed, 2 failed, 1 skipped`), while the identical tree passed `325 passed, 1
+skipped` on the unlocked display during Trin's Phase 3 UAT and `304 passed, 22 skipped`
+displayless. The cause: GNOME/Wayland pauses or throttles frame callbacks while the lock screen is
+active, stalling GTK 4 switch animations and `Gtk.ScrolledWindow` scroll settlement past short
+test main-loop pumps.
+
+### Rule
+Before diagnosing failures in real-GTK animation or scroll tests, check whether the GNOME screen
+is locked; run real-GTK tests with the desktop unlocked, or run the displayless suite
+(`env -u DISPLAY -u WAYLAND_DISPLAY XDG_RUNTIME_DIR=<empty>`) when headless verification suffices.
+
+### Evidence and Scope
+- **References:** `docs/SDLC.md` §9 and `Last verified` (2026-12-08); `agents/tank/state.md`
+  (2026-12-08); `tests/test_cleanup_window.py`; `docs/sprints/UAT_PLAN_SPRINT4.md` (Phase 3
+  Quality Gates).
+- **Applies when:** running real-GTK widget tests (`tests/test_cleanup_window.py`) against a live
+  GNOME Wayland session.

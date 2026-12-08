@@ -64,3 +64,47 @@ class TestInklingCleaner(unittest.TestCase):
         self.client.close.assert_called_once_with()
         with self.assertRaisesRegex(CleanupError, "Cancelled"):
             self.cleaner.clean("hello")
+
+    def test_prompt_mode_uses_prompt_instructions_excludes_context_and_has_no_tools(
+        self,
+    ):
+        from nerd_dock.prompt_command import PROMPT, PROMPT_INSTRUCTIONS
+
+        names_file = self.key_file.parent / "names.txt"
+        self.answer(chunk("42"), chunk(finish="stop"))
+        with patch("nerd_dock.names.NAMES_FILE", str(names_file)):
+            self.assertEqual(
+                self.cleaner.clean("what is 6*7", "secret ctx", mode=PROMPT), "42"
+            )
+        request = self.client.chat.completions.create.call_args.kwargs
+        self.assertEqual(request["messages"][0]["content"], PROMPT_INSTRUCTIONS)
+        self.assertEqual(request["messages"][1]["content"], "User prompt:\nwhat is 6*7")
+        self.assertNotIn("secret ctx", request["messages"][1]["content"])
+        self.assertNotIn("tools", request)
+
+    def test_invalid_mode_and_bad_names_fail_before_connecting(self):
+        from nerd_dock.prompt_command import PROMPT
+
+        bad_names = self.key_file.parent / "names.txt"
+        bad_names.mkdir()
+        with patch.object(self.cleaner, "_connect") as connect:
+            with self.assertRaises(ValueError):
+                self.cleaner.clean("hello", mode="bad")
+            with (
+                patch("nerd_dock.names.NAMES_FILE", str(bad_names)),
+                self.assertRaisesRegex(CleanupError, "names.txt cannot be read"),
+            ):
+                self.cleaner.clean("hello", mode=PROMPT)
+        connect.assert_not_called()
+
+    def test_create_clamps_openai_logger_even_when_openai_log_is_debug(self):
+        import logging
+
+        openai_logger = logging.getLogger("openai")
+        previous = openai_logger.level
+        self.addCleanup(openai_logger.setLevel, previous)
+        openai_logger.setLevel(logging.DEBUG)
+        with patch.dict("os.environ", {"OPENAI_LOG": "debug"}):
+            client = self.cleaner._create("fake-key")
+        self.addCleanup(client.close)
+        self.assertEqual(openai_logger.getEffectiveLevel(), logging.WARNING)

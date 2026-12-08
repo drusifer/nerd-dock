@@ -4,8 +4,9 @@ import logging
 import time
 from dataclasses import replace
 
-from nerd_dock.cleanup import MAX_INPUT_CHARS, CleanupError
-from nerd_dock.model_race import LIMIT, Candidate, ModelGroup, Race
+from nerd_dock.cleanup import CleanupError
+from nerd_dock.model_race import LIMIT, Candidate, ModelGroup, Race, no_answer_error
+from nerd_dock.prompt_command import CLEANUP, PROMPT, Mode, validate_mode
 
 logger = logging.getLogger("nerd_dock.best_cleanup")
 
@@ -29,7 +30,7 @@ class BestCleaner(ModelGroup):
         super().__init__(cleaners, switches, limit)
         self._judge = judge
         self.patience = patience
-        self._latest: tuple[str, tuple] = ("", ())
+        self._latest: tuple[str, Mode, tuple[Candidate, ...]] | None = None
 
     @property
     def available(self) -> bool:
@@ -39,43 +40,50 @@ class BestCleaner(ModelGroup):
         self._judge.prepare()
         super().prepare()
 
-    def candidates(self, text: str) -> tuple[Candidate, ...]:
-        """The latest answers, but only if they were for exactly this text."""
-        latest_text, entries = self._latest
-        return entries if latest_text == text else ()
+    def candidates(self, text: str, mode: Mode = CLEANUP) -> tuple[Candidate, ...]:
+        """The latest answers, only if they match this exact text and mode."""
+        validated = validate_mode(mode)
+        if self._latest is None:
+            return ()
+        latest_text, latest_mode, entries = self._latest
+        return entries if (latest_text, latest_mode) == (text, validated) else ()
 
-    def clean(self, text: str, context: str = "") -> str:
+    def clean(self, text: str, context: str = "", *, mode: Mode = CLEANUP) -> str:
+        validated = validate_mode(mode)
         self.verdict = ""
-        self._latest = ("", ())
-        if len(text) > MAX_INPUT_CHARS:
-            raise CleanupError("Dictation is too long for cleanup; original text kept.")
-        entries = self._collect(self._race(text, context))
-        self._latest = (text, entries)
+        self._latest = None
+        effective_context = "" if validated == PROMPT else context
+        entries = self._collect(self._race(text, effective_context, validated))
+        self._latest = (text, validated, entries)
         # Identical answers are one candidate, so they do not split the vote.
         answers = list(dict.fromkeys(e.cleaned for e in entries if not e.error))
         if not answers:
-            raise CleanupError("No model returned a cleanup. Original text kept.")
+            raise no_answer_error(validated)
         if len(answers) == 1:
-            return self._unjudged(text, entries, answers[0])
-        return self._judged(text, context, entries, answers)
+            return self._unjudged(text, validated, entries, answers[0])
+        return self._judged(text, effective_context, validated, entries, answers)
 
-    def _unjudged(self, text: str, entries: tuple, answer: str) -> str:
+    def _unjudged(self, text: str, mode: Mode, entries: tuple, answer: str) -> str:
         """Nothing to choose between: use it, and say Jev was not asked."""
         names = ", ".join(e.name for e in entries if not e.error)
         self.verdict = f"Only one distinct answer ({names}); Jev was not asked."
         self._latest = (
             text,
+            mode,
             tuple(e if e.error else replace(e, note="Jev not asked") for e in entries),
         )
         return answer
 
-    def _judged(self, text: str, context: str, entries: tuple, answers: list) -> str:
+    def _judged(
+        self, text: str, context: str, mode: Mode, entries: tuple, answers: list
+    ) -> str:
         started = time.monotonic()
         try:
-            index, probabilities = self._judge.pick(text, context, answers)
+            index, probabilities = self._judge.pick(text, context, answers, mode=mode)
         except CleanupError:
             self._latest = (
                 text,
+                mode,
                 tuple(e if e.error else replace(e, note="not scored") for e in entries),
             )
             raise
@@ -88,16 +96,17 @@ class BestCleaner(ModelGroup):
             else replace(e, score=scores[e.cleaned], picked=e.cleaned == chosen)
             for e in entries
         )
-        self._latest = (text, entries)
+        self._latest = (text, mode, entries)
         winners = ", ".join(e.name for e in entries if e.picked)
         score = f"{probabilities[index]:.0%}"
         self.verdict = f"Jev picked {winners} ({score}), adding {added:.2f}s."
         logger.info(
-            "Jev picked=%s probability=%.2f candidates=%d elapsed_ms=%d",
+            "Jev picked=%s probability=%.2f candidates=%d elapsed_ms=%d mode=%s",
             winners,
             probabilities[index],
             len(answers),
             added * 1000,
+            mode,
         )
         return chosen
 
@@ -116,5 +125,6 @@ class BestCleaner(ModelGroup):
         )
 
     def cancel(self) -> None:
-        """The models are cancelled by whoever owns them; only the judge is ours."""
+        """Clear cached answers and cancel the judge; cleaners are owned elsewhere."""
+        self._latest = None
         self._judge.cancel()

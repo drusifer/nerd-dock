@@ -3,15 +3,42 @@
 Agents *must* use this for keeping their `state.md` file organized. One file, three sections — this is the only state a persona writes on exit and reads on entry.
 
 ## Context
-- 2026-12-02 Sprint 2: owner requires live words, then post-stop grammar cleanup
-  through Gemini/agy, controlled by a separate remembered Cleanup switch.
-- Story review covers docs/sprints/USER_STORIES_SPRINT2.md, STORY-NDOCK-8..10.
-- Preserving the live original on any failed/unsafe replacement is the failure
-  baseline; explicit recovery is required. Unsupported input contexts are not
-  claimed to support automatic rewriting.
+- 2026-12-08 Sprint 4 (`REQ-PROMPT-1`): Prompt command — when Cleanup is on and a
+  completed dictation starts with standalone `prompt`, strip trigger + separator and
+  evaluate the body across selected cleanup LLM(s) (single, First, Best/Jev, Compare).
+- Tier 1 feature crossing all adapters and a primary security trust boundary.
+- Standing HCI invariants: preserve live preview and never delete committed text
+  (SEC-004), distinct prompt vs cleanup status/recovery copy, compact 420px window
+  allocation, and explicit user-triggered copy recovery.
+- 2026-12-02 Sprint 2 baseline: Cleanup toggle, native inline preview, explicit
+  recovery, and compact window layout remain the UX foundation.
 
 ## Current Task
-**Status:** Sprint 3 close: APPROVE (evidence-based, not seen live), 2026-12-05
+**Status:** Sprint 4 Close (`*user test Sprint 4` + `*user feedback`, Task C.3): APPROVE, 2026-12-08
+- Desktop check: `org.gnome.ScreenSaver.GetActive` returned `(false,)` (unlocked).
+- Executed `bobp make test`: **325 passed, 1 skipped, 29 warnings in 10.13s**, 90% total coverage (including all 14 real-GTK tests in `tests/test_cleanup_window.py`, 0 skipped).
+- Executed isolated end-to-end UX probes (`venv/bin/python`, isolated temp dirs, zero live LLM/Jev calls, no `make run`/`install`, no `~/.config/nerd-dock/` mutation):
+  - `COMMAND: parse_command 21-case probe | EXPECTED: triggers stripped, bare prompt empty, compounds/filenames/mid-sentence stay CLEANUP | ACTUAL: 21/21 exact match | HCI HEURISTIC: Error prevention & Consistency | VERDICT: PASS`
+  - `COMMAND: CleanupMode + synthetic entry + real GTK NerdDockWindow/TranscriptView multi-line prompt | EXPECTED: Evaluating prompt…, context="" stripped, Answer inserted., diff=(), vadj=0.0 line 1 after append scroll | ACTUAL: all verified live on GTK | HCI HEURISTIC: Visibility of system status & Aesthetic/minimalist design | VERDICT: PASS`
+  - `COMMAND: Identical-echo prompt, bare prompt, unavailable preview Copy answer, moved-on quiet recovery, non-trigger cleanup, private-field guard | EXPECTED: never "No edits needed.", explicit bare-prompt error, "Copy answer" clipboard recovery, quiet moved-on status, private-field skip before parse | ACTUAL: all 6 sub-probes matched | HCI HEURISTIC: User control & Help users recognize/recover from errors | VERDICT: PASS`
+  - `COMMAND: FirstCleaner + BestCleaner (Jev) + Comparison + real GTK ComparePane | EXPECTED: zero duplicate model calls, plain untagged SAME boxes, 1-distinct Jev skip, loud Jev failure, click-to-choose updates Output text/clipboard/CHOSEN green outline/prompt status, drag-select suppresses choose | ACTUAL: all verified live on GTK | HCI HEURISTIC: Flexibility/efficiency & Recognition rather than recall | VERDICT: PASS`
+  - `COMMAND: Compact 420x840 layout + Cleanup subtitle + USER_GUIDE.md cross-check | EXPECTED: controls fit without scrolling, subtitle matches, USER_GUIDE documents field-context exclusion rationale & SEC-010 #7 | ACTUAL: verified | HCI HEURISTIC: Help and documentation & Consistency | VERDICT: PASS`
+- Rubrics:
+  - `rubric UAT: COVER=S STEPS=S FAIL=S DATA=S EVID=S` (`docs/sprints/UAT_PLAN_SPRINT4.md`)
+  - `rubric LESSON (Verify tool-less CLI sandboxing): WHEN=PASS WHAT=PASS RULE=PASS CAUSE=PASS PLACE=PASS`
+  - `rubric LESSON (Reset Gtk.TextView vadjustment): WHEN=PASS WHAT=PASS RULE=PASS CAUSE=PASS PLACE=PASS`
+  - `rubric LESSON (Locked GNOME Wayland sessions): WHEN=PASS WHAT=PASS RULE=PASS CAUSE=PASS PLACE=PASS`
+- Non-blocking UX polish notes (for Sprint 4 retro / backlog):
+  1. `docs/USER_GUIDE.md` Sounds table line 116 ("Cleanup improved the text") could also note prompt answer insertion plays `audio-volume-change`.
+  2. `nerd_dock/compare_pane.py` tooltips (`Copy <name>'s text`, `<name> is the chosen cleanup model`) stay generic/cleanup-phrased in prompt mode (clear, low friction).
+- Checked off Task C.3 in `task.md`; handed off to `@all *sprint retro`.
+
+### Prior Sprint 4 Gates (2026-12-08)
+- Sprint 4 Gate 2 (`ARCH_SPRINT4.md`, `ADR-0014`, `ADR-0015`): APPROVE — `rubric ARCH: BOUND=S FLOW=S FAIL=S USER=S DECS=S FEAS=S` (all 3 non-blocking notes verified delivered at Close).
+- Sprint 4 Gate 1 (`USER_STORIES_SPRINT4.md`): APPROVE — `rubric STORIES: OUT=S TEST=S FAIL=S SCOPE=S SIZE=A DESIGN=A`.
+
+## Previous task (2026-12-05)
+**Status:** Sprint 3 close: APPROVE (evidence-based, not seen live)
 - Basis: code, `make test` 202 pass/1 skip, offline fake-model probes, user guide, owner's
   "that's working really well". App not run by instruction; settings-file error paths and
   post-review fixes untried live.
@@ -20,7 +47,7 @@ Agents *must* use this for keeping their `state.md` file organized. One file, th
   (WHAT, CAUSE, PLACE weak) -> Oracle.
 - Added B38-B44 to docs/sprints/BACKLOG_SPRINT3.md; B38 first among them.
 
-## Previous task (2026-12-02)
+## Earlier task (2026-12-02)
 **Status:** UX correction APPROVE — compact layout verified and installed
 **Assigned to:** Smith
 **Started:** 2026-12-02
@@ -82,23 +109,15 @@ None yet
 
 ## Next Steps
 ### Immediate Next Action
-Layout correction complete. Updated build installed/restarted through bobp make
-run and installed app reopened. Next: owner's normal usage feedback. No commit,
-push or version change. Preserve compact native controls and actual allocation
-regression checks for future additions; widget existence alone misses clipping.
-
-After implementation, run actual window/IBus acceptance probes, record commands
-and evidence, and reject any claim of application compatibility backed only by mocks.
-Final live evidence must exercise native preedit ownership, focus-loss and model
-failure original finalization exactly once, plus absence of document deletion.
-That source evidence now passes. Next: Mouse retrospective and Cypher source
-launch; installation, physical mic/shortcut/all-app validation remain separate.
+Participate in Sprint 4 retrospective (`*sprint retro`, Task C.4) with Smith's UX/HCI retro summary (highlighting Gate 1/2 notes caught early and the two minor polish items for future backlog).
 
 ### Waiting On
-None
+- `@Mouse` / `@all` — Sprint 4 retrospective (`*sprint retro`)
 
 ### Planned Work
-- [ ] No planned work
+- [x] Sprint 4 Gate 2: `*user feedback docs/sprints/ARCH_SPRINT4.md` (`ARCH` rubric — APPROVE)
+- [x] Sprint 4 Close: E2E usability acceptance & lesson review (`UAT` & `LESSON` rubrics — APPROVE)
+- [ ] Sprint 4 Retro: domain UX retro input
 
 ---
-*Last updated: 2026-12-02*
+*Last updated: 2026-12-08*

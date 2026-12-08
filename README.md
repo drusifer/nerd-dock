@@ -26,9 +26,10 @@ It connects to SUPERMAN (`http://superman.pi-patch.lan:8001`) and enters the wor
 The window has separate **Hold to talk** and **Cleanup** switches. Cleanup starts
 off and remembers your choice. When enabled, words appear as a live inline preview
 while you speak; after stopping, the chosen **Cleanup model** cleans up what you said
-and the edited text is inserted once. Text already in the document is not deleted.
+(or, if the dictation starts with the standalone word `prompt`, evaluates the rest as a
+prompt) and the result is inserted once. Text already in the document is not deleted.
 Applications that cannot show the preview keep ordinary raw dictation, with explicit
-copying of the cleaned result from the window.
+copying of the cleaned result or answer from the window.
 
 | Cleanup model | Needs |
 |---|---|
@@ -42,11 +43,12 @@ copying of the cleaned result from the window.
 **Best (Jev)** runs the checked models and lets TypeSafe's Jev pick the answer;
 **First** uses whichever good answer comes back first.
 
-**Where your text goes.** With Cleanup on, your transcript, any text box context and
-your names list go to the model providers in use: the chosen model; every checked
-model with **Best (Jev)**, **First** or **Compare models**. **Best (Jev)** also sends
-your transcript, field context, names list and the candidate answers to TypeSafe.
-See the [user guide](docs/USER_GUIDE.md#cleanup) for setup, controls and
+**Where your text goes.** With Cleanup on, your transcript, your names list and (in
+cleanup mode only — never in prompt mode) any text box context go to the model providers
+in use: the chosen model; every checked model with **Best (Jev)**, **First** or
+**Compare models**. **Best (Jev)** also sends those and the candidate answers to
+TypeSafe. See the [user guide](docs/USER_GUIDE.md#cleanup) for setup, controls,
+[prompt commands](docs/USER_GUIDE.md#prompt-command) and
 [text handling](docs/USER_GUIDE.md#text-handling).
 
 Desktop sounds mark connection open, connection close, applied cleanup and failure.
@@ -58,6 +60,6 @@ process.
 
 `make test`, `make lint`, `make format`. The tests need the system `gi` bindings but no display.
 
-Release notes: [v0.4.0](docs/releases/0.4.0.md).
+Release notes: [v0.5.0](docs/releases/0.5.0.md), [v0.4.0](docs/releases/0.4.0.md).
 
 MIT License.

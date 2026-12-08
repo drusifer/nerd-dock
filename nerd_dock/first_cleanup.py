@@ -3,8 +3,8 @@
 import logging
 from dataclasses import replace
 
-from nerd_dock.cleanup import MAX_INPUT_CHARS, CleanupError
-from nerd_dock.model_race import Candidate, ModelGroup
+from nerd_dock.model_race import Candidate, ModelGroup, Race, no_answer_error
+from nerd_dock.prompt_command import CLEANUP, Mode, validate_mode
 
 logger = logging.getLogger("nerd_dock.first_cleanup")
 
@@ -18,27 +18,34 @@ class FirstCleaner(ModelGroup):
 
     def __init__(self, cleaners, switches, **options) -> None:
         super().__init__(cleaners, switches, **options)
-        self._latest: tuple = ("", None, "")  # text, race, name of the one used
+        self._latest: tuple[str, Mode, Race, str] | None = None
 
-    def candidates(self, text: str) -> tuple[Candidate, ...]:
-        """The latest answers so far, but only if they are for exactly this text."""
-        latest_text, race, used = self._latest
-        if race is None or latest_text != text:
+    def candidates(self, text: str, mode: Mode = CLEANUP) -> tuple[Candidate, ...]:
+        """The latest answers so far, only if they match this exact text and mode."""
+        validated = validate_mode(mode)
+        if self._latest is None:
+            return ()
+        latest_text, latest_mode, race, used = self._latest
+        if (latest_text, latest_mode) != (text, validated):
             return ()
         return tuple(replace(c, picked=c.name == used) for c in race.snapshot())
 
-    def clean(self, text: str, context: str = "") -> str:
+    def clean(self, text: str, context: str = "", *, mode: Mode = CLEANUP) -> str:
+        validated = validate_mode(mode)
         self.verdict = ""
-        self._latest = ("", None, "")
-        if len(text) > MAX_INPUT_CHARS:
-            raise CleanupError("Dictation is too long for cleanup; original text kept.")
-        race = self._race(text, context)
-        self._latest = (text, race, "")
+        self._latest = None
+        race = self._race(text, context, validated)
+        self._latest = (text, validated, race, "")
         deadline = race.started + self.limit
         while answer := race.next(deadline):
             if not answer.error:
-                self._latest = (text, race, answer.name)
+                self._latest = (text, validated, race, answer.name)
                 self.verdict = f"{answer.name} was first back ({answer.seconds:.2f}s)."
-                logger.info("First back name=%s", answer.name)
+                logger.info("First back name=%s mode=%s", answer.name, validated)
                 return answer.cleaned
-        raise CleanupError("No model returned a cleanup. Original text kept.")
+        raise no_answer_error(validated)
+
+    def cancel(self) -> None:
+        """Clear cached prompt/response state from memory on cancel/quit."""
+        self._latest = None
+        super().cancel()

@@ -67,6 +67,28 @@ class TestCleanupNotices(unittest.TestCase):
             app._cleanup.settings_error, identifier="settings"
         )
 
+    def test_refresh_forwards_prompt_mode_to_window(self):
+        from nerd_dock.prompt_command import CLEANUP, PROMPT
+
+        app = MagicMock()
+        app._shutting_down = False
+        app._cleanup_error = app._settings_error = None
+        app._cleanup = SimpleNamespace(
+            enabled=True,
+            processing=True,
+            error=None,
+            result="",
+            diff=(),
+            status="Evaluating prompt…",
+            mode=PROMPT,
+            transcript=SimpleNamespace(text=""),
+        )
+        NerdDockApp._refresh(app)
+        self.assertTrue(app._window.show_cleanup.call_args.kwargs["prompt_mode"])
+        app._cleanup.mode = CLEANUP
+        NerdDockApp._refresh(app)
+        self.assertFalse(app._window.show_cleanup.call_args.kwargs["prompt_mode"])
+
 
 def find_quit(widget):
     if isinstance(widget, Gtk.Button) and widget.get_label() == "Quit":

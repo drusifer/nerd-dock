@@ -52,10 +52,10 @@ Notifications report changes and errors.
 
 What you dictate also appears under **Output text**, below the settings, so you can
 copy it even if no text field had the cursor. It is cleared every time you start
-dictating, so it holds only the latest dictation. When cleanup succeeds, it shows the
-cleaned version. The box is read-only: select part of it, or use the copy icon above it
-to copy it all. Nothing is saved to disk. Words dictated into a password field are left
-out.
+dictating, so it holds only the latest dictation. When cleanup or a prompt command
+succeeds, it shows the cleaned text or prompt answer (starting at line 1). The box is
+read-only: select part of it, or use the copy icon above it to copy it all. Nothing is
+saved to disk. Words dictated into a password field are left out.
 
 ### Choosing the best version
 
@@ -165,6 +165,64 @@ When cleanup changes your text, the window shows it inline: removed characters a
 struck through on red and added characters are on green. It stays until the next
 dictation and is never saved to disk.
 
+#### Prompt command
+
+With **Cleanup** on, starting a spoken passage with the standalone word `prompt` sends
+the rest of what you said to the selected cleanup model(s) as a prompt to evaluate
+instead of cleaning it as a transcript.
+
+- **What triggers it:** A completed dictation beginning with `prompt` (any case,
+  optional leading space) followed by space or separator punctuation (`,`, `:`, `.`,
+  `;`, `-`, `—`) and non-empty prompt text — for example, `Prompt: list three HTTP
+  status codes` or `prompt, write a two-line git commit message`. The leading `prompt`
+  and its separator are stripped before sending.
+- **What stays ordinary cleanup:** Hyphenated compounds (`prompt-based`,
+  `prompt-engineering`), filenames (`prompt.py`), identifiers (`prompt_text`), words
+  that only start with `prompt` (`promptly`, `prompting`, `prompted`, `prompts`), and
+  `prompt` after the first word (`write a prompt for release notes`). When **Cleanup**
+  is off, no model is called and passages starting with `prompt` commit as ordinary
+  text.
+- **Bare `prompt`:** Saying only `prompt` with no body (such as `prompt`, `Prompt.`, or
+  `prompt:`) calls no model or Jev, keeps your original words once, and reports that no
+  prompt text followed `'prompt'`.
+- **What is sent — and why field text is excluded:**
+  - **Existing text already in the focused field is never read or sent in prompt mode.**
+    Unlike ordinary cleanup, prompt mode intentionally excludes surrounding field text
+    so unrelated content in your editor, browser, or terminal cannot distract the
+    answer or inject unintended instructions into your prompt (indirect prompt
+    injection).
+  - **Cleanup instructions (`rules.txt` and the built-in cleanup rubric) are not
+    applied** in prompt mode so proofreading rules never cause models to refuse
+    answering.
+  - **`names.txt` (`~/.config/nerd-dock/names.txt`) is still included** as a spelling
+    reference for misheard proper nouns in your spoken prompt; an unreadable,
+    non-UTF-8, or over-4,000-character `names.txt` stops prompt evaluation and keeps
+    your original text with the reason.
+  - Every prompt runs as a fresh, independent, single-turn evaluation with no
+    conversation history across dictations and strictly no tool, file, shell, web, or
+    MCP access. Switching Gemini between cleanup and prompt mode restarts its warm
+    `agy` process cleanly so the two profiles never mix.
+- **Delivery, reading, and recovery:** Live raw words still preview while you speak.
+  After stopping, the window shows **Evaluating prompt…** and replaces the preview once
+  with the direct answer (**Answer inserted.**). Answers appear as plain scrollable
+  text in **Output text** (opening at line 1) with no red/green character diff. If
+  automatic insertion is unavailable, the original words stay once, the answer is in
+  **Output text**, and **Copy answer** copies it to the clipboard. If you moved on
+  after stopping, the answer goes to **Output text** quietly. Password/private fields
+  reported by IBus skip prompt commands without sending anything to models or putting
+  text in **Output text**.
+- **Terminal warning:** Prompt answers can span multiple lines (such as code or lists).
+  Inserting a multi-line answer directly into a focused terminal emulator may execute
+  lines immediately on newline. Avoid issuing prompt commands directly into an
+  interactive shell prompt, or review and paste from **Output text** instead.
+- **Multi-model and Compare models:** **First** races your checked models in parallel
+  and inserts the first valid answer. **Best (Jev)** runs checked models and asks Jev
+  which candidate best answers your prompt (without cleanup rules or field context;
+  skips Jev if only one distinct answer returns; keeps original text if Jev fails or
+  times out). With **Compare models** on, every checked model runs at most once and
+  each box shows plain response text; click a box without dragging to copy its answer
+  into **Output text** without overwriting your external field.
+
 #### Choosing the model
 
 **Cleanup model** selects Codex (default), Claude, Gemini, Inkling, **Best (Jev)** or
@@ -226,9 +284,9 @@ environment variable.
 - It waits for every checked model. From 15 seconds after the start it stops waiting as
   soon as one good answer is in; with none, it waits up to 40 seconds. A model left
   behind is not cancelled. Jev's step comes on top.
-- Your transcript, field context and names list go to every checked model provider.
-  TypeSafe receives those and the candidate answers. Jev is not told which model wrote
-  which answer.
+- Your transcript, names list and (in cleanup mode only — never in prompt mode) field
+  context go to every checked model provider. TypeSafe receives those and the candidate
+  answers. Jev is not told which model wrote which answer.
 
 #### First
 
@@ -238,8 +296,8 @@ whichever good cleanup comes back first. Failed answers are skipped. Jev is not 
 - The status line names the winner and its time. With **Compare models** on, its box
   is outlined and starred, and the other boxes fill in as their answers arrive.
 - The other models still run to the end, so each passage counts against every checked
-  model's plan. Your transcript, field context and names list go to all of their
-  providers.
+  model's plan. Your transcript, names list and (in cleanup mode only — never in prompt
+  mode) field context go to all of their providers.
 - With no good answer within 40 seconds, your original text is kept.
 
 #### What cleanup changes
@@ -279,15 +337,18 @@ occasionally get it wrong. The live preview still shows the words you said.
 
 #### Context from the text box
 
-Cleanup also receives the text already in the box, up to 8,000 characters around the
-cursor, as reference only: it is never rewritten. This works only in apps that report
-their text to the input method, and never in private fields.
+Ordinary cleanup also receives the text already in the box, up to 8,000 characters
+around the cursor, as reference only: it is never rewritten. This works only in apps
+that report their text to the input method, and never in private fields. **Prompt
+commands never read or send text from the focused box** (see
+[Prompt command](#prompt-command)).
 
 #### Compare models
 
-With **Cleanup** and **Compare models** on, the same dictation, context and names list
-are also sent to the other checked models (Gemini, Claude and Codex through your
-signed-in CLIs, and Inkling through your Tinker key). The chosen model's answer is the
+With **Cleanup** and **Compare models** on, the same dictation, names list and (in
+cleanup mode only — never in prompt mode) field context are also sent to the other
+checked models (Gemini, Claude and Codex through your signed-in CLIs, and Inkling
+through your Tinker key). The chosen model's answer is the
 one put in the field, and its box comes first. With **Best (Jev)** or **First** the
 boxes show the answers that choice collected; no model is called twice. The window
 grows wider and shows each model's time and changes side by side, two to a row, next
@@ -313,26 +374,29 @@ panel, put that cleaned text on the clipboard with one click.
 
 #### Text handling
 
-Enabling Cleanup sends the completed transcript, any text box context and your names
-list to the model providers in use: the selected model; every checked model with
-**Best (Jev)**, **First** or **Compare models**; and, with **Best (Jev)**, TypeSafe,
-which also receives the candidate answers. Models are reached through your own CLI
-sign-in or API key. Jev requests always go to `https://api.typesafe.ai`;
-`TYPESAFE_BASE_URL` is ignored and the TypeSafe library's debug request logging is
-kept off.
+Enabling Cleanup sends the completed transcript, any text box context (in cleanup mode
+only — never in prompt mode) and your names list to the model providers in use: the
+selected model; every checked model with **Best (Jev)**, **First** or **Compare
+models**; and, with **Best (Jev)**, TypeSafe, which also receives the candidate
+answers. Models are reached through your own CLI sign-in or API key. Jev requests
+always go to `https://api.typesafe.ai`; `TYPESAFE_BASE_URL` is ignored and the TypeSafe
+library's debug request logging is kept off.
 
 Nerd-Dock keeps pending and recovery text in memory, clears it on quit, and does not
-write transcript history or include transcripts in logs or notifications. Diagnostics
-record cleanup phases, model names, character counts, durations, Jev's winning
-probability, error types and static skip or context-change reasons.
+write transcript history or include transcripts, prompts or answers in logs or
+notifications. Diagnostics record phases, mode (`cleanup` or `prompt`), model names,
+character counts, durations, Jev's winning probability, error types and static skip or
+context-change reasons.
 
 Codex threads are requested as ephemeral and Claude runs without session persistence.
 Gemini's CLI can create temporary session records in a private mode-0700
-`~/.gemini/nerd-dock-cleanup-*` directory. Those records may remain while the process
-is warm. Recycling or Quit removes only that owned directory, best effort; crashes or
-failed cleanup can leave it behind. Your other conversations, global history and
-settings are not cleared. Fresh sessions isolate passages; they are not a promise that
-a CLI never writes records. Retention by any provider is outside Nerd-Dock's control.
+`~/.gemini/nerd-dock-cleanup-*` directory for both cleanup and prompt passages. Those
+records may remain while the process is warm. Switching between cleanup and prompt
+mode, recycling or Quit removes only that owned directory, best effort; crashes or
+failed requests can leave it behind (for prompt passages as well as cleanup passages).
+Your other conversations, global history and settings are not cleared. Fresh sessions
+isolate passages; they are not a promise that a CLI never writes records. Retention by
+any provider is outside Nerd-Dock's control.
 
 ### Refreshing the app and quitting
 
@@ -378,6 +442,6 @@ under [Hold to talk](#hold-to-talk)). It gives the key back on Quit.
   [Names and terms](#names-and-terms) and [Compare models](#compare-models).
 - Mic stays on after letting go in hold mode: press **Super+Z** again and let go of
   **Z** first, or click **Stop** in the window.
-- The raw passage stayed instead of the cleaned result: open Nerd-Dock for
-  **Copy cleaned text**; the field may lack inline-preview support or the input
-  context changed during processing.
+- The raw passage stayed instead of the cleaned result or prompt answer: open Nerd-Dock
+  for **Copy cleaned text** (or **Copy answer**); the field may lack inline-preview
+  support or the input context changed during processing.

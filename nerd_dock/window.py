@@ -60,7 +60,7 @@ class NerdDockWindow(Adw.ApplicationWindow):
         )
         self._cleanup_row = Adw.SwitchRow(
             title="Cleanup",
-            subtitle="Correct grammar after stopping.",
+            subtitle="Correct grammar after stopping, or start with 'prompt'.",
             action_name="app.cleanup",
         )
         settings = Adw.PreferencesGroup()
@@ -207,13 +207,15 @@ class NerdDockWindow(Adw.ApplicationWindow):
         diff: Segments,
         status: str = "",
         warning: str | None = None,
+        prompt_mode: bool = False,
     ) -> None:
-        message = error or ("Cleaning text…" if processing else status)
+        message = error or ((status or "Cleaning text…") if processing else status)
         # A settings warning stays above the passage's own status, never twice.
         message = "\n".join(dict.fromkeys(filter(None, (warning, message))))
         self._cleanup_status.set_label(message)
         self._cleanup_status.set_visible(bool(message))
         self._result = result
+        self._copy.set_label("Copy answer" if prompt_mode else "Copy cleaned text")
         self._copy.set_visible(bool(result or diff))
         self._diff_scroll.set_visible(bool(diff))
         if diff != self._diff:

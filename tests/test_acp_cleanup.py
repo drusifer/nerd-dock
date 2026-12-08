@@ -94,3 +94,89 @@ def test_unrelated_session_chunks_cannot_change_the_result(tmp_path):
         assert cleaner.clean("hello") == "Corrected text."
     finally:
         cleaner.cancel()
+
+
+def test_mode_switch_restarts_agy_with_mode_profile_and_keeps_same_mode_warm(
+    tmp_path, monkeypatch
+):
+    from nerd_dock.prompt_command import CLEANUP, PROMPT, PROMPT_INSTRUCTIONS
+
+    names_file = tmp_path / "names.txt"
+    monkeypatch.setattr("nerd_dock.names.NAMES_FILE", str(names_file))
+
+    captured = tmp_path / "captured.jsonl"
+    body = (
+        f"pathlib.Path({str(captured)!r}).open('a').write(json.dumps({{"
+        "'pid': os.getpid(), "
+        "'profile': (pathlib.Path(os.getcwd()) / "
+        "'.agents/agents/cleanup.md').read_text(), "
+        "'prompt': params['prompt'][0]['text']"
+        "}) + '\\n')"
+    )
+    command, trace = acp_cli(tmp_path, body)
+    cleaner = AgyCleaner(command=command, timeout=2)
+    try:
+        assert cleaner.clean("hello", "field ctx", mode=CLEANUP) == "Corrected text."
+        assert (
+            cleaner.clean("explain TCP", "field ctx", mode=PROMPT) == "Corrected text."
+        )
+        assert (
+            cleaner.clean("second prompt", "field ctx", mode=PROMPT)
+            == "Corrected text."
+        )
+        assert cleaner.clean("back", "field ctx", mode=CLEANUP) == "Corrected text."
+
+        records = [json.loads(line) for line in captured.read_text().splitlines()]
+        assert len(records) == 4
+        # Cleanup -> Prompt restarts; Prompt -> Prompt stays warm;
+        # Prompt -> Cleanup restarts.
+        assert records[0]["pid"] != records[1]["pid"]
+        assert records[1]["pid"] == records[2]["pid"]
+        assert records[2]["pid"] != records[3]["pid"]
+
+        assert "Text-only proofreading" in records[0]["profile"]
+        assert "field ctx" in records[0]["prompt"]
+
+        assert "Text-only question answering" in records[1]["profile"]
+        assert PROMPT_INSTRUCTIONS in records[1]["profile"]
+        assert records[1]["prompt"] == "User prompt:\nexplain TCP"
+        assert "field ctx" not in records[1]["prompt"]
+
+        assert "Text-only proofreading" in records[3]["profile"]
+
+        events = [json.loads(line) for line in trace.read_text().splitlines()]
+        assert sum(event.get("started", False) for event in events) == 3
+    finally:
+        cleaner.cancel()
+
+
+def test_reset_clears_profile_and_invalid_inputs_do_not_touch_warm_agy(
+    tmp_path, monkeypatch
+):
+    import pytest
+
+    from nerd_dock.cleanup import CleanupError
+    from nerd_dock.prompt_command import PROMPT
+
+    names_file = tmp_path / "names.txt"
+    monkeypatch.setattr("nerd_dock.names.NAMES_FILE", str(names_file))
+
+    command, trace = acp_cli(tmp_path)
+    cleaner = AgyCleaner(command=command, timeout=2)
+    try:
+        assert cleaner.clean("hello") == "Corrected text."
+        assert cleaner._profile != ""
+
+        names_file.mkdir()  # invalid names.txt must fail before touching warm process
+        with pytest.raises(CleanupError, match=r"names\.txt cannot be read"):
+            cleaner.clean("explain TCP", mode=PROMPT)
+        with pytest.raises(ValueError, match="Unknown mode"):
+            cleaner.clean("hello", mode="bad")
+
+        events = [json.loads(line) for line in trace.read_text().splitlines()]
+        assert sum(event.get("started", False) for event in events) == 1
+
+        cleaner._reset()
+        assert cleaner._profile == ""
+    finally:
+        cleaner.cancel()

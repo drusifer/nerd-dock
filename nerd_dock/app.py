@@ -12,6 +12,7 @@ from gi.repository import Adw, Gio, GLib
 from nerd_dock import APP_ID
 from nerd_dock.actions import DictationActions
 from nerd_dock.mic_name import MicName
+from nerd_dock.prompt_command import PROMPT
 from nerd_dock.window import NerdDockWindow
 
 logger = logging.getLogger("nerd_dock.app")
@@ -160,6 +161,7 @@ class NerdDockApp(Adw.Application):
                 self._cleanup.diff,
                 self._cleanup.status,
                 warning=warning,
+                prompt_mode=getattr(self._cleanup, "mode", None) == PROMPT,
             )
             self._window.show_transcript(self._cleanup.transcript.text)
             if warning and warning != self._settings_error:

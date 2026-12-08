@@ -102,3 +102,52 @@ application-text state never authorizes destructive editing (SEC-004).
 See `sprints/USER_STORIES_SPRINT2.md`. Live words followed by after-stop rewriting
 supersedes the earlier buffer-then-insert proposal. Final native-preview evidence
 is in `agents/neo/input_rewrite_spike.md`; no commit, push or install was performed.
+
+### REQ-PROMPT-1: Prompt command
+
+**Requested:** 2026-12-07 by the owner
+
+**Status:** Implemented and verified in Sprint 4; released in 0.5.0
+
+When **Cleanup** is on and a completed dictation begins with the standalone word
+`prompt` (case-insensitive, allowing optional leading whitespace and immediately
+following separator punctuation such as a comma, colon, period, or dash), strip
+the trigger word and separator and send the remaining dictated text to the
+selected cleanup LLM(s) as a **prompt to evaluate** rather than a transcript to
+clean up.
+
+- **Scope across models:** Works with every single model (Codex, Claude, Gemini,
+  Inkling) as well as **First**, **Best (Jev)** (where Jev selects the best
+  answer to the prompt rather than judging transcription fidelity), and
+  **Compare models** (showing readable responses rather than character-level
+  diffs against the spoken prompt, with click-to-choose).
+- **Non-triggers & Cleanup off:** Ordinary dictations — including words that
+  merely start with `prompt` (`promptly`, `prompting`), `prompt` appearing
+  mid-sentence, or any dictation while **Cleanup** is off — are unaffected. A
+  bare `prompt` with no body makes no LLM call, keeps the original text once,
+  and reports why.
+- **Inputs:** Transcription-cleanup rules (`rules.txt` and built-in cleanup
+  rubric) and surrounding text-box context are not applied in prompt mode.
+  `names.txt` remains available as spelling reference for misheard proper nouns
+  in dictated prompts, keeping fail-loud validation.
+- **Delivery & safety:** Raw words still preview live while speaking; after
+  stop, the prompt answer replaces the owned native preview once (never deleting
+  committed document text, SEC-004) or falls back safely to **Output text** and
+  explicit copy recovery. Status clearly distinguishes prompt evaluation from
+  cleanup. Every adapter remains strictly tool-less with isolated per-passage
+  sessions, private-field skipping, existing size/time bounds, and no
+  prompt/response logging.
+
+**Delivery:** Implemented across `nerd_dock/prompt_command.py`, all four tool-less
+adapters (`CodexCleaner`, `ClaudeCleaner`, `AgyCleaner`, `InklingCleaner`),
+`ModelChoice`, `FirstCleaner`, `BestCleaner`, `JevJudge`, `Comparison`,
+`CleanupMode`, `TranscriptView`, `NerdDockWindow`, `NerdDockApp`, and
+`docs/USER_GUIDE.md` (`ADR-0014`, `ADR-0015`). Verified in Sprint 4 UAT
+(`docs/sprints/UAT_PLAN_SPRINT4.md`: 15/15 scenarios passed; 325 passed, 1 skipped on
+unlocked desktop; 304 passed, 22 skipped displayless; `make lint` 10.00/10 with
+`CleanupMode.finish` reduced to radon grade B), Switch security reviews (`SEC-009` and
+`SEC-010` fixed; `gitleaks` 0 leaks), Morpheus code reviews, and Tank's clean-copy
+`sdlc-check`. No commit, push, or reinstall was performed.
+
+See `sprints/USER_STORIES_SPRINT4.md` and `sprints/ARCH_SPRINT4.md`.
+

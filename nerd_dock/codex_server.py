@@ -4,6 +4,7 @@ Uses the owner's own Codex sign-in. Text goes through stdin; threads are ephemer
 """
 
 import contextlib
+import json
 import os
 import shutil
 import signal
@@ -21,6 +22,7 @@ from nerd_dock.cleanup import (
     request_text,
     validated_text,
 )
+from nerd_dock.prompt_command import CLEANUP, Mode, validate_mode
 
 MODEL = "gpt-6-luna"
 EFFORT = "low"
@@ -39,6 +41,25 @@ DISABLED = (
     "multi_agent",
     "hooks",
     "goals",
+    "view_image",
+    "sleep_tool",
+    "remote_plugin",
+    "browser_use_external",
+    "in_app_browser",
+    "in_app_local_automation",
+    "skill_mcp_dependency_install",
+    "tool_call_mcp_elicitation",
+)
+# Config overrides block inherited instructions, AGENTS.md, and history.
+CONFIG_OVERRIDES = (
+    'web_search="disabled"',
+    'developer_instructions=""',
+    "project_doc_max_bytes=0",
+    'history.persistence="none"',
+    "include_environment_context=false",
+    "include_apps_instructions=false",
+    "include_permissions_instructions=false",
+    "include_collaboration_mode_instructions=false",
 )
 # Any other item means the model tried to do something besides answer.
 TEXT_ITEMS = ("userMessage", "agentMessage", "reasoning")
@@ -58,7 +79,9 @@ def _configured_servers() -> list[str]:
 
 
 def server_arguments() -> list[str]:
-    arguments = ["app-server", "-c", 'web_search="disabled"']
+    arguments = ["app-server"]
+    for override in CONFIG_OVERRIDES:
+        arguments += ["-c", override]
     for name in _configured_servers():
         if not name.replace("-", "").replace("_", "").isalnum():
             raise CleanupError("A Codex tool server could not be switched off.")
@@ -129,24 +152,31 @@ class CodexCleaner:
         self._connection.call("initialize", {"clientInfo": client}, deadline)
         self._connection.send_notification("initialized", deadline)
 
-    def clean(self, text: str, context: str = "") -> str:
+    def clean(self, text: str, context: str = "", *, mode: Mode = CLEANUP) -> str:
+        validate_mode(mode)
         if len(text) > MAX_INPUT_CHARS:
             raise CleanupError("Dictation is too long for cleanup; original text kept.")
+        prompt_body = request_text(text, context, mode)
+        system_prompt = instructions(mode)
         deadline = time.monotonic() + self.timeout
-        with self._io_lock:
-            try:
-                if self._threads >= MAX_THREADS:
-                    self._reset()
-                self._start(deadline)
-                return validated_text(self._ask(request_text(text, context), deadline))
-            except (AcpError, OSError, KeyError, TypeError, ImportError, ValueError):
+        if not self._io_lock.acquire(timeout=max(0.0, deadline - time.monotonic())):
+            raise CleanupError("Codex timed out.")
+        try:
+            if self._threads >= MAX_THREADS:
                 self._reset()
-                raise CleanupError(FAILED) from None
-            except CleanupError:
-                self._reset()
-                raise
+            self._start(deadline)
+            raw = self._ask(prompt_body, system_prompt, deadline)
+            return validated_text(raw, mode)
+        except (AcpError, OSError, KeyError, TypeError, ImportError, ValueError):
+            self._reset()
+            raise CleanupError(FAILED) from None
+        except CleanupError:
+            self._reset()
+            raise
+        finally:
+            self._io_lock.release()
 
-    def _ask(self, request: str, deadline: float) -> str:
+    def _ask(self, request: str, system_prompt: str, deadline: float) -> str:
         self._threads += 1
         thread = self._connection.call(
             "thread/start",
@@ -156,35 +186,54 @@ class CodexCleaner:
                 "ephemeral": True,
                 "sandbox": "read-only",
                 "approvalPolicy": "never",
-                "baseInstructions": instructions(),
+                "approvalsReviewer": "user",
+                "baseInstructions": system_prompt,
+                "developerInstructions": "",
             },
             deadline,
         )
+        thread_id = thread["thread"]["id"]
         messages: list[dict] = []
         self._connection.call(
             "turn/start",
             {
-                "threadId": thread["thread"]["id"],
+                "threadId": thread_id,
                 "effort": EFFORT,
                 "input": [{"type": "text", "text": request}],
             },
             deadline,
             messages.append,  # events can arrive before the response
         )
+        return self._collect(thread_id, messages, deadline)
+
+    def _collect(self, thread_id: str, messages: list[dict], deadline: float) -> str:
         answer = ""
+        total_bytes = 0
         while True:
             message = messages.pop(0) if messages else self._connection.read(deadline)
-            method, params = message.get("method"), message.get("params", {})
+            total_bytes += len(json.dumps(message, ensure_ascii=False).encode("utf-8"))
+            if total_bytes > MAX_BYTES:
+                raise CleanupError("Codex response was too large.")
+            if "id" in message:
+                raise CleanupError("Codex attempted an action.")
+            params = message.get("params", {})
+            if not isinstance(params, dict) or params.get("threadId") != thread_id:
+                continue
+            method = message.get("method")
             if method in ("item/started", "item/completed"):
-                item = params["item"]
-                if item["type"] not in TEXT_ITEMS:
-                    raise CleanupError("Codex attempted an action.")
-                if method == "item/completed" and item["type"] == "agentMessage":
-                    answer = item["text"]
+                answer = self._read_item(method, params["item"], answer)
             elif method == "turn/completed":
                 if params["turn"]["status"] != "completed":
                     raise CleanupError(FAILED)
                 return answer
+
+    @staticmethod
+    def _read_item(method: str, item: dict, answer: str) -> str:
+        if item["type"] not in TEXT_ITEMS:
+            raise CleanupError("Codex attempted an action.")
+        if method == "item/completed" and item["type"] == "agentMessage":
+            return item["text"]
+        return answer
 
     def _reset(self) -> None:
         with self._lock:

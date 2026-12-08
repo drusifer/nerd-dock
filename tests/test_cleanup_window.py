@@ -200,6 +200,131 @@ class TestCleanupWindow(unittest.TestCase):
         finally:
             window.destroy()
 
+    def test_prompt_mode_status_copy_answer_button_and_subtitle(self):
+        app = Adw.Application(
+            application_id="io.github.drusifer.NerdDock.PromptWindowTest"
+        )
+        app.register(None)
+        window = NerdDockWindow(app)
+        try:
+            self.assertEqual(
+                window._cleanup_row.get_subtitle(),
+                "Correct grammar after stopping, or start with 'prompt'.",
+            )
+            window.show_cleanup(
+                True,
+                True,
+                None,
+                "",
+                (),
+                status="Evaluating prompt…",
+                prompt_mode=True,
+            )
+            self.assertEqual(window._cleanup_status.get_label(), "Evaluating prompt…")
+            window.show_cleanup(
+                True,
+                False,
+                "Original text kept. The answer is in Output text.",
+                "42",
+                (),
+                prompt_mode=True,
+            )
+            self.assertTrue(window._copy.get_visible())
+            self.assertEqual(window._copy.get_label(), "Copy answer")
+            self.assertFalse(window._diff_scroll.get_visible())
+            clipboard = MagicMock()
+            with patch.object(window, "get_clipboard", return_value=clipboard):
+                window._copy.emit("clicked")
+                clipboard.set.assert_called_once_with("42")
+            window.show_cleanup(
+                True,
+                False,
+                "Original text kept. The cleaned text is in Output text.",
+                "Hello.",
+                (),
+                prompt_mode=False,
+            )
+            self.assertEqual(window._copy.get_label(), "Copy cleaned text")
+        finally:
+            window.destroy()
+
+    def test_transcript_view_scrolls_to_top_on_replacement_and_bottom_on_append(self):
+        app = Adw.Application(
+            application_id="io.github.drusifer.NerdDock.TranscriptScrollTest"
+        )
+        app.register(None)
+        window = NerdDockWindow(app)
+
+        def pump(ms: int = 80) -> None:
+            loop = GLib.MainLoop()
+            GLib.timeout_add(ms, lambda: (loop.quit(), False)[1])
+            loop.run()
+
+        try:
+            window.present()
+            pump(120)
+            scroll = window._transcript.view.get_parent()
+            vadj = scroll.get_vadjustment()
+            # Initial multi-line text from empty must stay at line 1 (Smith Note #1)
+            lines = "\n".join(f"Line {i}" for i in range(1, 51))
+            window.show_transcript(lines)
+            pump()
+            self.assertEqual(vadj.get_value(), 0.0)
+
+            # Live incremental append scrolls to bottom
+            window.show_transcript("")
+            pump(40)
+            built = ""
+            for i in range(1, 51):
+                built += f"Word {i}\n"
+                window.show_transcript(built)
+            pump()
+            self.assertGreater(vadj.get_value(), 0.0)
+
+            # Full replacement with a multi-line prompt answer scrolls back to line 1
+            answer = "\n".join(f"Answer line {i}" for i in range(1, 51))
+            window.show_transcript(answer)
+            pump()
+            self.assertEqual(vadj.get_value(), 0.0)
+        finally:
+            window.destroy()
+
+    def test_compare_prompt_boxes_render_plain_text_and_choose_without_dragging(self):
+        from nerd_dock.text_diff import SAME
+
+        app = Adw.Application(
+            application_id="io.github.drusifer.NerdDock.PromptCompareTest"
+        )
+        app.register(None)
+        window = NerdDockWindow(app)
+        chosen = []
+        window.on_choose = lambda name, text: chosen.append((name, text))
+        try:
+            results = (
+                Result("Claude", "1.1s", ((SAME, "Answer A\nSecond line"),)),
+                Result("Codex", "1.4s", ((SAME, "Answer B"),)),
+            )
+            window.show_comparison(results, True)
+            cell = window._pane._cells["Claude"]
+            view = cell.get_last_child().get_child()
+            buffer = view.get_buffer()
+            self.assertEqual(
+                buffer.get_text(*buffer.get_bounds(), False), "Answer A\nSecond line"
+            )
+            click = next(
+                controller
+                for controller in view.observe_controllers()
+                if isinstance(controller, Gtk.GestureClick)
+                and controller.get_name() == CHOOSE_CLICK
+            )
+            click.emit("released", 1, 5.0, 5.0)
+            self.assertEqual(chosen, [("Claude", "Answer A\nSecond line")])
+            buffer.select_range(buffer.get_start_iter(), buffer.get_end_iter())
+            click.emit("released", 1, 5.0, 5.0)
+            self.assertEqual(len(chosen), 1)
+        finally:
+            window.destroy()
+
     def test_level_meter_colors_by_loudness_and_clears_when_off(self):
         app = Adw.Application(application_id="io.github.drusifer.NerdDock.MeterTest")
         app.register(None)

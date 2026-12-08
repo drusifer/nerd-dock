@@ -1,39 +1,39 @@
 # Oracle State
 
 ## Context
-- 2026-12-05 Sprint 3 close groom of the uncommitted tree on eb8cfe6: README, ARCH and
-  USER_GUIDE brought in line with code (Morpheus M3 and stale list, SEC-006 wording,
-  Neo's error behavior). ADR-0008..0013, four lessons, `docs/sprints/BACKLOG_SPRINT3.md`.
-- B1 (high): `model_choice.py` silently uses Codex when the saved choice is unreadable;
-  disclosed in the user guide and ARCH until fixed.
-- Gaps: owner's reason for removing sentence-by-sentence is not recorded (ADR-0012);
-  the "musing is not a go-ahead" incident is not recorded (lesson fails WHAT).
-- SDLC rubric TRUE fails: section 1 describes a Shell extension that does not exist (Tank).
-- No source, SDLC, release note, version or git changes. CHAT not archived.
-- Earlier (2026-12-02): SEC-004, no committed-text deletion; Sprint 2 history in
-  `agents/chat_archive/CHAT_SPRINT_2.md`.
+- 2026-12-08 Sprint 4 Stage 3 Closeout complete on uncommitted tree over `4f139b5`:
+  - **Task C.2 (`*ora groom`):** Groomed `docs/ARCH.md`, `docs/DECISIONS.md` (`ADR-0014`/`ADR-0015` Accepted; `DECISION` rubric all PASS), `docs/PRD.md`, `docs/sprints/ARCH_SPRINT4.md`, `docs/USER_GUIDE.md`, `README.md`, and appended 3 Sprint 4 lessons to `docs/LESSONS.md` (Smith verified `LESSON` rubric PASS). Tank subsequently resolved pre-existing `B34` in `docs/SDLC.md` §1, clearing `SDLC` `TRUE=PASS`.
+  - **Task C.6 (`*ora report SPRINT_4`):** Ran `bobp chat-report --moniker SPRINT_4 --summary "..."` after Cypher's `*pm launch Sprint 4` and `docs/sprints/BACKLOG_SPRINT4.md`.
+  - Verified generated archives:
+    - `agents/chat_archive/CHAT_SPRINT_4.md` (299 lines; includes Planning, Phases 1–3, Stage 3 closeout, 9 persona retros, `*pm review` LAUNCH-READY, and `*pm launch Sprint 4`)
+    - `agents/chat_archive/CHAT_SPRINT_4.diagram.md` (250 lines; per-phase Mermaid sequence diagrams: Planning, Phase 1, Phase 2, Phase 3, Close, Sprint close-out)
+    - `agents/CHAT.md` reset cleanly with Sprint 4 archive summary link.
+  - Checked off Task C.6 and updated `task.md` Status header to `Complete (Sprint 4 Closed)`.
+  - No production Python files, install, version bump, git commit, or push touched (owner's call).
 
 ## Current Task
-**Status:** Sprint 3 groom complete (100%)
+**Status:** Complete (Sprint 4 Closed)
 **Assigned to:** Oracle
-**Started:** 2026-12-05
+**Started:** 2026-12-08
 
 ### Progress
-- [x] Docs groom, ADRs, lessons, backlog; links and anchors checked; no rubric blocks.
+- [x] Task C.2: Groomed Sprint 4 docs/ADRs/lessons; `B34` resolved by Tank (`SDLC` rubric all PASS)
+- [x] Task C.4: Contributed Oracle domain retro (`docs/sprints/RETRO_SPRINT4.md`)
+- [x] Task C.6: Generated & verified `agents/chat_archive/CHAT_SPRINT_4.md` and `agents/chat_archive/CHAT_SPRINT_4.diagram.md` via `bobp chat-report`
+- [x] Checked off Task C.6 and marked `task.md` Complete (Sprint 4 Closed)
 
 ### Blockers
-None
+- None.
 
 ## Next Steps
 ### Immediate Next Action
-Conductor commits and pushes (owner asked), then Cypher `*pm launch SPRINT_3`.
+Awaiting owner decision on live verification (`make run`/`make install`), version bump, commit/push, and Sprint 5 kickoff.
 
 ### Waiting On
-Launch post.
+- Owner review of Sprint 4 source milestone and `docs/sprints/BACKLOG_SPRINT4.md`.
 
 ### Planned Work
-- [ ] After launch: `*ora report SPRINT_3` (archives and resets CHAT.md).
-- [ ] If the owner supplies them: add ADR-0012 reason and the lesson's incident sentence.
+- [ ] Backlog candidates for future sprint triage: full `docs/PRD.md` refresh (`B35`), note prompt answer insertion in `docs/USER_GUIDE.md` Sounds table.
 
 ---
-*Last updated: 2026-12-05*
+*Last updated: 2026-12-08*

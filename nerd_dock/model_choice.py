@@ -3,6 +3,8 @@
 import logging
 from pathlib import Path
 
+from nerd_dock.prompt_command import CLEANUP, Mode, validate_mode
+
 logger = logging.getLogger("nerd_dock.model_choice")
 
 DEFAULT = "Codex"
@@ -46,8 +48,9 @@ class ModelChoice:
     def prepare(self) -> None:
         self.cleaners[self.selected].prepare()
 
-    def clean(self, text: str, context: str = "") -> str:
-        return self.cleaners[self.selected].clean(text, context)
+    def clean(self, text: str, context: str = "", *, mode: Mode = CLEANUP) -> str:
+        validated = validate_mode(mode)
+        return self.cleaners[self.selected].clean(text, context, mode=validated)
 
     def cancel(self) -> None:
         for cleaner in self.cleaners.values():

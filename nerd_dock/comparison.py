@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from nerd_dock.cleanup import CleanupError
+from nerd_dock.prompt_command import CLEANUP, PROMPT, Mode, validate_mode
 from nerd_dock.text_diff import SAME, Segments, changes
 
 logger = logging.getLogger("nerd_dock.comparison")
@@ -26,19 +27,26 @@ class Result:
 
 
 def _result(
-    name: str, seconds: float | None, text: str, cleaned: str, error: str | None
-):
-    """Every answer is timed and diffed against the same dictation."""
+    name: str,
+    seconds: float | None,
+    text: str,
+    cleaned: str,
+    error: str | None,
+    mode: Mode = CLEANUP,
+) -> Result:
+    """Every answer is timed; cleanups are diffed, prompt answers stay plain."""
     if error:
         timing = "" if seconds is None else f"{seconds:.1f}s "  # none: no answer
         return Result(name, f"{timing}{error}")
+    if mode == PROMPT:
+        return Result(name, f"{seconds:.1f}s", ((SAME, cleaned.strip()),))
     diff = changes(text, cleaned)
     if diff:
         return Result(name, f"{seconds:.1f}s", diff)
     return Result(name, f"{seconds:.1f}s No changes", ((SAME, text.strip()),))
 
 
-def _group_result(candidate, text: str) -> Result:
+def _group_result(candidate, text: str, mode: Mode = CLEANUP) -> Result:
     """The star and score lead the title, so a narrow box never cuts them off."""
     score = "" if candidate.score is None else f"Jev {candidate.score:.0%}"
     mark = " ".join(filter(None, (STAR if candidate.picked else "", score)))
@@ -50,16 +58,20 @@ def _group_result(candidate, text: str) -> Result:
         text,
         candidate.cleaned,
         candidate.error,
+        mode,
     )
     summary = " · ".join(filter(None, (mark, candidate.note, result.summary)))
     return replace(result, summary=summary, picked=candidate.picked)
 
 
-def _cached_box(boxes: dict, candidate, text: str) -> Result:
-    """A character diff is too slow to repeat on every poll of the GTK thread."""
+def _cached_box(boxes: dict, candidate, text: str, mode: Mode = CLEANUP) -> Result:
+    """Cache built boxes per candidate so GTK polls stay O(1)."""
     built = boxes.get(candidate.name)
     if built is None or built[0] != candidate:
-        built = boxes[candidate.name] = (candidate, _group_result(candidate, text))
+        built = boxes[candidate.name] = (
+            candidate,
+            _group_result(candidate, text, mode),
+        )
     return built[1]
 
 
@@ -177,14 +189,18 @@ class Comparison:
             self._results = ()
             self._live = None
 
-    def start(self, text: str, context: str) -> Callable | None:
+    def start(
+        self, text: str, context: str, *, mode: Mode = CLEANUP
+    ) -> Callable | None:
         """Starts the others. Returns how the primary model reports, or None if off.
 
         The primary does the real cleanup, so it is not called a second time here.
         """
+        validated = validate_mode(mode)
         self.clear()
         if not self.enabled:
             return None
+        effective_context = "" if validated == PROMPT else context
         primary, others, group = self._primary(), self._others(), self._group()
         if group:
             names = tuple(c.name for c in self._cleaners if self._is_on(c.name))
@@ -194,15 +210,17 @@ class Comparison:
             generation = self._generation
             self._results = tuple(Result(name, "Working…") for name in names)
         for cleaner in others:
-            self._submit(self._job(generation, cleaner, text, context))
+            self._submit(
+                self._job(generation, cleaner, text, effective_context, validated)
+            )
 
         def report(seconds: float, cleaned: str, error: str | None) -> None:
             if group:
                 with self._lock:
                     if generation == self._generation:
-                        self._live = (generation, group, text, error, {})
+                        self._live = (generation, group, text, validated, error, {})
             else:
-                result = _result(primary, seconds, text, cleaned, error)
+                result = _result(primary, seconds, text, cleaned, error, validated)
                 self._store(generation, result)
 
         return report
@@ -220,8 +238,11 @@ class Comparison:
             live = self._live
         if not live:
             return
-        generation, group, text, error, boxes = live
-        answers = {c.name: _cached_box(boxes, c, text) for c in group.candidates(text)}
+        generation, group, text, mode, error, boxes = live
+        answers = {
+            c.name: _cached_box(boxes, c, text, mode)
+            for c in group.candidates(text, mode)
+        }
         with self._lock:
             if generation == self._generation:
                 self._results = tuple(
@@ -229,18 +250,20 @@ class Comparison:
                     for old in self._results
                 )
 
-    def _job(self, generation, cleaner, text, context) -> Callable[[], None]:
+    def _job(
+        self, generation, cleaner, text, context, mode: Mode = CLEANUP
+    ) -> Callable[[], None]:
         def work() -> None:
             started = time.monotonic()
             cleaned, failure = "", None
             try:
-                cleaned = cleaner.clean(text, context)
+                cleaned = cleaner.clean(text, context, mode=mode)
             except CleanupError as error:
                 failure = str(error)
             except Exception:
                 failure = "Failed."  # diagnostics may contain the text
             elapsed = time.monotonic() - started
-            result = _result(cleaner.name, elapsed, text, cleaned, failure)
+            result = _result(cleaner.name, elapsed, text, cleaned, failure, mode)
             self._store(generation, result)
 
         return work

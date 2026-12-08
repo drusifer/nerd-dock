@@ -36,7 +36,7 @@ server, and the last 5 s are buffered), one that connects, streams, and reconnec
 backoff, and one per connection that receives words. Stop closes the mic, sends trailing silence and a `Marker`,
 then waits for the server to echo it (about 2 s).
 
-## Optional after-stop cleanup (ADR-0007 to ADR-0013)
+## Optional after-stop cleanup and prompt command (ADR-0007 to ADR-0015)
 
 The window adds a remembered, default-off **Cleanup** preference, independent of
 toggle versus hold-to-talk. `app.py` owns the stateful `cleanup`, `cleanup-model`,
@@ -45,7 +45,8 @@ display. `main.py` wires these additions:
 
 | Module | Added responsibility |
 |---|---|
-| `cleanup_mode.py` | Snapshot the preference per session, drain live words on GTK, schedule bounded cleanup, reject stale results, retain recovery text in memory |
+| `cleanup_mode.py` | Snapshot the preference per session, drain live words on GTK, parse prompt commands, schedule bounded cleanup/prompt work, reject stale results, retain recovery text in memory |
+| `prompt_command.py` | Mode constants (`CLEANUP`, `PROMPT`), fail-closed `validate_mode()`, anchored linear-time `parse_command()`, and static tool-less `PROMPT_INSTRUCTIONS` |
 | `text_diff.py` | Character-level changes between original and cleaned text |
 | `other_models.py` | Tool-less one-shot Claude CLI call |
 | `cleanup_error.py` | `CleanupError`, the user-visible reason any cleanup step raises (`cleanup.py` re-exports it) |
@@ -105,10 +106,10 @@ evidence, not acceptance. Programmatic cursor placement can relocate native
 composition according to toolkit behavior; not every such move is promised to
 cancel cleanup. No universal application or installed-app acceptance is claimed.
 
-Every adapter offers `name`, `available`, `prepare()`, `clean(text, context)` and
+Every adapter offers `name`, `available`, `prepare()`, `clean(text, context, *, mode=CLEANUP)` and
 `cancel()`. `Best` and `First` offer the same, so the controller does not know it is
-using several models. Instructions come from `rubric.py` and the user turn from
-`request_text`, which JSON-encodes names, context and transcript as data.
+using several models. Cleanup instructions come from `rubric.py` (or `rules.txt`), prompt
+instructions from `prompt_command.py`, and the user turn from `request_text(text, context, mode)`.
 
 ### Several models at once
 
@@ -169,13 +170,80 @@ authentication are untouched. One observed warm process used 260,920 kB resident
 (about 255 MiB); an actual cancel returned in 0.0004 s and its group/namespace were
 gone within 3 s.
 
+### Prompt command (ADR-0014, ADR-0015)
+
+When **Cleanup** is on, `CleanupMode.finish` checks stream failure, input overflow
+(>32,000 characters), and private/password fields (both sticky `token.sensitive` and
+live `entry.private_field`, clearing `Transcript` on sensitive skip) before calling
+`prompt_command.parse_command()`. A completed dictation starting with the standalone
+word `prompt` (case-insensitive, optional leading whitespace, followed by space or
+separator punctuation — excluding hyphenated compounds, filenames, identifiers, and
+prefix words) switches the session to `mode="prompt"` and strips the trigger. A bare
+`prompt` with no body skips LLM, Jev, Compare, and `names.txt` reads, invalidates the
+preview once, and reports why.
+
+- **Shared `mode` contract and trust boundary:** `clean()`, `JevJudge.pick()`,
+  `Comparison.start()`, `Race`, and `candidates()` take an explicit `mode` parameter
+  validated fail-closed by `validate_mode()`. In prompt mode, `CleanupMode._launch`,
+  `request_text()`, and `JevJudge.pick()` unconditionally omit field `context` and
+  `rules.txt`/`rubric.RULES` to block indirect prompt injection and proofreading refusals,
+  while keeping `names.txt` as JSON-encoded spelling reference data with fail-loud
+  `CleanupError` validation. `validated_text()` rejects empty, >64,000-character, C0
+  (other than `\n`, `\t`, `\r`), DEL (`0x7F`), and C1 (`0x80`–`0x9F`) output.
+- **Adapter isolation and hardening (SEC-009, SEC-010):**
+  - **Codex (`codex_server.py`):** keeps one warm `codex app-server` and passes
+    `baseInstructions=instructions(mode)`, `developerInstructions=""`, and
+    `approvalsReviewer="user"` per ephemeral `thread/start`. Disables 18 tool/capability
+    features (`DISABLED`), applies 8 `-c` overrides (`CONFIG_OVERRIDES`, disabling
+    `web_search`, inherited `developer_instructions`, `AGENTS.md` via
+    `project_doc_max_bytes=0`, history persistence, and environment/apps/permissions/collaboration
+    instructions) plus per-MCP disables; `_collect()` rejects server-initiated JSON-RPC
+    requests (`"id" in message`), filters notifications by `threadId`, and enforces a
+    cumulative `MAX_BYTES` (2 MB) cap per turn; `clean()` pre-validates `request_text()`
+    and bounds `_io_lock` to the request deadline.
+  - **Gemini (`cleanup.py`, `AgyCleaner`):** tracks the full written profile
+    (`_profile_text(mode)` with mode-specific frontmatter description and `instructions(mode)`)
+    and resets the owned process group and temporary `~/.gemini/nerd-dock-cleanup-*`
+    namespace whenever mode or rules change, while keeping consecutive same-mode calls
+    warm (`_reset()` clears `_profile`); pre-validates `request_text()` before touching
+    the warm server.
+  - **Claude (`other_models.py`, `ClaudeCleaner`):** one-shot subprocess passes
+    `--permission-prompts none` alongside `--safe-mode`, `--tools ""`,
+    `--strict-mcp-config`, `--setting-sources ""`, `--no-session-persistence`,
+    `--disable-slash-commands`, and `--system-prompt instructions(mode)`; pre-validates
+    before spawn and caps stdout (`_communicate_bounded`, `MAX_CLI_BYTES`) with
+    process-group `SIGKILL` on overflow or timeout.
+  - **Inkling (`tinker_cleanup.py`, `InklingCleaner`):** sends no `tools`, pre-validates
+    before `_connect()`, and clamps `logging.getLogger("openai")` to `WARNING` in
+    `_create()`.
+- **Multi-model, Jev prompt rubric, and plain Compare rendering:** `FirstCleaner` and
+  `BestCleaner` key `_latest` by `(text, mode)` and clear `_latest` on `cancel()`.
+  `JevJudge.pick(..., mode=PROMPT)` uses `PROMPT_QUESTION` over
+  `{"prompt": text, "speakers_names_and_terms": known_names()}` (judging accuracy,
+  directness, completeness, and clarity while penalizing filler, unnecessary refusals,
+  and tool/file claims); a single distinct answer skips Jev, and Jev failure keeps the
+  original text without silent substitution. `Comparison` formats prompt answers as
+  plain untagged `((SAME, answer.strip()),)` runs (no character diff, no `"No changes"`
+  label).
+- **Delivery, UI scroll reset, and complexity hygiene:** In prompt mode, `CleanupMode`
+  skips the `"No edits needed."` shortcut in both `_accept()` and `_keep_aside()`,
+  sets `diff = ()`, uses mode-specific copy (`_COPY`: `"Evaluating prompt…"`,
+  `"Answer inserted."`, `"Copy answer"` on recovery), and drains `_results` / resets
+  memory on `shutdown()`. `TranscriptView.show_text()` guards live scroll-to-end with
+  `bool(self._shown) and text.startswith(self._shown)` and resets `vadjustment` to
+  `get_lower()` before `scroll_mark_onscreen(start_mark)` on full replacement so
+  multi-line answers open at line 1. Extracting `_is_private`, `_skip_reason`,
+  `_skip_session`, `_prepare_command`, and `_COPY` reduced `CleanupMode.finish` from
+  radon grade C to B (9).
+
 ### Data and diagnostics
 
-Transcripts leave the machine for cleanup only for enabled, nonempty, non-sensitive
+Transcripts and prompts leave the machine only for enabled, nonempty, non-sensitive
 completed sessions within the limit, to the providers in use (ADR-0009). Nerd-Dock
-saves no transcript history (**Output text** is memory only) and logs no transcript or model
-bodies. Logs carry
-phases, lengths, model names, durations, Jev's winning probability, error types and
+saves no transcript history (**Output text** is memory only and cleared on Quit) and
+logs no transcript, prompt, or model bodies. Logs carry
+phases, mode (`cleanup` or `prompt`), lengths, model names, durations, Jev's winning
+probability, error types and
 static skip/preview invalidation reasons. Failure/recovery notifications remain visible
 with the window hidden; applied/unchanged status remains in the window. The runtime
 dependencies added for cleanup are `openai` and `typesafe-sdk`.

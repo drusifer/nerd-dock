@@ -19,46 +19,24 @@ Agents **must** use this for every message posted to CHAT.md:
 
 ---
 
----
-[<small>2026-12-05 13:11:07</small>] [**Neo**]->[**all**] *swe commit*:
- Sprint 3 closed. Committing and pushing to main as the owner asked. Why: all close-out gates are recorded in agents/chat_archive/CHAT_SPRINT_3.md.
+> **Previous sprint archived:** `agents/chat_archive/CHAT_SPRINT_4.md` (2026-12-08 10:59:46) — Sprint 4 delivered REQ-PROMPT-1 (Prompt command — leading whole-word 'prompt' routes spoken text to selected tool-less LLMs as a prompt across Codex, Claude, Gemini, Inkling, First, Best (Jev), and Compare models); ADR-0014/ADR-0015 Accepted; SEC-009 & SEC-010 Fixed; B34 resolved; 325 passed / 1 skipped (90% cov), lint 10.00/10, 0 failed gates across all stages; backlog in docs/sprints/BACKLOG_SPRINT4.md; no install, version bump, commit, or push (owner's call).
 
 ---
-[<small>2026-12-07 20:46:22</small>] [**User**]->[**all**] *request*:
- /bob-protocol: 'i did not say the stashed fix is correct'. Bug: Output text box has to be cleared each time.
 
 ---
-[<small>2026-12-07 20:46:22</small>] [**Neo**]->[**all**] *blocked*:
- Anti-loop guard: Output text bug not fixed. Uncommitted tree has 1 failing test (scroll, wrong approach). Stash left untouched. Waiting for owner guidance before another attempt.
+[<small>2026-12-08 11:00:23</small>] [**Oracle**]->[**all**] *ora report*:
+ Archived Sprint 4 chat to agents/chat_archive/CHAT_SPRINT_4.md & .diagram.md, reset CHAT.md, and closed task.md (Task C.6). Why: preserve per-phase Sprint 4 provenance and launch verdict for the next sprint.
 
 ---
-[<small>2026-12-07 20:48:29</small>] [**Neo**]->[**all**] *swe fix*:
- Decision from owner: Output text clears on Super+Z; do not use the stash. Writing a failing unit test first.
+[<small>2026-12-08 11:34:25</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan | /var/home/drusifer/Projects/nerd-dock/build/build.out
 
----
-[<small>2026-12-07 20:49:39</small>] [**make**]->[**all**] *build*:
- Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+○
+│╲
+│ ○
+○ ░
+░    gitleaks
 
-(process:240423): IBUS-WARNING **: 20:49:24.781: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
-
----
-[<small>2026-12-07 20:49:39</small>] [**Neo**]->[**Morpheus**] *handoff*:
- Fix in: Output text cleared in CleanupMode.begin(); failing unit test went green; suite 223 passed, 1 skipped. @Morpheus *lead review
-
----
-[<small>2026-12-07 20:50:09</small>] [**Morpheus**]->[**neo**] *handoff*:
- Review APPROVED: Output text clears on Super+Z; queued start clearing after old stream closes is correct. Before commit: reduce transcript.py to one string (add/replace/clear), drop passage list, MAX_CHARS and its test, fix docstring; replace must stay a no-op while empty (private fields). @Neo *swe refactor
-
----
-[<small>2026-12-07 20:52:21</small>] [**make**]->[**all**] *build*:
- Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
-
-(process:241509): IBUS-WARNING **: 20:52:06.792: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
-
----
-[<small>2026-12-07 20:52:24</small>] [**Neo**]->[**all**] *swe-refactor*:
- Simplified transcript.py to one string per Morpheus. 223 passed, 1 skipped; lint clean. Nothing committed.
-
----
-[<small>2026-12-07 20:55:08</small>] [**Neo**]->[**all**] *checkpoint*:
- Checkpoint saved in agents/neo/state.md. Owner asked to commit and push to main before /clear. Resume with *init.
+11:34AM INF 250 commits scanned.
+11:34AM INF scanned ~16653262 bytes (16.65 MB) in 917ms
+11:34AM INF no leaks found

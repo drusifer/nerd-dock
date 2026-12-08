@@ -6,13 +6,13 @@ ask `@Tank *devops sdlc <what and why>` — the mechanism and this document chan
 
 ## 1. Toolchain
 
-| | Python (app) | GJS / JavaScript (Shell extension, from Sprint 1 Phase 5) |
+| | Python (app) | GJS / JavaScript (Shell extension — planned, not yet built) |
 |---|---|---|
-| Runtime version | OS interpreter (`python3`, `requires-python >=3.10` in `pyproject.toml`); not pinned in mise (see section 9) | GJS bundled with `gnome-shell` 51; `shell-version` in the extension's `metadata.json` |
-| Manifest | `pyproject.toml` | `extension/nerd-dock@drusifer.github.io/metadata.json` |
-| Lockfile | None — runtime dependencies and dev tools use lower bounds; the app is installed via pipx on user machines | None — no third-party JavaScript dependencies |
-| Package manager | `pip` in a venv created with `--system-site-packages` | None; installed with `gnome-extensions` |
-| Local environment | `venv/` (gitignored) | `~/.local/share/gnome-shell/extensions/` (installed copy) |
+| Runtime version | OS interpreter (`python3`, `requires-python >=3.10` in `pyproject.toml`); not pinned in mise (see section 9) | Planned: GJS bundled with `gnome-shell` 51 (not yet built; no `extension/` directory exists in this repository) |
+| Manifest | `pyproject.toml` | Planned: `extension/nerd-dock@drusifer.github.io/metadata.json` (absent — not yet created) |
+| Lockfile | None — runtime dependencies and dev tools use lower bounds; the app is installed via pipx on user machines | None — no third-party JavaScript dependencies planned |
+| Package manager | `pip` in a venv created with `--system-site-packages` | Planned: none; install via `gnome-extensions` once built |
+| Local environment | `venv/` (gitignored) | Planned: `~/.local/share/gnome-shell/extensions/` (not yet installed) |
 
 Other required tools: `task` 3 and `gitleaks` 8 — pinned in `mise.toml`, installed by `mise install`.
 OS packages (not installable by mise): `python3-gobject gtk4 libadwaita ibus-libs pulseaudio-utils
@@ -175,7 +175,15 @@ None — everything runs locally. A future pipeline must call the same `make` ta
   neither of them installed. To check that `pyproject.toml` is complete, rebuild a copy of
   the tree with `PYTHONNOUSERSITE=1 make setup test lint`.
 - **Complexity is report-only:** `radon cc` in `lint` prints grades but never fails.
-  `Dictation.sync` and `CleanupMode.finish` are grade C.
+  Only `Dictation.sync` remains grade C (`CleanupMode.finish` was reduced to grade B
+  in Sprint 4).
+- **Locked-screen Wayland GTK test flake:** real-GTK widget tests in
+  `tests/test_cleanup_window.py` that wait on switch animation or frame-clock scroll
+  (`test_real_cleanup_action_persists_and_is_independent`,
+  `test_transcript_view_scrolls_to_top_on_replacement_and_bottom_on_append`) fail while
+  the GNOME screen saver/lock screen is active because Wayland pauses or throttles
+  frame callbacks. Run displayless (`env -u DISPLAY -u WAYLAND_DISPLAY XDG_RUNTIME_DIR=<empty>`)
+  or with the desktop unlocked.
 - **Python dependencies are neither locked nor audited**, and `security-scan` reads git
   history only (SEC-007, `agents/switch/findings/`).
 - **Historical GTK test gap:** the earlier 13 `tests/test_ui.py` failures belonged
@@ -201,4 +209,4 @@ Run by Tank at sprint close (`*devops sdlc-check`):
 7. `make run` starts and the window appears (needs a desktop session).
 
 ---
-*Last verified: 2026-12-05 by Tank, Sprint 3 close sdlc-check of the uncommitted tree on eb8cfe6: conforms. Rebuilt from a copy of the tracked and untracked non-ignored files in fedora-toolbox-45 (Python 3.15.2) with `PYTHONNOUSERSITE=1`: setup passed, installing every declared dependency into the new venv; tests 202 passed, 1 skipped, 88% coverage (also with an empty `HOME`); lint passed. Direct third-party imports (`gi` from the OS; `msgpack`, `openai`, `typesafe_sdk`, `websockets`; `pytest` in tests) are all declared. `security-scan` in the checkout: 224 commits, no leaks. Step 7: the owner ran and confirmed the app live this sprint; Tank did not run `run` or `install`, and ran `distclean` only in a copy. No fresh OS/bootstrap install claimed. No commit or push.*
+*Last verified: 2026-12-08 by Tank, Sprint 4 close sdlc-check of the uncommitted tree on 4f139b5: conforms. Rebuilt from a clean copy of tracked and untracked non-ignored files in fedora-toolbox-45 (Python 3.15.2) with `PYTHONNOUSERSITE=1`: `distclean` cleared caches/venv; `setup` passed (installing every declared dependency into the new venv, idempotent on second run); displayless `test` (empty `HOME`, no display) passed 304 passed, 22 skipped, 78% coverage; `lint` passed (ruff, radon with `CleanupMode.finish` B(9) and only `Dictation.sync` C(14), vulture, bandit, pylint duplicate-code 10.00/10). On the desktop display while GNOME ScreenSaver was active (`GetActive=true`), clean-copy `test` hit 323 passed, 2 failed, 1 skipped (89% cov) on the two frame-clock-dependent GTK widget tests (see section 9); Trin verified 325 passed, 1 skipped (90% cov) on the unlocked display earlier in Sprint 4. Direct third-party imports (`gi` from OS; `msgpack`, `openai`, `typesafe_sdk`, `websockets`; `pytest` in tests) are all declared. `security-scan` in the checkout: 247 commits, no leaks. Step 7: Tank did not run `make run` or `make install` (release actions owned by the user), and ran `distclean` only in a copy. No fresh OS/bootstrap install claimed. No commit or push. Section 1 updated 2026-12-08 (`B34` truth fix): marked GJS / JavaScript Shell extension column planned / not yet built (no `extension/` directory in repo).*

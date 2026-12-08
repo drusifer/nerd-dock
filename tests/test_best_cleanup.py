@@ -12,9 +12,12 @@ from nerd_dock.best_cleanup import NAME, BestCleaner
 from nerd_dock.cleanup import CleanupError
 from nerd_dock.cleanup_mode import CleanupMode
 from nerd_dock.comparison import Comparison
-from nerd_dock.jev_judge import JevJudge
+from nerd_dock.jev_judge import PROMPT_QUESTION, JevJudge
 from nerd_dock.model_choice import ModelChoice
+from nerd_dock.model_race import Race
 from nerd_dock.model_switches import ModelSwitches
+from nerd_dock.prompt_command import CLEANUP, PROMPT
+from nerd_dock.text_diff import SAME
 
 
 def model(name, answer=None, error=None):
@@ -54,7 +57,7 @@ class TestBestCleaner(Case):
         best = self.best(self.a, self.b, model("C", "One. "))
         self.assertEqual(best.clean("one two", "Dear Sam,"), "Two.")
         self.judge.pick.assert_called_once_with(
-            "one two", "Dear Sam,", ["One.", "Two."]
+            "one two", "Dear Sam,", ["One.", "Two."], mode=CLEANUP
         )
         a, b, c = best.candidates("one two")
         self.assertEqual((a.score, b.score, c.score), (0.2, 0.8, 0.2))
@@ -111,7 +114,7 @@ class TestBestCleaner(Case):
         release = threading.Event()
         self.addCleanup(release.set)
         slow = model("Slow")
-        slow.clean.side_effect = lambda *_: release.wait(5) and "Late."
+        slow.clean.side_effect = lambda *_, **__: release.wait(5) and "Late."
         best = self.best(slow, self.b, patience=0.05)
         self.assertEqual(best.clean("two"), "Two.")
         self.assertIn("Too slow", best.candidates("two")[0].error)
@@ -121,7 +124,7 @@ class TestBestCleaner(Case):
         release = threading.Event()
         self.addCleanup(release.set)
         slow = model("A")
-        slow.clean.side_effect = lambda *_: release.wait(5) and "Late."
+        slow.clean.side_effect = lambda *_, **__: release.wait(5) and "Late."
         best = self.best(slow, self.b, patience=0.05)
         comparison = Comparison(
             (slow, self.b),
@@ -134,6 +137,74 @@ class TestBestCleaner(Case):
         report = comparison.start("two", "")
         report(0.1, best.clean("two"), None)
         self.assertEqual(comparison.results[0].summary, "Too slow to be judged.")
+
+    def test_prompt_mode_judges_distinct_answers_without_context_and_logs_mode(self):
+        self.judge.pick.return_value = (1, [0.25, 0.75])
+        best = self.best(self.a, self.b)
+        with (
+            self.assertLogs("nerd_dock.best_cleanup", "INFO") as best_logs,
+            self.assertLogs("nerd_dock.model_race", "INFO") as race_logs,
+        ):
+            picked = best.clean("explain TCP", "secret field text", mode=PROMPT)
+        self.assertEqual(picked, "Two.")
+        self.a.clean.assert_called_once_with("explain TCP", "", mode=PROMPT)
+        self.b.clean.assert_called_once_with("explain TCP", "", mode=PROMPT)
+        self.judge.pick.assert_called_once_with(
+            "explain TCP", "", ["One.", "Two."], mode=PROMPT
+        )
+        self.assertEqual(best.candidates("explain TCP", CLEANUP), ())
+        a, b = best.candidates("explain TCP", PROMPT)
+        self.assertEqual((a.picked, b.picked, b.score), (False, True, 0.75))
+        best_log_text = "\n".join(best_logs.output)
+        race_log_text = "\n".join(race_logs.output)
+        self.assertIn("mode=prompt", best_log_text)
+        self.assertIn("mode=prompt", race_log_text)
+        self.assertNotIn("TCP", best_log_text + race_log_text)
+        self.assertNotIn("secret", best_log_text + race_log_text)
+
+    def test_prompt_mode_single_distinct_answer_skips_jev(self):
+        best = self.best(self.a, model("B", "One."))
+        self.assertEqual(best.clean("explain TCP", "ctx", mode=PROMPT), "One.")
+        self.judge.pick.assert_not_called()
+        self.assertEqual(
+            best.verdict, "Only one distinct answer (A, B); Jev was not asked."
+        )
+        for candidate in best.candidates("explain TCP", PROMPT):
+            self.assertEqual(
+                (candidate.score, candidate.picked, candidate.note),
+                (None, False, "Jev not asked"),
+            )
+
+    def test_prompt_mode_jev_failure_does_not_substitute_and_marks_not_scored(self):
+        self.judge.pick.side_effect = CleanupError("Jev failed (Timeout).")
+        best = self.best()
+        with self.assertRaisesRegex(CleanupError, "Jev failed"):
+            best.clean("explain TCP", mode=PROMPT)
+        candidates = best.candidates("explain TCP", PROMPT)
+        self.assertEqual([c.cleaned for c in candidates], ["One.", "Two."])
+        self.assertTrue(all(c.note == "not scored" for c in candidates))
+
+    def test_prompt_mode_no_answer_uses_prompt_wording_and_validates_mode(self):
+        best = self.best(model("A", error=CleanupError("no")))
+        with self.assertRaisesRegex(
+            CleanupError, r"No model returned an answer\. Original text kept\."
+        ):
+            best.clean("explain TCP", mode=PROMPT)
+        with self.assertRaises(ValueError):
+            best.clean("explain TCP", mode="bad")
+        with self.assertRaises(ValueError):
+            best.candidates("explain TCP", "bad")
+        with self.assertRaises(ValueError):
+            Race((self.a,), "explain TCP", "", "bad")
+
+    def test_cancel_clears_cached_latest_and_cancels_judge(self):
+        best = self.best(self.a, model("B", "One."))
+        self.assertEqual(best.clean("secret prompt", mode=PROMPT), "One.")
+        self.assertEqual(len(best.candidates("secret prompt", PROMPT)), 2)
+        best.cancel()
+        self.assertEqual(best.candidates("secret prompt", PROMPT), ())
+        self.assertIsNone(best._latest)
+        self.judge.cancel.assert_called_once()
 
 
 class TestComparisonBoxes(Case):
@@ -187,6 +258,23 @@ class TestComparisonBoxes(Case):
         report(0.0, "", "Dictation is too long.")
         self.assertIn("too long", comparison.results[0].summary)
 
+    def test_best_prompt_mode_scores_plain_boxes_without_duplicate_calls(self):
+        self.judge.pick.return_value = (1, [0.1, 0.9])
+        comparison = self.comparison(NAME)
+        best = comparison._groups[NAME]
+        report = comparison.start("One.", "secret context", mode=PROMPT)
+        report(1.0, best.clean("One.", "secret context", mode=PROMPT), None)
+        a, b = comparison.results
+        self.assertEqual((a.name, b.name, self.jobs), ("A", "B", []))
+        self.assertEqual(a.diff, ((SAME, "One."),))
+        self.assertEqual(b.diff, ((SAME, "Two."),))
+        self.assertNotIn("No changes", a.summary)
+        self.assertIn("Jev 10%", a.summary)
+        self.assertIn("\N{WHITE MEDIUM STAR} Jev 90%", b.summary)
+        self.assertEqual((a.picked, b.picked), (False, True))
+        self.a.clean.assert_called_once_with("One.", "", mode=PROMPT)
+        self.b.clean.assert_called_once_with("One.", "", mode=PROMPT)
+
 
 class TestJevJudge(Case):
     def setUp(self):
@@ -236,6 +324,50 @@ class TestJevJudge(Case):
             self.assertFalse(self.jev.available)
             self.key_file.write_text("TYPESAFE_API_KEY=abc\n")
             self.assertTrue(self.jev.available)
+
+    def test_prompt_mode_uses_prompt_question_and_excludes_rules_and_context(self):
+        answer = MagicMock(
+            choice="candidate_1",
+            probabilities={"candidate_1": 0.8, "candidate_2": 0.2},
+        )
+        self.client.system_one.return_value.answers = {"best": answer}
+        with (
+            patch(
+                "nerd_dock.jev_judge.current_rules",
+                side_effect=AssertionError("rules.txt must not be read in prompt mode"),
+            ),
+            patch("nerd_dock.jev_judge.known_names", return_value=["Kyutai"]),
+        ):
+            result = self.jev.pick(
+                "explain TCP",
+                "secret focused field text",
+                ["TCP is reliable.", "TCP uses handshakes."],
+                mode=PROMPT,
+            )
+        self.assertEqual(result, (0, [0.8, 0.2]))
+        request = self.client.system_one.call_args.kwargs
+        self.assertEqual(request["questions"]["best"].instructions, PROMPT_QUESTION)
+        self.assertEqual(
+            request["state"],
+            {"prompt": "explain TCP", "speakers_names_and_terms": ["Kyutai"]},
+        )
+        self.assertNotIn("editing_rules", request["state"])
+        self.assertNotIn("context_already_in_field", request["state"])
+        self.assertNotIn("transcript", request["state"])
+
+    def test_invalid_mode_raises_value_error_without_calling_client(self):
+        with self.assertRaises(ValueError):
+            self.jev.pick("hello", "", ["a", "b"], mode="invalid")
+        self.client.system_one.assert_not_called()
+
+    def test_prompt_mode_fails_loud_on_invalid_names_file(self):
+        with patch(
+            "nerd_dock.jev_judge.known_names",
+            side_effect=CleanupError("names.txt cannot be read."),
+        ):
+            with self.assertRaisesRegex(CleanupError, "names.txt cannot be read"):
+                self.jev.pick("explain TCP", "", ["a", "b"], mode=PROMPT)
+        self.client.system_one.assert_not_called()
 
 
 class TestCleanupModeWithBest(Case):

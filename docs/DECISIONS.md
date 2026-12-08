@@ -401,3 +401,115 @@ notify once. `CleanupError` lives in its own module so settings code need not im
 - **Costs or risks:** the rule is not yet applied everywhere. `model_choice.py` falls back to
   Codex silently; failed saves of the model choice and compare switch are only logged; a
   dangling `names.txt` symlink counts as no file (backlog).
+
+## ADR-0014: Dispatch prompt mode via an explicit `mode` parameter on the shared adapter contract
+
+*   **Status**: Accepted
+*   **Deciders**: Morpheus
+*   **Date**: 2026-12-08
+*   **Consulted**: Smith (Gate 2), Switch (Gate 2b)
+*   **Related**: ADR-0008, ADR-0009; `REQ-PROMPT-1`; `docs/sprints/USER_STORIES_SPRINT4.md`; `docs/sprints/ARCH_SPRINT4.md`
+
+### Context and problem
+
+`REQ-PROMPT-1` adds voice-triggered prompt evaluation (`prompt ...`) across all four LLM adapters
+(`AgyCleaner`, `ClaudeCleaner`, `CodexCleaner`, `InklingCleaner`), `ModelChoice`, `FirstCleaner`,
+`BestCleaner`, `JevJudge`, and `Comparison`, while keeping ordinary cleanup, recipient controls
+(ADR-0009), and single-commit preview delivery (ADR-0007, SEC-004) intact.
+
+### Decision drivers
+
+- Uniform behavior across single models, **First**, **Best (Jev)**, and **Compare models** without
+  duplicating orchestration, race/patience logic, timeouts, or error sanitization.
+- Explicit mode propagation at every call boundary so a prompt passage can never silently default
+  to cleanup (or vice versa).
+- Keep `CleanupMode` complexity low (radon grade <= B) and preserve backwards-compatible default
+  arguments for cleanup-only callers.
+
+### Considered options
+
+| Option | Benefits | Costs / risks | Outcome |
+|---|---|---|---|
+| Explicit `mode: Mode = "cleanup"` keyword parameter on `clean()`, `pick()`, `start()`, `candidates()`, and `Race` | Zero duplicated race/timeout/sanitization logic across 8 classes; explicit at every call site; defaults preserve cleanup callers | Small signature update across adapters, orchestrators, and a few strict mock assertions | Chosen |
+| Parallel `prompt()` / `pick_prompt()` methods on every adapter, group, judge, and comparison | Separate static call paths | Duplicates length checks, locking, patience/race loops, and error handling across 8 classes (or adds boilerplate forwarding wrappers) | Rejected |
+| Separate prompt subsystem (`PromptMode` + parallel adapters/comparison) | Zero edits to cleanup classes | Duplicates IBus preview ownership, worker scheduling, warm CLI process management, and UI wiring; risks double-calling models or diverging security guards | Rejected |
+
+### Decision
+
+Introduce a pure `nerd_dock/prompt_command.py` module defining `CLEANUP = "cleanup"`,
+`PROMPT = "prompt"`, `ParsedCommand`, `parse_command()`, and `PROMPT_INSTRUCTIONS`. Extend the
+shared contract with an explicit `mode: Mode = CLEANUP` parameter on `clean()`, `JevJudge.pick()`,
+`Comparison.start()`, `Race`, and `candidates()` (keying group caches by `(text, mode)`). Every
+orchestrator propagates `mode=mode` explicitly to its callees.
+
+### Consequences
+
+- **Expected benefit:** one orchestration, timeout, recipient, and tool-less enforcement pipeline
+  serves both cleanup and prompt evaluation with minimal code and low cyclomatic complexity.
+- **Costs or risks:** `clean()` now serves two task modes distinguished by `mode`; callers must
+  pass `mode` explicitly rather than relying on the default when forwarding requests (enforced by
+  mode-propagation unit tests across all adapters, groups, Jev, and Comparison).
+
+## ADR-0015: Prompt-mode trust boundary, warm-adapter isolation, and plain response display
+
+*   **Status**: Accepted
+*   **Deciders**: Morpheus
+*   **Date**: 2026-12-08
+*   **Consulted**: Smith (Gate 2), Switch (Gate 2b)
+*   **Related**: ADR-0007, ADR-0009, ADR-0011, ADR-0013, ADR-0014, SEC-004, SEC-009, SEC-010; `docs/sprints/ARCH_SPRINT4.md`
+
+### Context and problem
+
+In cleanup mode, both the spoken transcript and surrounding field context are quoted as untrusted
+data under `rules.txt`. In prompt mode, dictated speech intentionally becomes instructions for
+the model to evaluate. Reusing cleanup inputs, warm server profiles, or character-diff views would
+create indirect prompt injection risks, cross-mode instruction leakage, false refusals, and noisy
+slow UI diffs.
+
+### Decision drivers
+
+- Prevent untrusted text already in the focused editor, browser, or terminal from hijacking a
+  spoken prompt.
+- Guarantee cleanup passages never inherit prompt instructions (and vice versa), including on warm
+  persistent servers (`agy acp` and `codex app-server`).
+- Keep `names.txt` useful for misheard proper nouns in spoken prompts with fail-loud validation
+  (ADR-0013) and zero secret or body logging.
+- Keep prompt answers immediately readable in both **Output text** and **Compare models** cells
+  without GTK-thread diff overhead or extra window controls.
+
+### Considered options
+
+| Option | Benefits | Costs / risks | Outcome |
+|---|---|---|---|
+| Exclude field `context` and `rules.txt` in prompt mode; keep `names.txt` as JSON data | Eliminates indirect prompt injection from field contents and false refusals from cleanup rules; preserves proper-noun spelling | Prompts cannot reference surrounding text already in the box ("summarize what's above") | Chosen |
+| Send field `context` in prompt mode as reference | Enables "edit/summarize above" prompts | Untrusted browser/terminal/email text can inject instructions into an active prompt evaluation | Rejected |
+| Reset warm `agy acp` process on profile/mode change; keep warm `codex app-server` via per-thread `baseInstructions` | Hard process + namespace isolation for Gemini without a second ~255 MiB server; zero restart latency for Codex | ~0.8 s cold restart on Gemini when alternating cleanup ↔ prompt (well within 20 s deadline) | Chosen |
+| Run two persistent warm `agy acp` processes (one cleanup, one prompt) | No mode-switch restart | Doubles idle memory (~510 MiB) and doubles temporary namespace/process lifecycle complexity | Rejected |
+| Render prompt answers as plain scrollable text (`diff=()` in narrow mode; `((SAME, answer),)` in Compare cells) | Readable multi-line output, O(1) GTK rendering, reuses `ComparePane` click-to-choose/copy/scroll with zero new widgets | `Result.diff` carries a plain `SAME` run for prompt cells (already used for unchanged cleanup) | Chosen |
+| Diff prompt answers against the spoken prompt | Reuses cleanup diff path unchanged | Red/green strikethrough noise over unrelated prose and O(N²) GTK-thread `SequenceMatcher` cost | Rejected |
+
+### Decision
+
+1. **Input filtering (defense in depth):** In `PROMPT` mode, `CleanupMode._launch` passes
+   `context=""`, and both `request_text()` and `JevJudge.pick()` unconditionally omit field
+   context and `rules.txt` / `rubric.RULES`. `names.txt` remains included as JSON-encoded data
+   with fail-loud `CleanupError` validation. Private/password fields short-circuit before
+   `parse_command()`.
+2. **Warm-adapter isolation:** `AgyCleaner` tracks the full written profile (mode-specific
+   frontmatter description + `instructions(mode)`) and resets its process and temporary namespace
+   whenever the profile changes, keeping identical strict tool-less `_SETTINGS` and frontmatter
+   restrictions. `CodexCleaner` keeps its warm server and passes `instructions(mode)` per
+   ephemeral `thread/start`. `ClaudeCleaner` and `InklingCleaner` remain per-passage isolated.
+3. **Plain response display & mode-specific copy:** Prompt answers skip the `"No edits needed."`
+   shortcut, set `CleanupMode.diff = ()` (showing the answer in **Output text**, scrolled to line
+   1 on full replacement), show `((SAME, answer),)` in `ComparePane` cells, and use distinct
+   prompt UI copy (`"Evaluating prompt…"`, `"Answer inserted."`, `"Copy answer"` on recovery).
+
+### Consequences
+
+- **Expected benefit:** strong isolation between cleanup and prompt modes, zero indirect injection
+  from unfocused/surrounding editor text, zero GTK diff cost for long multi-line answers, and zero
+  new window controls on the 420 px layout.
+- **Costs or risks:** alternating between cleanup and prompt on Gemini pays one ~0.8 s warm-server
+  restart; prompts are strictly single-turn and cannot read text already in the focused field.
+

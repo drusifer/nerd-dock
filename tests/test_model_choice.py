@@ -29,3 +29,17 @@ class TestModelChoice(unittest.TestCase):
             choice.cancel()
             for model in models:
                 model.cancel.assert_called_once()
+
+    def test_forwards_prompt_mode_and_rejects_unknown_mode(self):
+        from nerd_dock.prompt_command import CLEANUP, PROMPT
+
+        models = [cleaner(n) for n in ("Gemini", "Claude", "Codex")]
+        with tempfile.TemporaryDirectory() as directory:
+            choice = ModelChoice(models, Path(directory) / "cleanup-model")
+            self.assertEqual(choice.clean("explain TCP", "ctx", mode=PROMPT), "Codex")
+            models[2].clean.assert_called_once_with("explain TCP", "ctx", mode=PROMPT)
+            models[2].clean.reset_mock()
+            self.assertEqual(choice.clean("hi", "ctx", mode=CLEANUP), "Codex")
+            models[2].clean.assert_called_once_with("hi", "ctx", mode=CLEANUP)
+            with self.assertRaises(ValueError):
+                choice.clean("hi", mode="invalid")

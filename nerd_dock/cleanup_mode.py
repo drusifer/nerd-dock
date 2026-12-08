@@ -9,12 +9,34 @@ from pathlib import Path
 from queue import Empty, Full, Queue
 
 from nerd_dock.cleanup import MAX_INPUT_CHARS, CleanupError
+from nerd_dock.prompt_command import CLEANUP, PROMPT, Mode, parse_command
 from nerd_dock.text_diff import changes
 from nerd_dock.transcript import Transcript
 
 logger = logging.getLogger("nerd_dock.cleanup_mode")
 
 UNAVAILABLE = "Cleanup model not set up. Sign in to its CLI, or add its API key."
+
+_COPY: dict[Mode, dict[str, str]] = {
+    CLEANUP: {
+        "working": "Cleaning text…",
+        "applied": "Cleanup applied.",
+        "recovery": "Original text kept. The cleaned text is in Output text.",
+        "moved_on": "You had moved on: the cleaned text is in Output text.",
+        "unexpected": (
+            "Cleanup failed. Check the model's sign-in; original text kept."
+        ),
+        "chosen": "Copied {whose} text and put it in Output text. Paste to use it.",
+    },
+    PROMPT: {
+        "working": "Evaluating prompt…",
+        "applied": "Answer inserted.",
+        "recovery": "Original text kept. The answer is in Output text.",
+        "moved_on": "You had moved on: the answer is in Output text.",
+        "unexpected": ("Prompt failed. Check the model's sign-in; original text kept."),
+        "chosen": "Copied {whose} answer and put it in Output text. Paste to use it.",
+    },
+}
 
 
 def background(job: Callable[[], None]) -> None:
@@ -29,6 +51,8 @@ class Session:
     enabled: bool
     token: object = None
     text: str = ""
+    input_text: str = ""
+    mode: Mode = CLEANUP
     overflow: bool = False
     closed: bool = False
     chosen: bool = False  # the owner picked a version; no later answer overrides it
@@ -67,6 +91,7 @@ class CleanupMode:
         self._busy = False
         self._closed = False
         self._results: Queue = Queue(maxsize=1)
+        self.mode: Mode = CLEANUP
         self.error: str | None = None
         self.status = ""
         self.result = ""
@@ -141,6 +166,7 @@ class CleanupMode:
         self._sessions.append(session)
         self._latest = session
         self._pending = None
+        self.mode = CLEANUP
         self.error = None
         self.status = ""
         self.result, self.diff = "", ()
@@ -148,6 +174,13 @@ class CleanupMode:
         if self.comparison:
             self.comparison.clear()
         return session
+
+    def _is_private(self, session: Session) -> bool:
+        """Check both sticky token state and live focused-field privacy."""
+        return (
+            getattr(session.token, "sensitive", False) is True
+            or getattr(self._entry, "private_field", False) is True
+        )
 
     def drain(self, session: Session) -> None:
         """Deliver queued words live on GTK's thread before testing completion."""
@@ -159,7 +192,7 @@ class CleanupMode:
             if self._closed:
                 continue
             # Kept even with nowhere to type it, but never from a password field.
-            if getattr(self._entry, "private_field", False) is not True:
+            if not self._is_private(session):
                 self.transcript.add(text)
             if session.enabled:
                 self._entry.commit_passage(session.token, text)
@@ -186,56 +219,103 @@ class CleanupMode:
         """The user submitted, typed or left: the field must not change any more."""
         return getattr(session.token, "abandoned", False) is True
 
+    def _skip_reason(self, session: Session, failed: bool) -> tuple[str, str] | None:
+        """Check stream, overflow, and privacy guards before command parsing."""
+        if failed:
+            return (
+                "stream_error",
+                "Cleanup skipped: final words were not confirmed. Original text kept.",
+            )
+        if session.overflow:
+            return (
+                "overflow",
+                "Cleanup skipped: dictation was too long. Original text kept.",
+            )
+        if self._is_private(session):
+            return (
+                "sensitive",
+                "Cleanup skipped in a private field. Original text kept.",
+            )
+        return None
+
+    def _skip_session(
+        self,
+        session: Session,
+        reason: str,
+        error: str,
+        *,
+        play_sound: bool = True,
+    ) -> None:
+        self._entry.invalidate_passage(session.token)
+        if reason == "sensitive":
+            self.transcript.clear()
+        self.error = error
+        logger.info("Cleanup phase=skipped reason=%s mode=%s", reason, session.mode)
+        if play_sound:
+            self._feedback(self.on_failed)
+
+    def _prepare_command(self, session: Session) -> bool:
+        """Parse a completed transcript and reject bare 'prompt' without a body."""
+        parsed = parse_command(session.text)
+        session.mode = parsed.mode
+        session.input_text = parsed.text
+        if session.mode == PROMPT and not session.input_text:
+            self.mode = PROMPT
+            self._skip_session(
+                session,
+                "empty_prompt",
+                "No prompt text followed 'prompt'. Original text kept.",
+            )
+            return False
+        return True
+
     def finish(self, session: Session, failed: bool = False) -> None:
         self.drain(session)
         session.closed = True
         if session in self._sessions:
             self._sessions.remove(session)
         if self._closed or session is not self._latest or not session.enabled:
-            logger.info("Cleanup phase=skipped reason=inactive_or_superseded")
+            logger.info(
+                "Cleanup phase=skipped reason=inactive_or_superseded mode=%s",
+                session.mode,
+            )
             return
-        if failed or session.overflow or getattr(session.token, "sensitive", False):
-            self._entry.invalidate_passage(session.token)
-            if failed:
-                reason = "stream_error"
-                self.error = (
-                    "Cleanup skipped: final words were not confirmed. "
-                    "Original text kept."
-                )
-            elif session.overflow:
-                reason = "overflow"
-                self.error = (
-                    "Cleanup skipped: dictation was too long. Original text kept."
-                )
-            else:
-                reason = "sensitive"
-                self.error = "Cleanup skipped in a private field. Original text kept."
-            logger.info("Cleanup phase=skipped reason=%s", reason)
-            if not failed:  # the stream already sounded its own failure
-                self._feedback(self.on_failed)
+        if skip := self._skip_reason(session, failed):
+            reason, error = skip
+            self._skip_session(session, reason, error, play_sound=not failed)
             return
         if not session.text.strip():
             self._entry.invalidate_passage(session.token)
             return
+        if not self._prepare_command(session):
+            return
         self._entry.seal_passage(session.token)
         if self._busy:
             self._pending = session
+            self.mode = session.mode
+            self.status = _COPY[session.mode]["working"]
         else:
             self._launch(session)
 
     def _launch(self, session: Session) -> None:
         self._busy = True
-        self.status = "Cleaning text…"
-        context = self._context(session)
+        self.mode = session.mode
+        self.status = _COPY[session.mode]["working"]
+        context = "" if session.mode == PROMPT else self._context(session)
+        text = session.input_text
         report = None
         if self.comparison:
-            report = self.comparison.start(session.text, context)
-        logger.info("Cleanup phase=started input_chars=%d", len(session.text))
+            report = self.comparison.start(text, context, mode=session.mode)
+        logger.info(
+            "Cleanup phase=started mode=%s input_chars=%d",
+            session.mode,
+            len(text),
+        )
 
         def work() -> None:
             started = time.monotonic()
             try:
-                value = self._cleaner.clean(session.text, context)
+                value = self._cleaner.clean(text, context, mode=session.mode)
                 error = None
             except CleanupError as exc:
                 value = ""
@@ -243,9 +323,11 @@ class CleanupMode:
             except Exception:
                 # The CLI's error/body may contain text or credentials.
                 value = ""
-                error = "Cleanup failed. Check the model's sign-in; original text kept."
+                error = _COPY[session.mode]["unexpected"]
             logger.info(
-                "Cleanup phase=model_finished elapsed_ms=%d output_chars=%d failed=%s",
+                "Cleanup phase=model_finished mode=%s elapsed_ms=%d "
+                "output_chars=%d failed=%s",
+                session.mode,
                 (time.monotonic() - started) * 1000,
                 len(value),
                 bool(error),
@@ -279,8 +361,12 @@ class CleanupMode:
         self._record(session, value)
         self.chosen, self.error, self.result = name, None, ""
         whose = f"{name}'s" if name else "this"
-        self.status = f"Copied {whose} text and put it in Output text. Paste to use it."
-        logger.info("Cleanup phase=chosen model=%s", name or "selected")
+        self.status = _COPY[session.mode]["chosen"].format(whose=whose)
+        logger.info(
+            "Cleanup phase=chosen model=%s mode=%s",
+            name or "selected",
+            session.mode,
+        )
 
     def _accept(self, session: Session, value: str, error: str | None) -> None:
         """Complete owned preview or finalize the original and offer recovery."""
@@ -293,37 +379,46 @@ class CleanupMode:
         self.error = error
         self.status = ""
         if error:
-            logger.info("Cleanup phase=skipped reason=model_error")
+            logger.info(
+                "Cleanup phase=skipped reason=model_error mode=%s", session.mode
+            )
             self._entry.invalidate_passage(session.token)
             self._feedback(self.on_failed)
             return
         if not value:
             return
-        if value.strip() == session.text.strip():
+        copy = _COPY[session.mode]
+        if session.mode == CLEANUP and value.strip() == session.text.strip():
             # Nothing improved: just drop the underline, with no "improved" sound.
             self._entry.invalidate_passage(session.token)
             self.status = self._with_verdict("No edits needed.")
             self.result, self.diff = "", ()
-            logger.info("Cleanup phase=applied changed=False")
+            logger.info("Cleanup phase=applied changed=False mode=%s", session.mode)
             return
         replacement = self._record(session, value)
         if self._entry.replace_passage(session.token, session.text, replacement):
-            self.status = self._with_verdict("Cleanup applied.")
-            logger.info("Cleanup phase=applied changed=True")
+            self.status = self._with_verdict(copy["applied"])
+            logger.info("Cleanup phase=applied changed=True mode=%s", session.mode)
             self.result = ""
             self._feedback(self.on_applied)
             return
         self._entry.invalidate_passage(session.token)
-        self.result = value
-        self.error = "Original text kept. The cleaned text is in Output text."
+        self.result = replacement if session.mode == PROMPT else value
+        self.error = copy["recovery"]
         logger.info(
-            "Cleanup phase=recovery reason=%s",
+            "Cleanup phase=recovery reason=%s mode=%s",
             getattr(session.token, "reason", "preview_unavailable"),
+            session.mode,
         )
         self._feedback(self.on_failed)
 
     def _record(self, session: Session, value: str) -> str:
-        """Put the cleaned passage in Output text; returns it as a field wants it."""
+        """Put the cleaned passage or prompt answer in Output text."""
+        if session.mode == PROMPT:
+            replacement = value.strip()
+            self.diff = ()
+            self.transcript.replace(replacement)
+            return replacement
         trailing = session.text[len(session.text.rstrip()) :]
         replacement = value.rstrip() + trailing
         self.diff = changes(session.text, value)
@@ -335,17 +430,22 @@ class CleanupMode:
         self.error, self.result = None, ""
         if error:
             self.status = error
-        elif not value or value.strip() == session.text.strip():
+        elif not value:
+            self.status = (
+                self._with_verdict("No edits needed.")
+                if session.mode == CLEANUP
+                else ""
+            )
+        elif session.mode == CLEANUP and value.strip() == session.text.strip():
             self.status = self._with_verdict("No edits needed.")
         else:
             self._record(session, value)
-            self.status = self._with_verdict(
-                "You had moved on: the cleaned text is in Output text."
-            )
+            self.status = self._with_verdict(_COPY[session.mode]["moved_on"])
         logger.info(
-            "Cleanup phase=kept_aside failed=%s reason=%s",
+            "Cleanup phase=kept_aside failed=%s reason=%s mode=%s",
             bool(error),
             getattr(session.token, "reason", ""),
+            session.mode,
         )
 
     def _with_verdict(self, status: str) -> str:
@@ -359,6 +459,14 @@ class CleanupMode:
         except Exception:
             logger.debug("Cleanup audio feedback unavailable.")
 
+    def _drain_results(self) -> None:
+        """Drop unread worker payloads from memory on shutdown."""
+        while True:
+            try:
+                self._results.get_nowait()
+            except Empty:
+                return
+
     def shutdown(self) -> None:
         """No late result may touch a field after Quit."""
         self._closed = True
@@ -367,6 +475,8 @@ class CleanupMode:
             session.closed = True
         self._sessions.clear()
         self._pending = self._latest = None
+        self._drain_results()
+        self.mode = CLEANUP
         self.result, self.diff = "", ()
         self.transcript.clear()
         try:

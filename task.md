@@ -1,206 +1,99 @@
-# Sprint 3 close record: cleanup choices (2026-12-05)
+# Sprint 4 Task Board: Prompt Command (`REQ-PROMPT-1`)
 
-Written at close, not planned in advance. The work was owner-driven and iterative.
-**Sprint Stage 1 was not run:** no Sprint 3 stories, Smith Gate 1 or 2, architecture
-gate, Switch design gate before implementation, Mouse plan or Morpheus plan review.
-No per-phase reviews or complexity levels either. ADR-0008..0013 were recorded after
-implementation, and Switch's `security gate (design)` line was posted at close-out.
-
-## Delivered
-
-- Selectable cleanup models (Codex by default, Claude, Gemini, Inkling), `Best (Jev)`
-  and `First`, with per-model checkboxes.
-- **Compare models** boxes with diffs, copy buttons and Jev scores; field text as context.
-- One ranked cleanup rubric with spoken punctuation; `names.txt` for proper nouns.
-- Hold-to-talk release also reported by the input method; status sounds, mic level
-  meter and name, faster stop.
-- Unreadable names or model switches are reported, not guessed around (not yet true
-  of the saved model choice: B1).
-- Sentence-by-sentence cleanup was added and then removed (ADR-0012).
-
-## Close-out gates
-
-- [x] Trin UAT: FAIL (D1), then PASS. 202 tests passed, 1 skipped; lint passed.
-- [x] Switch: no blocking findings; Low SEC-005..008. Reviewed before Neo's fixes.
-- [x] Morpheus: changes requested, then APPROVE of M1, M2 and SEC-005.
-- [x] Neo: close-out blockers fixed.
-- [x] Tank `sdlc-check`: conforms.
-- [x] Oracle groom, including M3/SEC-006 wording (no Morpheus or Switch re-check recorded).
-- [x] Smith: APPROVE from code, tests, docs and the owner's report; **not a live test**.
-- [x] Mouse retro: `docs/sprints/RETRO_SPRINT3.md`; `agents/mouse/sprint_log.md`.
-
-## Not done
-
-- [ ] Commit and push (owner asked; not done when this was written).
-- [ ] Cypher `*pm launch` and priorities (B1, B38, B39).
-- [ ] Oracle `*ora report SPRINT_3` after launch.
-- [ ] Oracle SDLC rubric TRUE=FAIL: SDLC section 1 describes a missing extension (B34).
-- [ ] Smith's `dictated-musing` lesson FAIL: no re-check recorded.
-
-**Open work:** `docs/sprints/BACKLOG_SPRINT3.md` (unscheduled).
+* **Goal**: When **Cleanup** is on and a completed dictation begins with the standalone word `prompt`, strip the trigger and evaluate the remaining text as a prompt across all four tool-less adapters (Codex, Claude, Gemini, Inkling), **First**, **Best (Jev)**, and **Compare models**. Deliver the answer once into the focused field (or safely into **Output text** with explicit copy recovery) while enforcing strict tool-less isolation, rules/field-context exclusion, per-passage isolation, privacy, and bounds.
+* **Tier**: Tier 1 (Major) — crosses every LLM adapter, multi-model orchestration, UI/recovery UX, and a primary security trust boundary.
+* **Branch**: `main` (per `docs/SDLC.md` §6; agents do not commit or push unless the owner asks).
+* **Status**: Complete (Sprint 4 Closed) — all Stage 0–3 tasks complete and chat archived to `agents/chat_archive/CHAT_SPRINT_4.md` / `.diagram.md`.
+* **Inputs & Gates Passed**:
+  * Stories: `docs/sprints/USER_STORIES_SPRINT4.md` (`STORY-NDOCK-11`..`14`) — Smith Gate 1 APPROVED (`rubric STORIES: OUT=S TEST=S FAIL=S SCOPE=S SIZE=A DESIGN=A`).
+  * Architecture: `docs/sprints/ARCH_SPRINT4.md` (`ADR-0014`, `ADR-0015`) — Smith Gate 2 APPROVED (`rubric ARCH: BOUND=S FLOW=S FAIL=S USER=S DECS=S FEAS=S`), with 3 non-blocking implementation notes woven into Phase 3.
+  * Security Design Gate 2b: Switch CLEAR (`security gate (design): No blocking findings`), with `SEC-009` (Medium) and `SEC-010` (Low) woven into Phases 1–3.
+  * Prior board archived to `docs/sprints/TASK_SPRINT3.md`.
 
 ---
 
-# Sprint 2 Task Board: Cleanup mode
+## Stage 0: SDLC Gate (Blocker)
 
-- **Goal:** Show dictated words in a native live inline preview with Cleanup on,
-  then commit corrected grammar after stopping through measured Gemini/`agy`.
-  Cleanup off retains immediate committed words. Add a separate
-  remembered Cleanup switch; preserve raw text whenever cleanup/replacement fails.
-- **Tier:** Tier 1 — CLI/service and asynchronous input-context boundaries.
-- **Branch:** `main`; no commit, push, version bump or installed-app replacement requested.
-- **Status:** Complete — source milestone launched; installed application and git/release actions unchanged.
-- **Stories / design:** `docs/sprints/USER_STORIES_SPRINT2.md`, ADR-0007.
-- **Prior sprint:** `docs/sprints/TASK_SPRINT1_PENDING_SNAPSHOT.md` preserves
-  unfinished Sprint 1 items as pending, not completed or silently discarded.
-- **Levels:** L1 bounded artifact; L2 connected files/known behavior;
-  L3 cross-boundary flow or external contract. No task requires L4 scope.
-- **Plan review:** Morpheus APPROVE, `rubric PLAN: SIZE=A GATE=A VERIF=A
-  ALIGN=A OWNER=A LEVEL=A` (2026-12-02). Reviews are separate bounded phases
-  so every coding increment still follows Trin → Switch → Morpheus.
+- [x] **Task 0.1 (`L1`):** Verify `docs/SDLC.md` exists and is current, and confirm Stage 1 planning gates (Smith Gate 1, Smith Gate 2, Switch Gate 2b) passed before Phase 1. (*Owner: Mouse | Trace: N/A — sprint governance gate | Verification: `test -f docs/SDLC.md` and Gate 1/2/2b verdicts in `agents/CHAT.md` — PASSED 2026-12-08*)
 
-## Stage 0: SDLC gate
+*Phase 0 (Build Environment) omitted:* Morpheus confirmed in `ARCH_SPRINT4.md` §7 that Sprint 4 adds no language, package manager, runtime version, Python dependency, OS package, external CLI, or Make/Task target (`docs/SDLC.md` §6 Routine change class; no Tank Phase 0 required).
 
-- [x] **0.1 (L1)** Verify existing SDLC and git/release policy. **Owner:** Mouse.
-  **Trace:** sprint governance. **Verification:** `docs/SDLC.md` read; build and
-  branch policies applied; existing test/lint/security targets remain unchanged.
-- [x] **0.2 (L2)** Story/design reviews. **Owner:** Morpheus. **Trace:** STORIES,
-  ARCH and security design gate. **Verification:** Smith Gate 1/Gate 2 and Switch
-  design verdicts in `agents/CHAT.md` and sprint design-review report.
+---
 
-## Phase 0 — Optional runtime prerequisite (`*spike`)
+## Sprint Execution Phases
 
-- [x] **P0.1 (L2)** Record `agy` runtime/auth requirements and source-only smoke
-  workflow; verify existing build mechanism. No download/installation or new
-  language/package manager. **Owner:** Tank. **Trace:** architecture §7.
-  **Verification:** SDLC records optional prerequisite, installed `agy --help`
-  contract and `agy models` discovery; no credential material committed.
-  **Evidence:** Tank documented optional runtime and verified agy 1.5.22;
-  Makefile/Taskfile/mise inspected unchanged, 2026-12-02. Full closeout still pending.
+### Task complexity levels
 
-## Phase 1 — Prove external contracts (`*spike`)
+Every executable task is assigned one level during planning (describing observable scope, dependencies, and uncertainty — not urgency, duration, importance, or persona rank). Separable work at different levels is split into distinct tasks.
 
-- [x] **P1.1 (L3)** Measure available Gemini cleanup models on synthetic text;
-  validate structured stdin/output, permission denial and cleanup of this feature's
-  own CLI records. **Owner:** Neo. **Trace:** NDOCK-9 AC6, architecture §5–6.
-  **Verification:** `agents/neo/agy_spike.md` records commands/options, timings,
-  output quality and actual storage limits; no unsupported no-history claim.
-- [x] **P1.2 (L3)** Prove IBus native-preview ownership and safe finalization using
-  synthetic data. **Owner:** Neo. **Trace:** NDOCK-9 AC2, NDOCK-10 AC3.
-  **Verification:** `agents/neo/input_rewrite_spike.md`; cached document deletion
-  rejected by SEC-004, prove native preedit and exactly-once commit in actual GTK.
-- [x] **P1.3 (L2)** Review findings; reconcile executable contracts and limitations
-  with architecture before acceptance. **Owner:** Morpheus. **Trace:** ADR-0007.
-  **Verification:** finding review in CHAT.md; supported behavior documented;
-  no automatic rewrite where safe validation cannot be proved.
+| Level | Observable task characteristics | Expected execution shape |
+|---|---|---|
+| **L1 — bounded** | One clear deliverable; known pattern; one component or artifact; no unresolved dependency or design choice. | Complete the deliverable directly; make the smallest relevant check; report the result. |
+| **L2 — multi-step** | Several connected steps or files within one bounded area; acceptance is clear; established patterns apply; limited dependencies. | Sequence the steps; verify the stated acceptance; mention any material assumption or dependency. |
+| **L3 — cross-boundary** | Multiple components/personas, an external interface, meaningful ambiguity, or a consequential trade-off. | Resolve or record the boundary/trade-off; coordinate required owners; verify integration and relevant failure cases. |
+| **L4 — systemic** | Broad or high-impact change spanning subsystems/teams, substantial uncertainty, migration, or difficult-to-reverse consequences. | Stage decisions and delivery; identify affected stakeholders and risks; define rollback/mitigation and evidence at each gate. |
 
-## Phase 2 — Implement cleanup adapter and safe entry (`*impl`)
+---
 
-- [x] **P2.1 (L3)** Tests first, then bounded `AgyCleaner` and token-scoped IBus
-  live preedit/cleaned commit/original finalization. Remove document deletion
-  entirely to fix SEC-004. **Owner:** Neo. **Trace:** NDOCK-9, NDOCK-10;
-  ADR-0007. **Verification:** `bobp make test ARGS="-k 'cleanup or passage'"`
-  red/green evidence and real-binary/IBus findings from Phase 1.
-- [x] **P2.2 (L2)** Verify adapter and entry criteria, including invalid results,
-  bounds/timeouts, focus/private contexts and exactly-once native preview finalization.
-  **Owner:** Trin. **Trace:** NDOCK-9 AC2/3/6; NDOCK-10 AC1/3/5/6.
-  **Verification:** targeted test evidence and UAT matrix results; do not rerun
-  unchanged tests solely to duplicate a count.
-- [x] **P2.3 (L3)** Security review of the adapter/IBus diff after Trin verification.
-  **Owner:** Switch. **Trace:** design threat model. **Verification:**
-  `security gate (phase 2): ...` with permission/storage/process and exact-span evidence.
+### Phase 1: Prompt Parser & Hardened Single-Model Adapters
+*Phase goal: Implement the prompt trigger parser, mode-aware shared instructions/payload/validation contracts, `ModelChoice` forwarding, and mode dispatch plus `SEC-009`/`SEC-010` hardening across Codex, Gemini (`agy`), Claude, and Inkling.*
 
-## Phase 3 — Adapter/entry review gate (`*review`)
+- [x] **Task 1.1 (`L2`):** TDD & implement `nerd_dock/prompt_command.py` (`Mode`, `CLEANUP`, `PROMPT`, `ParsedCommand`, anchored linear-time `_PROMPT_RE`, `parse_command()`, `PROMPT_INSTRUCTIONS`), mode-aware `instructions(mode)`, `request_text(text, context, mode)` (ignoring `context` and `rules.txt` in prompt mode; fail-loud `known_names()`), and `validated_text(response, mode)` in `nerd_dock/cleanup.py` (including fail-closed `mode in (CLEANUP, PROMPT)` validation and DEL `0x7F` / C1 `0x80`–`0x9F` control-char rejection per `SEC-010` #1), plus `ModelChoice.clean(..., mode=mode)` in `nerd_dock/model_choice.py`. Add full truth-table and 50k-char linear-time `_PROMPT_RE` unit tests. (*Owner: Neo | Trace: `STORY-NDOCK-11` AC1/AC2/AC4/AC5/AC6, `STORY-NDOCK-14` AC4/AC5; `ARCH_SPRINT4.md` §5.1–5.3, `ADR-0014`, `ADR-0015`; `SEC-010` (#1, 50k-char `_PROMPT_RE`) | Verification: `bobp make test ARGS="-k 'prompt_command or cleanup or model_choice'"` and `bobp make lint`*)
+- [x] **Task 1.2 (`L3`):** TDD & implement mode dispatch, per-passage isolation, and `SEC-009`/`SEC-010` hardening across all four external adapters:
+  * `nerd_dock/codex_server.py`: pass per-thread `baseInstructions=instructions(mode)` and `request_text(text, context, mode)`; apply all `SEC-009` fixes (expand `DISABLED` with `view_image`, `sleep_tool`, `remote_plugin`, `browser_use_external`, `in_app_browser`, `in_app_local_automation`, `skill_mcp_dependency_install`, `tool_call_mcp_elicitation`; add 7 `-c` overrides in `server_arguments()`; pass `developerInstructions=""` & `approvalsReviewer="user"` in `thread/start`; in `_ask()` reject `"id" in message`, filter by `threadId`, and enforce cumulative `MAX_BYTES` turn cap; pre-validate `request_text()` and use deadline-bounded `_io_lock`).
+  * `nerd_dock/cleanup.py` (`AgyCleaner`): mode-aware profile header, `self._profile` comparison with full process/temp-dir reset on mode/rules change, warm `prepare()` reuse, clear `self._profile = ""` in `_reset()`, and pre-compute `request_text()` before `_io_lock`/`_ready()` (`SEC-010` #6).
+  * `nerd_dock/other_models.py` (`ClaudeCleaner`): pass `mode`, add `"--permission-prompts", "none"`, pre-compute `request_text()` before temp dir/spawn, and cap stdout capture with process-group kill on overflow (`SEC-010` #3).
+  * `nerd_dock/tinker_cleanup.py` (`InklingCleaner`): pass `mode` with no tools, and clamp `logging.getLogger("openai").setLevel(logging.WARNING)` in `_create()` (`SEC-010` #2).
+  (*Owner: Neo | Trace: `STORY-NDOCK-11` AC1/AC5/AC6, `STORY-NDOCK-14` AC1/AC2/AC4/AC5; `ARCH_SPRINT4.md` §2, §4 Flow 3, §5.2–5.3, §6, `ADR-0014`, `ADR-0015`; `SEC-009`, `SEC-010` (#2, #3, #6) | Verification: `bobp make test` and `bobp make lint`, plus offline `codex app-server` `config/read` probe confirming `SEC-009` overrides with zero network calls*)
+- [x] **Task 1.3 (`L2`):** Phase 1 UAT (`*qa uat phase-1`): verify parser truth table (including 50k-char linear-time test), fail-loud `names.txt`, rules/context exclusion, C1/DEL & invalid-`mode` rejection, `OPENAI_LOG` clamp, Claude permission-prompt/stdout cap, `agy` warm mode-switch reset, and Codex `SEC-009` flags/bounds/offline `config/read` probe. Initialize and record Phase 1 results in `docs/sprints/UAT_PLAN_SPRINT4.md`. (*Owner: Trin | Trace: `STORY-NDOCK-11` AC1/AC2/AC5/AC6, `STORY-NDOCK-14` AC1/AC2/AC4/AC5; `SEC-009`, `SEC-010` (#1, #2, #3, #6) | Verification: `bobp make test && bobp make lint` + Phase 1 UAT verdict and evidence in `docs/sprints/UAT_PLAN_SPRINT4.md` and `agents/CHAT.md`*)
+- [x] **Task 1.4 (`L3`):** Phase 1 Security Review (`*sec review phase-1`, Gate 5a): review Phase 1 diff against the design threat model, verify `SEC-009` (including offline `codex app-server` `config/read` evidence) and `SEC-010` (#1, #2, #3, #6, 50k-char `_PROMPT_RE`) remediations, confirm gitleaks setup, and run secret scan. (*Owner: Switch | Trace: `STORY-NDOCK-14` AC1/AC2/AC4/AC5; `SEC-009`, `SEC-010` (#1, #2, #3, #6) | Verification: `bobp make security-scan` + `security gate (phase 1): ...` verdict line in `agents/CHAT.md`*)
+- [x] **Task 1.5 (`L2`):** Phase 1 Code Review (`*lead review phase-1`): verify architectural compliance with `ARCH_SPRINT4.md`, `ADR-0014`, `ADR-0015`, adapter bounds/isolation, and code quality. (*Owner: Morpheus | Trace: `STORY-NDOCK-11`, `STORY-NDOCK-14`; `ADR-0014`, `ADR-0015` | Verification: explicit Phase 1 code review verdict in `agents/CHAT.md`*)
 
-- [x] **P3.1 (L2)** Review boundedness, ownership and verified contract limitations.
-  **Owner:** Morpheus. **Trace:** ADR-0007. **Verification:** explicit phase-2
-  code-review verdict after Trin and Switch; no integration acceptance before pass.
+---
 
-## Phase 4 — Session orchestration and window toggle (`*impl`)
+### Phase 2: Multi-Model Orchestrators (`First`, `Best (Jev)`) & `Compare models`
+*Phase goal: Propagate `mode` across `Race`/`ModelGroup`, `FirstCleaner`, `BestCleaner`, `JevJudge`, and `Comparison`, including prompt-mode Jev judging without cleanup rules or field context, plain-text Compare output, metadata-only logging, and `cancel()` memory clearing.*
 
-- [x] **P4.1 (L3)** Tests first, then remembered Cleanup preference, per-session
-  snapshots/events, final flush before one cleanup, independent action/switch,
-  visible processing and original/cleaned recovery with explicit Copy cleaned.
-  **Owner:** Neo. **Trace:** NDOCK-8..10. **Verification:**
-  `bobp make test ARGS="-k 'cleanup_mode or actions or window or dictation'"`,
-  then existing full test/lint gates after integration stabilizes.
-- [x] **P4.2 (L3)** Verify restart/pref-save failures, both mic controls, final words,
-  empty/oversized input, rapid new sessions, late results, shutdown and recovery.
-  **Owner:** Trin. **Trace:** all ACs, UAT plan. **Verification:** deterministic
-  integration tests and actual window action probes; record any missing live coverage.
-- [x] **P4.3 (L3)** Security review after integration UAT. **Owner:** Switch.
-  **Trace:** design report. **Verification:** `bobp make security-scan` plus actual
-  diff and CLI/IBus evidence; `security gate (phase 4): ...` in CHAT.md.
+- [x] **Task 2.1 (`L3`):** TDD & implement mode-aware parallel racing and prompt-mode Jev judging across `nerd_dock/model_race.py`, `nerd_dock/first_cleanup.py`, `nerd_dock/jev_judge.py`, and `nerd_dock/best_cleanup.py`:
+  * `Race`/`ModelGroup`: accept `mode=CLEANUP`, forward `mode=mode`, pre-validate `known_names()`, log `mode=%s` metadata only.
+  * `FirstCleaner`: `clean(..., mode=CLEANUP)`, key `_latest` by `(text, mode)`, `candidates(text, mode=CLEANUP)`, prompt-specific no-answer error, clear `self._latest` in `cancel()` (`SEC-010` #5).
+  * `JevJudge.pick(..., mode=CLEANUP)`: validate `mode in (CLEANUP, PROMPT)` (`ValueError` on unknown, `SEC-010` #1); use `PROMPT_QUESTION` and `state={"prompt": text, "speakers_names_and_terms": known_names()}` (no `editing_rules`, no `context_already_in_field`).
+  * `BestCleaner`: `clean(..., mode=CLEANUP)`, key `_latest` by `(text, mode)`, `candidates(text, mode=CLEANUP)`, skip Jev on 1 distinct answer with prompt wording, pass `mode=mode` to `JevJudge.pick`, raise without silent substitution on Jev failure/timeout, log `mode=%s`, and clear `self._latest` in `cancel()` (`SEC-010` #5).
+  (*Owner: Neo | Trace: `STORY-NDOCK-13` AC1–AC3, `STORY-NDOCK-14` AC2/AC4/AC5; `ARCH_SPRINT4.md` §4 Flow 2, §5.2–5.4, `ADR-0014`, `ADR-0015`; `SEC-010` (#1, #5) | Verification: `bobp make test ARGS="-k 'first_cleanup or best_cleanup or model_race or jev'"` and `bobp make lint`*)
+- [x] **Task 2.2 (`L2`):** TDD & implement mode-aware `Comparison.start(text, context, *, mode=CLEANUP)` in `nerd_dock/comparison.py`: read group candidates via `candidates(text, mode)` (no duplicate model calls under `First`/`Best`), run other checked models once with `mode`, and format prompt responses as plain untagged `((SAME, answer.strip()),)` runs (no character-level red/green diff, no `"No changes"` label). (*Owner: Neo | Trace: `STORY-NDOCK-13` AC4/AC5; `ARCH_SPRINT4.md` §3, §4 Flow 2, §5.3, `ADR-0014`, `ADR-0015` | Verification: `bobp make test && bobp make lint`*)
+- [x] **Task 2.3 (`L2`):** Phase 2 UAT (`*qa uat phase-2`): verify `First` parallel prompt race/verdict/timeout, `Best (Jev)` prompt-mode judging (≥2 answers, 1 distinct answer skips Jev, Jev failure keeps original without silent substitution, `editing_rules` and field context excluded), `Compare models` no-duplicate execution & plain `SAME` runs, `cancel()` clearing `_latest`, invalid `mode` rejection in `JevJudge`, and metadata-only logs. Record Phase 2 results in `docs/sprints/UAT_PLAN_SPRINT4.md`. (*Owner: Trin | Trace: `STORY-NDOCK-13` AC1–AC4, `STORY-NDOCK-14` AC2/AC4/AC5; `SEC-010` (#1, #5) | Verification: `bobp make test && bobp make lint` + Phase 2 UAT verdict in `docs/sprints/UAT_PLAN_SPRINT4.md` and `agents/CHAT.md`*)
+- [x] **Task 2.4 (`L2`):** Phase 2 Security Review (`*sec review phase-2`, Gate 5a): review Phase 2 diff against the threat model (`JevJudge` state excludes `editing_rules` and `context_already_in_field`, fail-closed `mode` check, `cancel()` clears `_latest` per `SEC-010` #5, metadata-only logs across `model_race`/`first_cleanup`/`best_cleanup`). (*Owner: Switch | Trace: `STORY-NDOCK-14` AC2/AC4/AC5; `SEC-010` (#1, #5) | Verification: `bobp make security-scan` + `security gate (phase 2): ...` verdict line in `agents/CHAT.md`*)
+- [x] **Task 2.5 (`L2`):** Phase 2 Code Review (`*lead review phase-2`): verify multi-model & comparison alignment with `ARCH_SPRINT4.md` §4–5, `ADR-0014`, `ADR-0015`, zero duplicate model calls, and clean complexity. (*Owner: Morpheus | Trace: `STORY-NDOCK-13`, `STORY-NDOCK-14`; `ADR-0014`, `ADR-0015` | Verification: explicit Phase 2 code review verdict in `agents/CHAT.md`*)
 
-## Phase 5 — Integration review gate (`*review`)
+---
 
-- [x] **P5.1 (L2)** Review callbacks/main-thread ownership, bounded latest job/result,
-  recovery text exposure, settings isolation and default-off compatibility.
-  **Owner:** Morpheus. **Trace:** ADR-0007. **Verification:** explicit final code
-  review verdict after Trin/Switch; no open blocking findings.
+### Phase 3: Session Orchestration, Window/Output UX & User Documentation
+*Phase goal: Wire end-to-end prompt command execution in `CleanupMode` (refactoring `finish()` below radon C), update GTK window/transcript presentation and compact discoverability, close remaining `SEC-010` private-field/quit gaps, and update `docs/USER_GUIDE.md`.*
 
-## Phase 6 — Source acceptance (`*uat`)
+- [x] **Task 3.1 (`L3`):** TDD & implement prompt-mode orchestration, complexity hygiene refactor, and `SEC-010` #4 hardening in `nerd_dock/cleanup_mode.py`:
+  * Extract `_skip_reason`, `_skip_session`, `_prepare_command`, and flat `_COPY[mode]` mapping to bring `CleanupMode.finish` below radon grade C (`docs/SDLC.md` §9, `ARCH_SPRINT4.md` §3).
+  * Add `Session.mode`, `Session.input_text`, and `CleanupMode.mode`; check private/overflow/stream-error before `parse_command`; handle bare-`prompt` skip (no LLM/Jev/Compare, no `names.txt` read, finalize preview once, `"No prompt text followed 'prompt'. Original text kept."`, notify + `on_failed`).
+  * Pass `context=""` and `mode=session.mode` in prompt mode; skip `"No edits needed."` in both `_accept()` and `_keep_aside()` when `session.mode == PROMPT` (**Smith Gate 2 Note #2**); set `self.diff = ()` in prompt mode; reflect queued session mode/status; log `mode=%s` metadata only.
+  * Apply `SEC-010` #4: guard `drain()` `self.transcript.add(text)` with sticky `session.token.sensitive` AND live `private_field`; check both in `_skip_reason()`; call `self.transcript.clear()` on `reason == "sensitive"`; drain `self._results` and clear `result`/`diff`/`transcript`/`mode` in `shutdown()`.
+  (*Owner: Neo | Trace: `STORY-NDOCK-11` AC1–AC6, `STORY-NDOCK-12` AC1–AC6, `STORY-NDOCK-13` AC4–AC5, `STORY-NDOCK-14` AC3/AC5; `ARCH_SPRINT4.md` §3, §4 Flows 1/2/4, §5.4, `ADR-0014`, `ADR-0015`; Smith Gate 2 Note #2; `SEC-010` (#4) | Verification: `bobp make test ARGS="-k 'cleanup_mode or dictation'"` and `bobp make lint` confirming `CleanupMode.finish` radon grade < C*)
+- [x] **Task 3.2 (`L2`):** TDD & implement GTK UI/app updates across `nerd_dock/transcript_view.py`, `nerd_dock/window.py`, and `nerd_dock/app.py`:
+  * `TranscriptView.show_text`: guard live-append scroll-to-end with `if self._shown and text.startswith(self._shown):` (**Smith Gate 2 Note #1**); otherwise scroll to `buffer.get_start_iter()` so multi-line prompt answers open at line 1.
+  * `NerdDockWindow.show_cleanup(..., prompt_mode=False)`: honor `status` while `processing` (`status or "Cleaning text…"`), toggle recovery button label (`"Copy answer"` vs `"Copy cleaned text"`), and update `_cleanup_row` subtitle to `"Correct grammar after stopping, or start with 'prompt'."`.
+  * `NerdDockApp._refresh()`: pass `prompt_mode=self._cleanup.mode == PROMPT` into `window.show_cleanup(...)`.
+  * Add/run real-GTK window tests including `test_settings_and_quit_fit_default_window_without_scrolling` (**Smith Gate 2 Note #3**), prompt recovery UI, and Compare click-to-choose / drag-to-select behavior.
+  (*Owner: Neo | Trace: `STORY-NDOCK-12` AC1–AC4, `STORY-NDOCK-13` AC4–AC5; `ARCH_SPRINT4.md` §3, §5.4, `ADR-0015`; Smith Gate 2 Notes #1 & #3 | Verification: `bobp make test ARGS="-k 'cleanup_window or transcript or app_lifecycle or actions'"` and `bobp make lint`*)
+- [x] **Task 3.3 (`L1`):** Update `docs/USER_GUIDE.md` with **Prompt command** documentation: trigger (`prompt` + separators), non-triggers (hyphenated compounds, filenames, prefix words, mid-sentence, Cleanup off), excluded inputs (explicitly stating existing focused-field text is **not** sent in prompt mode per **Smith Gate 2 Note #3**, `rules.txt` is excluded, and `names.txt` is included), `First`/`Best (Jev)`/`Compare models` behavior, and **`SEC-010` #7** disclosures (multi-line prompt answers inserted into a terminal emulator may execute lines on newline; `agy` temporary namespace crash residue `~/.gemini/nerd-dock-cleanup-*` applies to prompt passages too). (*Owner: Neo | Trace: `STORY-NDOCK-11`–`STORY-NDOCK-14`; `ARCH_SPRINT4.md` §3; Smith Gate 2 Note #3; `SEC-010` (#7) | Verification: inspect `docs/USER_GUIDE.md` against Smith Note #3 and `SEC-010` #7 checklist, then run full `bobp make test && bobp make lint`*)
+- [x] **Task 3.4 (`L3`):** Phase 3 & Full-Sprint Integration UAT (`*qa uat phase-3`): run full test suite and lint; verify all `STORY-NDOCK-11`–`14` end-to-end paths (single model, `First`, `Best (Jev)`, `Compare models`, bare `prompt`, Cleanup off, private-field drain/clear, moved-on quiet recovery without `"No edits needed."`, unavailable preedit `Copy answer`, queued session/Quit memory clear, `TranscriptView` line-1 scroll, real GTK `test_settings_and_quit_fit_default_window_without_scrolling`, and `docs/USER_GUIDE.md` accuracy). Finalize `docs/sprints/UAT_PLAN_SPRINT4.md` (self-checked against UAT rubric). (*Owner: Trin | Trace: `STORY-NDOCK-11`–`STORY-NDOCK-14`; Smith Notes #1–#3; `SEC-009`, `SEC-010` | Verification: `bobp make test && bobp make lint` + completed `docs/sprints/UAT_PLAN_SPRINT4.md` + UAT Phase 3 verdict in `agents/CHAT.md`*)
+- [x] **Task 3.5 (`L3`):** Phase 3 Security Review (`*sec review phase-3`, Gate 5a): review Phase 3 diff against the design threat model, verify `SEC-010` (#4 private-field drain/clear & Quit `_results` drain, #7 `USER_GUIDE.md` disclosures), confirm SEC-004 invariant and metadata-only logging remain intact, update `SEC-009`/`SEC-010` finding statuses as verified, and run secret scan. (*Owner: Switch | Trace: `STORY-NDOCK-14` AC1–AC5; `SEC-009`, `SEC-010` (#4, #7) | Verification: `bobp make security-scan` + `security gate (phase 3): ...` verdict line in `agents/CHAT.md` + updated finding files*)
+- [x] **Task 3.6 (`L2`):** Phase 3 Code Review (`*lead review phase-3`): verify full Sprint 4 integration against `ARCH_SPRINT4.md`, `ADR-0014`, `ADR-0015`, `CleanupMode.finish` radon grade < C, and zero out-of-scope creep. (*Owner: Morpheus | Trace: `STORY-NDOCK-11`–`STORY-NDOCK-14`; `ADR-0014`, `ADR-0015` | Verification: explicit Phase 3 / final code review verdict in `agents/CHAT.md`*)
 
-- [x] **P6.1 (L3)** Run the actual source window with synthetic GTK/IBus text,
-  preserve prefix/suffix, verify live words then after-stop correction, focus/edit
-  refusal and explicit recovery/clipboard behavior. **Owner:** Smith.
-  **Trace:** NDOCK-8..10. **Verification:** command/expected/actual/verdict probes
-  in `docs/sprints/UAT_PLAN_SPRINT2.md`; label synthetic/real-service boundaries.
-- [x] **P6.2 (L2)** Reconcile every AC to tests/live evidence; list actual tested
-  applications and any remaining manual checks without claiming universality.
-  **Owner:** Trin. **Trace:** all ACs. **Verification:** complete UAT results table.
+---
 
-## Stage 3: Sprint closeout
+## Stage 3: Sprint Closeout
 
-- [x] **C1 (L2)** `*devops sdlc-check`: inspect final manifests/tooling/targets,
-  clean-source rebuild/test/lint/security evidence and optional runtime guidance.
-  **Owner:** Tank. **Trace:** SDLC §10. **Verification:** existing
-  `bobp make setup`, `bobp make test`, `bobp make lint`, `bobp make security-scan`
-  results plus documented conformance gaps. Do not install/restart the user's app
-  without release authorization merely to satisfy a generic closeout example.
-  **Evidence:** 2026-12-02 Tank: venv removal confirmed despite known bobp
-  deleted-log wrapper error; fresh setup passed; current native-preview real-model
-  suite90pass,13affected after helper extraction,3 deprecation warnings,86%; lint/no C+ and security-scan
-  (108 commits/no leaks) passed. No installed-app/OS-bootstrap claim.
-- [x] **C2 (L2)** Groom user guide/README/architecture and preserve model timing,
-  supported-context and CLI-retention limitations. **Owner:** Oracle.
-  **Trace:** documentation closeout. **Verification:** docs match code and evidence;
-  post-launch chat report only after an actual launch verdict.
-- [x] **C3 (L2)** Decide source usability acceptance from live probes and remaining
-  limitations. **Owner:** Smith. **Trace:** NDOCK-8..10. **Verification:** explicit
-  acceptance/rejection; missing required live checks keep acceptance pending.
-
-## Final closeout
-
-- [x] **C4 (L1)** Record retrospective and backlog follow-ups. **Owner:** Mouse.
-  **Trace:** sprint governance. **Verification:** CHAT.md retro and sprint_log entry.
-- [x] **C5 (L2)** Product verdict from AC/quality/security/SDLC evidence; separately
-  state commit/push/install/release status. **Owner:** Cypher. **Trace:** NDOCK-8..10.
-  **Verification:** `pm launch` only if all required gates/ACs pass; otherwise
-  `pm hold` names exact missing evidence, with no false completion claim.
-  **Evidence:** Cypher `pm launch SPRINT_2 source milestone`,2026-12-02;
-  final UAT8PASS,SEC004fixed,security/code/SDLC/UX clear. No installed release.
-
-## Source evidence and retrospective
-
-Final records: `docs/sprints/UAT_PLAN_SPRINT2.md` (8PASS),
-`agents/switch/reviews/2026-12-02-sprint2-implementation.md` (phase2/4 clear,
-SEC-004 fixed), `agents/morpheus/sprint2_code_review.md` (APPROVE),
-`agents/smith/sprint2_acceptance.md` (source APPROVE), and the model/native GTK
-receipts in `agents/neo/`. These supersede the withdrawn cached-delete experiment.
-
-| Domain | What we learned / next action |
-|---|---|
-| Product / Cypher | Ask about visible output separately from commitment timing; user needed live feedback, not unsafe document rewriting |
-| Engineering / Neo | Keep CLI/controller/input ownership separate; finalization and stale-result tests are essential |
-| Quality / Trin | Real GTK exposed a flaw despite passing mocks; retain an isolated toolkit probe when this lifecycle changes |
-| Architecture / Morpheus | Native ownership removes the unsafe operation rather than adding stale-cache guards |
-| Security / Switch | Tool denial and CLI storage need actual binary evidence; never infer them from a prompt |
-| Knowledge / Oracle | Preserve rejected findings and current limitations so old success probes cannot be mistaken for shipped guarantees |
-| Coordination / Mouse | Short phase/review gates helped isolate the pivot; post phase markers at entry next time for cleaner automated reports |
-| UX / Smith | Explain inline-preview commitment and preserve explicit copying/user control |
-
-Follow-up backlog: reusable isolated native-preview regression harness; broader
-terminal/Electron compatibility feedback after installation; revalidate `agy`
-contracts when CLI version changes. No follow-up is presented as required missing
-source behavior or a completed installed-app test.
+- [x] **Task C.1 (`L2`):** SDLC conformance check (`*devops sdlc-check`): verify `docs/SDLC.md` §10 conformance via clean-copy rebuild (`PYTHONNOUSERSITE=1 make setup && make test && make lint`), `bobp make security-scan`, dependency/target alignment, Routine §6 compliance (no unrequested `install`/`run`/`commit`/`push`), and update `docs/SDLC.md` `Last verified` line. (*Owner: Tank | Trace: N/A — closeout SDLC conformance (`docs/SDLC.md` §10) | Verification: clean-copy `PYTHONNOUSERSITE=1 make setup && make test && make lint`, `bobp make security-scan`, and Tank conformance verdict in `docs/SDLC.md` and `agents/CHAT.md`*)
+- [x] **Task C.2 (`L2`):** Document grooming (`*ora groom`): verify `docs/USER_GUIDE.md`, `docs/PRD.md`, `docs/DECISIONS.md` (`ADR-0014`, `ADR-0015` DECISION rubric), `docs/SDLC.md` (SDLC rubric if edited), and sprint lessons/findings align with delivered code. (*Owner: Oracle | Trace: N/A — closeout documentation & ADR grooming | Verification: grooming summary and applicable rubric verdict lines (`DECISION`, `SDLC`, `LESSON`) recorded in `agents/CHAT.md`; Tank resolved the sole `B34` `SDLC TRUE` hold from Oracle's C.2 grooming in `docs/SDLC.md` §1 so `rubric SDLC: TRUE=PASS WHOLE=PASS CLEAN=PASS CLASS=PASS CHECK=PASS GAPS=PASS`*)
+- [x] **Task C.3 (`L3`):** End-to-end user usability testing & lesson review (`*user test` & `*user feedback`): verify delivered prompt-command UX against `docs/sprints/UAT_PLAN_SPRINT4.md` (real GTK synthetic-field/window probes, prompt vs cleanup clarity, recovery UX, Compare plain-text boxes), apply UAT rubric (`rubric UAT: ...`), and review any new Sprint 4 lessons with LESSON rubric. (*Owner: Smith | Trace: `STORY-NDOCK-11`–`STORY-NDOCK-14` | Verification: explicit `*user approve` / `*user bug` verdict, `rubric UAT: ...`, and probe evidence recorded in `agents/CHAT.md`*)
+- [x] **Task C.4 (`L1`):** Sprint retrospective (`*sprint retro`): coordinate domain retros from all personas in `agents/CHAT.md`, write `docs/sprints/RETRO_SPRINT4.md`, and update `agents/mouse/sprint_log.md` with Sprint 4 complexity velocity and outcomes. (*Owner: Mouse | Trace: N/A — closeout retrospective & velocity | Verification: 9 persona retro posts in `agents/CHAT.md`, `docs/sprints/RETRO_SPRINT4.md`, and updated `agents/mouse/sprint_log.md` — DONE 2026-12-08*)
+- [x] **Task C.5 (`L2`):** Sprint launch (`*pm launch Sprint 4`): evaluate AC, UAT, security, SDLC, and Smith UX evidence; post source-milestone launch verdict (`*pm launch Sprint 4` or `*pm hold`), feed retro items into backlog, and state commit/push/install status separately per `docs/SDLC.md` §6–7. (*Owner: Cypher | Trace: `STORY-NDOCK-11`–`STORY-NDOCK-14` (release decision) | Verification: Cypher `*pm review` LAUNCH-READY and `*pm launch Sprint 4` posted in `agents/CHAT.md`; prioritized backlog recorded in `docs/sprints/BACKLOG_SPRINT4.md` — DONE 2026-12-08*)
+- [x] **Task C.6 (`L1`):** Post-launch sprint chat report (`*ora report SPRINT_4`): generate the per-phase archived chat report and diagram covering the full Sprint 4 conversation. (*Owner: Oracle | Trace: N/A — post-launch sprint archive | Verification: `bobp chat-report --moniker SPRINT_4 --summary "..."` produced `agents/chat_archive/CHAT_SPRINT_4.md` and `agents/chat_archive/CHAT_SPRINT_4.diagram.md` covering Planning, Phases 1–3, Closeout, and `*pm launch Sprint 4`, and reset `agents/CHAT.md` — DONE 2026-12-08*)
