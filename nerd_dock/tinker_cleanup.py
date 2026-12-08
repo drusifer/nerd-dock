@@ -7,10 +7,10 @@ Uses the owner's own API key; transcript text is never logged.
 import time
 
 from nerd_dock.cleanup import (
-    INSTRUCTIONS,
     MAX_INPUT_CHARS,
     MAX_OUTPUT_CHARS,
     CleanupError,
+    instructions,
     request_text,
     validated_text,
 )
@@ -53,7 +53,7 @@ class InklingCleaner(KeyedClient):
             stream = self._connect().chat.completions.create(
                 model=MODEL,
                 messages=[
-                    {"role": "system", "content": INSTRUCTIONS},
+                    {"role": "system", "content": instructions()},
                     {"role": "user", "content": request_text(text, context)},
                 ],
                 extra_body={"reasoning_effort": EFFORT},

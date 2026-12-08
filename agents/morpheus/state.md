@@ -16,8 +16,12 @@ Agents *must* use this for keeping their `state.md` file organized. One file, th
 - Owner rejected a watchdog fallback for the release bug; never propose one.
 - Earlier (2026-12-02): SEC-004, cleanup never deletes committed document text.
 
+- 2026-12-07 review: "clear Output text on Super+Z" APPROVED. A queued start clears
+  when the old stream has closed (correct: its last words are drained first).
+  Owner: do not use stash@{0}. Asked Neo to simplify transcript.py before commit.
+
 ## Current Task
-**Status:** Close-out re-check complete: approved
+**Status:** Output text clear-on-start review complete: approved (2026-12-07)
 **Assigned to:** Morpheus
 **Started:** 2026-12-05
 

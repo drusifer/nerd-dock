@@ -55,6 +55,8 @@ def _finish_raw(token: Passage, reason: str = "cancelled") -> None:
     """Finalize raw composition exactly once, while its field is still current."""
     if token.valid:
         token.reason = reason
+    if token.preedit_active and reason != "interaction":  # never log from a key press
+        logger.info("Preview finalized reason=%s mic_off=%s", reason, token.released)
     token.valid = False
     if token.preedit_active and NerdDockEngine.current is token.engine:
         token.preedit_active = False
@@ -66,6 +68,10 @@ def _native_finished(engine, reason: str) -> None:
     """IBus/client already committed COMMIT-mode preedit on reset or focus-out."""
     token = getattr(engine, "_passage", None)
     if isinstance(token, Passage):
+        if token.preedit_active:
+            logger.info(
+                "Preview ended by the app reason=%s mic_off=%s", reason, token.released
+            )
         if token.valid:
             token.reason = reason
         if token.released and token.preedit_active:

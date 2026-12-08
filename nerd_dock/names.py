@@ -6,9 +6,9 @@ error: cleanup stops rather than run without some or all of the owner's names.
 """
 
 import logging
-import os
 
 from nerd_dock.cleanup_error import CleanupError
+from nerd_dock.text_file import read_limited, write_private
 
 logger = logging.getLogger("nerd_dock.names")
 
@@ -22,18 +22,19 @@ def _rejected(reason: str) -> CleanupError:
     return CleanupError(message)
 
 
+def read_names_text() -> str:
+    """The file as written, for editing. No file, no text."""
+    return read_limited(NAMES_FILE, MAX_CHARS, _rejected) or ""
+
+
+def save_names_text(text: str) -> None:
+    if len(text) > MAX_CHARS:
+        raise ValueError(f"Names and terms are limited to {MAX_CHARS} characters.")
+    write_private(NAMES_FILE, text)
+
+
 def known_names() -> list[str]:
-    """One per line; blank lines and # comments are skipped. No file, no names."""
-    try:
-        with open(os.path.expanduser(NAMES_FILE), encoding="utf-8") as file:
-            content = file.read(MAX_CHARS + 1)
-    except FileNotFoundError:
-        return []
-    except UnicodeError:
-        raise _rejected("is not UTF-8 text") from None
-    except OSError as error:
-        raise _rejected(f"cannot be read ({type(error).__name__})") from None
-    if len(content) > MAX_CHARS:
-        raise _rejected(f"is over {MAX_CHARS} characters; shorten it")
+    """One per line; blank lines and # comments are skipped."""
+    content = read_names_text()
     lines = (line.strip() for line in content.splitlines())
     return [line for line in lines if line and not line.startswith("#")]

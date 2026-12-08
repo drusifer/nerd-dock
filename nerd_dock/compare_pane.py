@@ -7,14 +7,17 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gdk, Gtk, Pango
 
-from nerd_dock.diff_view import diff_view, show_diff
+from nerd_dock.diff_view import choose_on_click, diff_view, show_diff
 from nerd_dock.text_diff import cleaned_text
 
 COLUMNS = 2
 WAITING = "Stop dictating to compare the models."
 PICKED = "jev-picked"  # outlines the box Jev chose
+CHOSEN = "owner-chosen"  # outlines the box clicked, over Jev's mark
 CSS = (
     f".{PICKED} {{ outline: 3px solid @accent_bg_color; outline-offset: 4px;"
+    " border-radius: 4px; }"
+    f" .{CHOSEN} {{ outline: 3px solid #2ec27e; outline-offset: 4px;"
     " border-radius: 4px; }"
 )
 
@@ -35,6 +38,7 @@ class ComparePane(Gtk.Grid):
         self,
         copy: Callable[[str], None],
         switch: Callable[[str, bool], None] | None = None,
+        choose: Callable[[str, str], None] | None = None,
     ) -> None:
         super().__init__(
             column_spacing=12,
@@ -49,6 +53,8 @@ class ComparePane(Gtk.Grid):
         _load_style()
         self._copy = copy
         self._switch = switch
+        self._choose = choose
+        self._cells: dict[str, Gtk.Box] = {}
         self._results: tuple | None = None
         self.show_results(())
 
@@ -58,12 +64,22 @@ class ComparePane(Gtk.Grid):
         self._results = results
         while child := self.get_first_child():
             self.remove(child)
+        self._cells = {}
         if not results:
             waiting = Gtk.Label(label=WAITING, wrap=True, css_classes=["dim-label"])
             self.attach(waiting, 0, 0, 1, 1)
         for index, result in enumerate(results):
             row, column = divmod(index, COLUMNS)
-            self.attach(self._cell(result), column, row, 1, 1)
+            cell = self._cells[result.name] = self._cell(result)
+            self.attach(cell, column, row, 1, 1)
+
+    def mark_chosen(self, name: str) -> None:
+        """Marks in place: rebuilding would lose the scroll positions."""
+        for cell_name, cell in self._cells.items():
+            if cell_name == name:
+                cell.add_css_class(CHOSEN)
+            else:
+                cell.remove_css_class(CHOSEN)
 
     def _cell(self, result) -> Gtk.Box:
         title = " · ".join(filter(None, (result.name, result.summary)))
@@ -85,6 +101,11 @@ class ComparePane(Gtk.Grid):
             view.get_buffer().set_text(result.summary)
         else:
             show_diff(view, result.diff)
+            if self._choose:
+                choose_on_click(
+                    view,
+                    lambda: self._choose(result.name, cleaned_text(result.diff)),
+                )
             button = Gtk.Button(
                 icon_name="edit-copy-symbolic",
                 tooltip_text=f"Copy {result.name}'s text",

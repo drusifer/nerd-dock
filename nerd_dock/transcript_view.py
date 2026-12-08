@@ -9,6 +9,8 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk
 
+from nerd_dock.text_box import text_box
+
 TITLE = "Output text"
 
 
@@ -29,22 +31,7 @@ class TranscriptView(Gtk.Box):
         )
         self.copy_button.connect("clicked", lambda _button: copy(self._shown))
         header.append(self.copy_button)
-        self.view = Gtk.TextView(
-            editable=False,
-            cursor_visible=False,
-            wrap_mode=Gtk.WrapMode.WORD_CHAR,
-            top_margin=8,
-            bottom_margin=8,
-            left_margin=8,
-            right_margin=8,
-        )
-        scroll = Gtk.ScrolledWindow(
-            min_content_height=120,
-            vexpand=True,
-            has_frame=True,
-            hscrollbar_policy=Gtk.PolicyType.NEVER,
-        )
-        scroll.set_child(self.view)
+        self.view, scroll = text_box(120, editable=False, cursor_visible=False)
         self.append(header)
         self.append(scroll)
         self._shown = ""

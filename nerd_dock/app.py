@@ -83,6 +83,7 @@ class NerdDockApp(Adw.Application):
             self.add_action(switch)
         self._window = NerdDockWindow(self)
         self._add_model_choice()
+        self._window.on_choose = self._choose_text
         # Size the window before it opens: a resize just after opening can be lost.
         if comparison := getattr(self._cleanup, "comparison", None):
             self._window.show_comparison(comparison.results, comparison.enabled)
@@ -110,6 +111,10 @@ class NerdDockApp(Adw.Application):
 
     def _set_cleanup(self, _action, value) -> None:
         self._cleanup.set_enabled(value.get_boolean())
+        self._refresh()
+
+    def _choose_text(self, name: str, text: str) -> None:
+        self._cleanup.choose(name, text)
         self._refresh()
 
     def _add_model_choice(self) -> None:
@@ -165,6 +170,7 @@ class NerdDockApp(Adw.Application):
             self._cleanup_error = self._cleanup.error
             if comparison := getattr(self._cleanup, "comparison", None):
                 self._window.show_comparison(comparison.results, comparison.enabled)
+                self._window.show_chosen(self._cleanup.chosen)
         return True
 
     def _refresh_mic(self) -> bool:

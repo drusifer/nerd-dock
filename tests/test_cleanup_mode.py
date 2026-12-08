@@ -330,18 +330,33 @@ def test_transcript_takes_the_cleaned_text_even_if_the_field_cannot(tmp_path):
     assert control.transcript.text == "Hello. "
 
 
-def test_new_dictation_drops_the_passage_still_being_cleaned(tmp_path):
+def test_starting_a_dictation_clears_output_text(tmp_path):
     control, _cleaner, _entry, jobs = mode(tmp_path)
     control.set_enabled(True)
-    for words in ("kept ", "dropped "):
-        session = control.begin()
-        session.receive(words)
-        control.finish(session)
-        if words == "kept ":
-            jobs.pop()()
-            control.sync()
-    control.begin()
-    assert control.transcript.text == "Kept. "
-    jobs.pop()()  # its late answer does not bring it back
+    first = control.begin()
+    first.receive("old words ")
+    control.finish(first)
+    jobs.pop()()
     control.sync()
-    assert control.transcript.text == "Kept. "
+    assert control.transcript.text == "Old words. "
+    control.begin()  # Super+Z, before anything is said
+    assert control.transcript.text == ""
+
+
+def test_a_chosen_version_goes_to_output_text_and_later_answers_do_not_replace_it(
+    tmp_path,
+):
+    control, _cleaner, entry, jobs = mode(tmp_path)
+    control.set_enabled(True)
+    session = control.begin()
+    session.receive("hello ")
+    control.finish(session)
+    control.choose("Claude", "Hello there.")  # before the selected model answers
+    jobs.pop()()
+    control.sync()
+    assert control.transcript.text == "Hello there. "
+    assert control.chosen == "Claude"
+    assert "Claude's" in control.status
+    entry.replace_passage.assert_not_called()
+    control.begin()
+    assert control.chosen == ""

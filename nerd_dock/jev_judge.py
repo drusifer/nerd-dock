@@ -9,7 +9,7 @@ import logging
 from nerd_dock.cleanup import CleanupError
 from nerd_dock.keyed_client import KeyedClient
 from nerd_dock.names import known_names
-from nerd_dock.rubric import RULES
+from nerd_dock.rules_file import current_rules
 
 logger = logging.getLogger("nerd_dock.jev_judge")
 
@@ -65,7 +65,7 @@ class JevJudge(KeyedClient):
                 criteria=dict(zip(labels, candidates, strict=True)),
             )
             state = {
-                "editing_rules": RULES,
+                "editing_rules": current_rules(),
                 "transcript": text,
                 "context_already_in_field": context,
                 "speakers_names_and_terms": known_names(),

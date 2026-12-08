@@ -119,9 +119,7 @@ class Sounds:
         with self._condition:
             self._process = None
             self._current = None
-        if process.returncode:
-            self._disable()
-            return False
+        # A failed or stalled cue (a headset switching modes) only loses that cue.
         return not self._closed
 
     def _spawn(self, cue: str) -> subprocess.Popen | None:

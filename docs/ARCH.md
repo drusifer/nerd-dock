@@ -58,7 +58,11 @@ display. `main.py` wires these additions:
 | `model_race.py` | Ask several models at once; shared by `Best` and `First` |
 | `jev_judge.py` | One TypeSafe Jev `Choice` over unnamed candidates; key from `~/.config/nerd-dock/typesafe.env`; transcript, context, names, rubric and answers leave the machine. The base URL is fixed in code and the SDK logger is held at WARNING |
 | `model_switches.py` | Saved set of unchecked models; unreadable means none is checked and nothing is overwritten |
-| `rubric.py` | The ranked cleanup rules, shared by the cleanup models and Jev |
+| `rubric.py` | The built-in ranked cleanup rules, shared by the cleanup models and Jev |
+| `rules_file.py` | The rules in use: the owner's `~/.config/nerd-dock/rules.txt`, else `rubric.py`; the data and no-tools guards stay outside it |
+| `settings_window.py` | **Settings**: edit the rules and names |
+| `text_file.py` | Read settings files whole; write them atomically and owner-only |
+| `text_box.py` | The framed, scrolling text view used by **Output text** and **Settings** |
 | `names.py` | The owner's names list from `~/.config/nerd-dock/names.txt`, sent with every cleanup request; only a missing file means no names |
 | `keyed_client.py` | Shared key lookup, lazy construction and close for the Inkling and Jev clients |
 | `mic_name.py` | Name of the system default microphone |
@@ -66,7 +70,7 @@ display. `main.py` wires these additions:
 | `transcript_view.py` | **Output text**: titled read-only box with a copy icon |
 | `audio_level.py` | Microphone loudness on a decibel scale |
 | `level_meter.py` | Segmented, color-coded microphone meter |
-| `diff_view.py` | Highlighted change view |
+| `diff_view.py` | Highlighted change view; click to choose a version (to `Transcript` and clipboard, never the field) |
 | `compare_pane.py` | Two-column grid of model results beside the controls |
 | `cleanup.py` | The shared instructions, request (`request_text`) and output validation; and the Gemini adapter, which keeps one ACP server warm with a fresh session per passage |
 | `acp_transport.py` | Serialize bounded JSON-RPC, match request IDs, reject permission/filesystem/terminal requests and enforce deadlines |
@@ -82,7 +86,7 @@ selected cleaner (`model_choice.py`). `CleanupMode` runs one such worker at a ti
 keeps only the latest pending session. Starting a new session revokes older automatic
 correction; late results and results after quit cannot edit the field. If the user moves
 on after releasing the mic, cleanup still runs and its result goes only to `Transcript`.
-A new dictation removes from `Transcript` a passage whose cleanup has not finished. The owned raw
+Each new dictation clears `Transcript`. The owned raw
 preview is finalized once on failure, context loss/reset, a new session or quit. A
 valid completion commits only the corrected owned composition. Clients lacking preedit
 support receive raw committed words and explicit cleaned-result recovery instead.
@@ -182,5 +186,5 @@ success feedback only after corrected preview text was applied. The cues are the
 desktop's own freedesktop sounds, found in `/usr/share/sounds` or the toolbox host's
 copy; the package bundles none. One sound worker keeps a bounded queue of at most four
 coalesced cues and plays them with `paplay`; a missing player or file, or a failed
-playback, leaves dictation unaffected. Quit stops/reaps owned playback; late spawn
+playback, leaves dictation unaffected; a failed playback loses only that cue. Quit stops/reaps owned playback; late spawn
 registration is checked against shutdown.

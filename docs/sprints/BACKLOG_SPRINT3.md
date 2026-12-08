@@ -40,6 +40,9 @@ owner's follow-ups may change it.
 **Owner's follow-ups:** announced, not yet specified. No items are recorded for them until the
 owner describes them.
 
+**Added 2026-12-07:** B45 (owner: "unacceptable but back log it we'll fix later") and B46
+(owner: deal with it later). Neither is ranked against the table above yet.
+
 **From the retro** (proposed ways of working, not backlog items): review each increment before
 starting the next; open the board and short stories at sprint start, even for owner-driven work;
 fix the cause and ask before adding a fallback; treat thinking aloud as a question, not a change
@@ -50,6 +53,7 @@ request.
 | ID | Item | Source | Owner |
 |---|---|---|---|
 | B1 | `model_choice.py:17-20`: an unreadable saved choice silently uses Codex, so dictation can go to a provider the owner did not choose. An unknown saved name does the same, and a failed save is only logged. Breaks the fail-loud rule (ADR-0009, ADR-0013) | M, T, N; failed save: O | Neo |
+| B45 | **Bluetooth mic is unusable** (Pixel Buds Pro 2, Intel AX211). Super+Z switches the buds to headset mode and back, and the voice link fails: dropped or silent recordings, buds disconnecting, words clipped for about 1 s at the start. Reproduced with `parec` alone, so below Nerd-Dock: failed 1 of 5 (default LC3-SWB), 2 of 10 (mSBC), 3 of 10 (held in headset mode). Logs: `spa.bluez5: Failure in Bluetooth audio transport`, `hci0: corrupted SCO packet`. Untried: 5 GHz Wi-Fi (was 2.4 GHz), buds multipoint off, recording from a non-Bluetooth mic while the buds only play | Owner; 2026-12-07 | Neo, Tank |
 
 ## Defects and robustness
 
@@ -71,6 +75,7 @@ request.
 | B15 | `make install` while a hold-mode app runs gives Super+Z back to GNOME until the app restarts | N | Neo |
 | B16 | A key released before the server connects: captured audio is not sent | N | Neo |
 | B17 | Start at login has not been verified after a real re-login | N | Trin |
+| B46 | "Cleanup skipped: final words were not confirmed" shown although all words arrived, with Nerd-Dock itself focused. Cause not found. Related: a tap released before the server connects also shows it (see B16) | Owner; 2026-12-07 | Neo |
 
 ## Security
 

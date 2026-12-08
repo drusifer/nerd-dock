@@ -103,6 +103,28 @@ class TestSounds(unittest.TestCase):
                 sounds.close()
             self.assertEqual(popen.call_count, 1)
 
+    def test_one_failed_cue_does_not_silence_the_next(self):
+        second = threading.Event()
+        processes = [MagicMock(returncode=1), MagicMock(returncode=0)]
+
+        def spawn(*_args, **_kwargs):
+            process = processes.pop(0)
+            if not processes:
+                second.set()
+            return process
+
+        with (
+            patch("nerd_dock.sounds.shutil.which", return_value="/fake/paplay"),
+            patch("nerd_dock.sounds.subprocess.Popen", side_effect=spawn),
+        ):
+            sounds = Sounds()
+            try:
+                sounds.play(READY)
+                sounds.play(CLOSED)
+                self.assertTrue(second.wait(1))
+            finally:
+                sounds.close()
+
     def test_slow_spawn_does_not_block_play_or_close_and_late_child_is_reaped(self):
         spawn_entered = threading.Event()
         allow_spawn = threading.Event()

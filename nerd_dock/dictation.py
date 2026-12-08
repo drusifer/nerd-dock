@@ -82,11 +82,11 @@ class Dictation:
     def sync(self) -> None:
         """Notices streams that ended and releases the input method. Poll this."""
         self._sync_cleanup()
-        for stream in [s for s in self._closing if s.state == STATE_STOPPED]:
+        for stream in [s for s in self._closing if self._ended(s)]:
             self._closing.remove(stream)
             if not self._stream:
                 self._error = stream.last_error  # may only be known after release
-        if self._stream and self._stream.state == STATE_STOPPED:
+        if self._stream and self._ended(self._stream):
             self._error = self._stream.last_error  # it gave up, e.g. key rejected
             self._stream = None
         if self._queued and not self._closing:
@@ -94,6 +94,13 @@ class Dictation:
         processing = self._cleanup and self._cleanup.processing
         if not (self._stream or self._closing or self._starting or processing):
             self._text_entry.restore()
+
+    def _ended(self, stream) -> bool:
+        """Stopped, and cleanup has its words: only then may the preview be let go.
+
+        A stream can stop between two looks in one poll.
+        """
+        return stream.state == STATE_STOPPED and stream not in self._passages
 
     def _sync_cleanup(self) -> None:
         """Deliver final words before notifying cleanup of stream completion."""

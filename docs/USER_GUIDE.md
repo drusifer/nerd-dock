@@ -50,11 +50,41 @@ Notifications report changes and errors.
 
 ### Output text
 
-Everything you dictate also appears under **Output text**, below the settings, so you
-can copy it even if no text field had the cursor. When cleanup succeeds, it shows the
+What you dictate also appears under **Output text**, below the settings, so you can
+copy it even if no text field had the cursor. It is cleared every time you start
+dictating, so it holds only the latest dictation. When cleanup succeeds, it shows the
 cleaned version. The box is read-only: select part of it, or use the copy icon above it
-to copy it all. It holds what you have dictated since Nerd-Dock started, except that starting a
-new dictation drops a passage that is still being cleaned. It is emptied when you quit; nothing is saved to disk. Words dictated into a password field are left out.
+to copy it all. Nothing is saved to disk. Words dictated into a password field are left
+out.
+
+### Choosing the best version
+
+Click the text in any comparison box, or in the change view, to use that version. It
+replaces that passage in **Output text**, is copied to the clipboard, and the box you
+picked gets a green outline. Paste it where you want it: Nerd-Dock never rewrites text
+already in another app, and clicking over to Nerd-Dock leaves your original field
+behind. Drag to select part of a box without choosing it. A model that answers after
+you choose does not replace your choice.
+
+### Software terms
+
+Cleanup knows these are usually technical conversations: it writes "git push" for
+"get push" and "JSON" for "jason", turns spoken symbols in commands into symbols ("dash dash help"),
+and leaves a dictated command lower case with no final period. It happens only with
+**Cleanup** on. For project names it still mishears, add them to
+`~/.config/nerd-dock/names.txt`, one per line.
+
+### Settings
+
+**Settings**, beside **Quit**, lets you edit what cleanup is told:
+
+- **Cleanup instructions**, used by every cleanup model and by Jev. Your edited copy is
+  kept in `~/.config/nerd-dock/rules.txt` and replaces the built-in instructions, so
+  later built-in changes do not reach you until you choose **Restore built-in
+  instructions** and save.
+- **Names and terms** (`~/.config/nerd-dock/names.txt`), one per line.
+
+**Save** applies from the next dictation. Closing the window discards your edits.
 
 ### When the speech server cannot be reached
 
@@ -86,7 +116,8 @@ the desktop's own sounds:
 | Volume change (`audio-volume-change`) | Cleanup improved the text. If nothing changed, the underline just disappears, silently |
 | Attention (`window-attention`) | Something failed: mic did not open, connection failed or dropped (once per outage), released before ready, final words not confirmed, or cleanup not applied |
 
-The app bundles no sounds; if a system file or `paplay` is missing, it stays silent.
+The app bundles no sounds; if a system file or `paplay` is missing, it stays silent. A
+cue that fails to play, say while a headset changes modes, does not stop later ones.
 Playback is asynchronous and uses the normal output volume; unavailable audio playback
 does not interrupt dictation. Reconnection can produce a new open/close pair for the
 new connection.

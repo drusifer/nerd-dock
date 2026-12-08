@@ -7,8 +7,9 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib, Gtk
 
 from nerd_dock.compare_pane import ComparePane
-from nerd_dock.diff_view import diff_view, show_diff
+from nerd_dock.diff_view import choose_on_click, diff_view, show_diff
 from nerd_dock.level_meter import LevelMeter
+from nerd_dock.settings_window import SettingsWindow
 from nerd_dock.text_diff import Segments, cleaned_text
 from nerd_dock.transcript_view import TranscriptView
 
@@ -76,14 +77,20 @@ class NerdDockWindow(Adw.ApplicationWindow):
             visible=False,
         )
         settings.add(self._compare_row)
+        self.on_choose = lambda _name, _text: None  # the app records the choice
         self._pane = ComparePane(
-            lambda text: self.get_clipboard().set(text), self._switch_model
+            lambda text: self.get_clipboard().set(text),
+            self._switch_model,
+            self._choose,
         )
         self._pane.set_visible(False)
         self._cleanup_status = Gtk.Label(wrap=True, xalign=0, visible=False)
         self._result = ""
         self._diff: Segments = ()
         self._diff_text = diff_view()
+        choose_on_click(
+            self._diff_text, lambda: self._choose("", cleaned_text(self._diff))
+        )
         self._diff_scroll = Gtk.ScrolledWindow(
             min_content_height=220,
             vexpand=True,
@@ -130,6 +137,10 @@ class NerdDockWindow(Adw.ApplicationWindow):
         columns.append(self._pane)
         header = Adw.HeaderBar()
         header.pack_end(Gtk.Button(label="Quit", action_name="app.quit"))
+        settings_button = Gtk.Button(label="Settings")
+        settings_button.connect("clicked", self.open_settings)
+        header.pack_end(settings_button)
+        self.settings_window: SettingsWindow | None = None
         view = Adw.ToolbarView()
         view.add_top_bar(header)
         view.add_top_bar(self._banner)
@@ -140,6 +151,12 @@ class NerdDockWindow(Adw.ApplicationWindow):
     def _quit_on_close(self, _window) -> bool:
         self.get_application().activate_action("quit", None)
         return True  # application shutdown destroys the window
+
+    def open_settings(self, _button=None) -> None:
+        """One at a time; a closed one is rebuilt so it shows the files as they are."""
+        if not (self.settings_window and self.settings_window.get_visible()):
+            self.settings_window = SettingsWindow(self)
+        self.settings_window.present()
 
     def show_state(
         self, mic_on: bool, error: str | None, connected: bool = True
@@ -224,6 +241,13 @@ class NerdDockWindow(Adw.ApplicationWindow):
         if enabled != self._pane.get_visible():
             self._widen(enabled)
         self._pane.show_results(results)
+
+    def show_chosen(self, name: str) -> None:
+        self._pane.mark_chosen(name)
+
+    def _choose(self, name: str, text: str) -> None:
+        self.get_clipboard().set(text.strip())
+        self.on_choose(name, text)
 
     def _widen(self, comparing: bool) -> None:
         """Make room beside the controls; resize only when the switch changes."""

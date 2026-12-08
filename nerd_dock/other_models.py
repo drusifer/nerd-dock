@@ -13,9 +13,9 @@ import threading
 from pathlib import Path
 
 from nerd_dock.cleanup import (
-    INSTRUCTIONS,
     MAX_INPUT_CHARS,
     CleanupError,
+    instructions,
     request_text,
     validated_text,
 )
@@ -83,7 +83,7 @@ class ClaudeCleaner:
             "--model",
             CLAUDE_MODEL,
             "--system-prompt",
-            INSTRUCTIONS,
+            instructions(),
         ]
 
     def _run(self, command: list[str], prompt: str, directory: str) -> str:

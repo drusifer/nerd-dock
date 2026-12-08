@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from nerd_dock.best_cleanup import BestCleaner
-from nerd_dock.cleanup import INSTRUCTIONS, CleanupError, request_text
+from nerd_dock.cleanup import CleanupError, instructions, request_text
 from nerd_dock.cleanup_mode import CleanupMode
 from nerd_dock.first_cleanup import FirstCleaner
 from nerd_dock.model_switches import ModelSwitches
@@ -32,7 +32,7 @@ class TestNames(unittest.TestCase):
         self.assertIn('spellings:\n["Claude"]', request_text("hi"))
         self.path.write_text("Inkling\n")
         self.assertIn('["Inkling"]', request_text("hi"))
-        self.assertIn("mishears", INSTRUCTIONS)
+        self.assertIn("mishears", instructions())
 
     def assert_rejected(self, reason):
         with self.assertRaisesRegex(CleanupError, f"names.txt {reason}"):

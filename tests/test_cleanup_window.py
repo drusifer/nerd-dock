@@ -15,8 +15,9 @@ from gi.repository import Adw, Gdk, GLib, Gtk
 
 from nerd_dock.app import NerdDockApp
 from nerd_dock.cleanup_mode import CleanupMode
-from nerd_dock.compare_pane import PICKED, WAITING, ComparePane
+from nerd_dock.compare_pane import CHOSEN, PICKED, WAITING, ComparePane
 from nerd_dock.comparison import Result
+from nerd_dock.diff_view import CHOOSE_CLICK
 from nerd_dock.window import NerdDockWindow
 
 
@@ -126,6 +127,38 @@ class TestCleanupWindow(unittest.TestCase):
             )
             window.show_transcript("")
             self.assertEqual(buffer.get_char_count(), 0)
+        finally:
+            window.destroy()
+
+    def test_clicking_a_preview_chooses_its_text_but_selecting_does_not(self):
+        app = Adw.Application(
+            application_id="io.github.drusifer.NerdDock.ChooseWindowTest"
+        )
+        app.register(None)
+        window = NerdDockWindow(app)
+        chosen = []
+        window.on_choose = lambda name, text: chosen.append((name, text))
+        try:
+            diff = (("-", "h"), ("+", "H"), (" ", "ello."))
+            results = (Result("Claude", "1.0s", diff), Result("Codex", "Working…"))
+            window.show_comparison(results, True)
+            cell = window._pane._cells["Claude"]
+            view = cell.get_last_child().get_child()
+            click = next(
+                controller
+                for controller in view.observe_controllers()
+                if isinstance(controller, Gtk.GestureClick)
+                and controller.get_name() == CHOOSE_CLICK
+            )
+            click.emit("released", 1, 5.0, 5.0)
+            self.assertEqual(chosen, [("Claude", "Hello.")])
+            window.show_chosen("Claude")
+            self.assertTrue(cell.has_css_class(CHOSEN))
+            self.assertFalse(window._pane._cells["Codex"].has_css_class(CHOSEN))
+            buffer = view.get_buffer()
+            buffer.select_range(buffer.get_start_iter(), buffer.get_end_iter())
+            click.emit("released", 1, 5.0, 5.0)
+            self.assertEqual(len(chosen), 1)
         finally:
             window.destroy()
 

@@ -3,7 +3,7 @@
 import unittest
 from unittest.mock import MagicMock
 
-from nerd_dock.cleanup import INSTRUCTIONS
+from nerd_dock.cleanup import instructions
 from nerd_dock.jev_judge import QUESTION, JevJudge
 from nerd_dock.rubric import RULES
 
@@ -17,5 +17,5 @@ class TestSharedRubric(unittest.TestCase):
         judge.pick("hello", "", ["Hello."])
         state = client.system_one.call_args.kwargs["state"]
         self.assertEqual(state["editing_rules"], RULES)
-        self.assertIn(RULES, INSTRUCTIONS)
+        self.assertIn(RULES, instructions())
         self.assertIn("priorities", QUESTION)

@@ -101,6 +101,27 @@ class TestDictation(unittest.TestCase):
         self.assertFalse(self.dictation.mic_on)
         self.assertEqual(self.dictation.last_error, "key rejected")
 
+    def test_stream_ending_mid_poll_keeps_the_preview_until_cleanup_has_it(
+        self,
+    ) -> None:
+        cleanup = MagicMock(processing=False)
+        dictation = Dictation(lambda _receive: self._new_stream(), self.entry, cleanup)
+        dictation.start()
+        dictation.stop()
+
+        def stream_ends_now():  # after the poll has looked for finished streams
+            self.streams[0].state = STATE_STOPPED
+
+        cleanup.sync.side_effect = stream_ends_now
+        dictation.sync()
+        self.entry.restore.assert_not_called()
+        cleanup.finish.assert_not_called()
+        cleanup.sync.side_effect = None
+        cleanup.processing = True  # the next poll hands it to cleanup
+        dictation.sync()
+        cleanup.finish.assert_called_once()
+        self.entry.restore.assert_not_called()
+
     def test_connection_error_stays_after_the_key_is_released(self) -> None:
         self.dictation.start()
         self.streams[0].last_error = "no server"

@@ -1,5 +1,7 @@
 """Read-only text with removed and added characters highlighted."""
 
+from collections.abc import Callable
+
 import gi
 
 gi.require_version("Gtk", "4.0")
@@ -12,6 +14,9 @@ DIFF_STYLES = {
     REMOVED: {"background": "rgba(224,27,36,0.35)", "strikethrough": True},
     ADDED: {"background": "rgba(46,194,126,0.35)"},
 }
+
+
+CHOOSE_CLICK = "choose-text"
 
 
 def diff_view() -> Gtk.TextView:
@@ -35,3 +40,16 @@ def show_diff(view: Gtk.TextView, diff: Segments) -> None:
     for kind, text in diff:
         tags = [kind] if kind in DIFF_STYLES else []
         buffer.insert_with_tags_by_name(buffer.get_end_iter(), text, *tags)
+
+
+def choose_on_click(view: Gtk.TextView, choose: Callable[[], None]) -> None:
+    """A click picks this text; dragging still selects part of it."""
+
+    def released(_gesture, _presses, _x, _y) -> None:
+        if not view.get_buffer().get_has_selection():
+            choose()
+
+    click = Gtk.GestureClick(name=CHOOSE_CLICK)
+    click.connect("released", released)
+    view.add_controller(click)
+    view.set_tooltip_text("Click to use this text")

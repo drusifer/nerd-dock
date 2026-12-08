@@ -31,7 +31,7 @@ class Session:
     text: str = ""
     overflow: bool = False
     closed: bool = False
-    awaiting: bool = False  # its cleanup is queued or running
+    chosen: bool = False  # the owner picked a version; no later answer overrides it
     words: Queue = field(default_factory=lambda: Queue(maxsize=256))
 
     def receive(self, text: str) -> None:
@@ -72,6 +72,7 @@ class CleanupMode:
         self.result = ""
         self.diff = ()  # what cleanup changed; memory only
         self.transcript = Transcript()
+        self.chosen = ""  # the model whose text the owner picked
         self.on_applied: Callable[[], None] = lambda: None
         self.on_failed: Callable[[], None] = lambda: None
         try:
@@ -134,8 +135,7 @@ class CleanupMode:
         """A newer dictation revokes every older automatic replacement."""
         if self._latest and self._latest.token is not None:
             self._entry.invalidate_passage(self._latest.token)
-        if self._latest and self._latest.awaiting:
-            self.transcript.remove(self._latest)  # superseded before it was cleaned
+        self.transcript.clear()  # Output text starts empty with each Super+Z
         token = self._entry.begin_passage() if self.enabled else None
         session = Session(self.enabled, token)
         self._sessions.append(session)
@@ -144,6 +144,7 @@ class CleanupMode:
         self.error = None
         self.status = ""
         self.result, self.diff = "", ()
+        self.chosen = ""
         if self.comparison:
             self.comparison.clear()
         return session
@@ -159,7 +160,7 @@ class CleanupMode:
                 continue
             # Kept even with nowhere to type it, but never from a password field.
             if getattr(self._entry, "private_field", False) is not True:
-                self.transcript.add(session, text)
+                self.transcript.add(text)
             if session.enabled:
                 self._entry.commit_passage(session.token, text)
                 if len(session.text) + len(text) <= MAX_INPUT_CHARS:
@@ -217,7 +218,6 @@ class CleanupMode:
             self._entry.invalidate_passage(session.token)
             return
         self._entry.seal_passage(session.token)
-        session.awaiting = True
         if self._busy:
             self._pending = session
         else:
@@ -263,7 +263,6 @@ class CleanupMode:
         except Empty:
             return
         self._busy = False
-        session.awaiting = False
         if not self._closed and session is self._latest:
             self._accept(session, value, error)
         if self._pending and not self._closed:
@@ -271,8 +270,23 @@ class CleanupMode:
             if pending is self._latest:
                 self._launch(pending)
 
+    def choose(self, name: str, value: str) -> None:
+        """The owner's pick goes to Output text; the field is never rewritten."""
+        session = self._latest
+        if self._closed or session is None:
+            return
+        session.chosen = True
+        self._record(session, value)
+        self.chosen, self.error, self.result = name, None, ""
+        whose = f"{name}'s" if name else "this"
+        self.status = f"Copied {whose} text and put it in Output text. Paste to use it."
+        logger.info("Cleanup phase=chosen model=%s", name or "selected")
+
     def _accept(self, session: Session, value: str, error: str | None) -> None:
         """Complete owned preview or finalize the original and offer recovery."""
+        if session.chosen:
+            self._entry.invalidate_passage(session.token)
+            return
         if self._moved_on(session):
             self._keep_aside(session, value, error)
             return
@@ -313,7 +327,7 @@ class CleanupMode:
         trailing = session.text[len(session.text.rstrip()) :]
         replacement = value.rstrip() + trailing
         self.diff = changes(session.text, value)
-        self.transcript.replace(session, replacement)
+        self.transcript.replace(replacement)
         return replacement
 
     def _keep_aside(self, session: Session, value: str, error: str | None) -> None:
@@ -328,7 +342,11 @@ class CleanupMode:
             self.status = self._with_verdict(
                 "You had moved on: the cleaned text is in Output text."
             )
-        logger.info("Cleanup phase=kept_aside failed=%s", bool(error))
+        logger.info(
+            "Cleanup phase=kept_aside failed=%s reason=%s",
+            bool(error),
+            getattr(session.token, "reason", ""),
+        )
 
     def _with_verdict(self, status: str) -> str:
         verdict = getattr(self._cleaner, "verdict", "")

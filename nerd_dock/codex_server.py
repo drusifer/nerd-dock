@@ -15,9 +15,9 @@ from pathlib import Path
 
 from nerd_dock.acp_transport import AcpConnection, AcpError
 from nerd_dock.cleanup import (
-    INSTRUCTIONS,
     MAX_INPUT_CHARS,
     CleanupError,
+    instructions,
     request_text,
     validated_text,
 )
@@ -156,7 +156,7 @@ class CodexCleaner:
                 "ephemeral": True,
                 "sandbox": "read-only",
                 "approvalPolicy": "never",
-                "baseInstructions": INSTRUCTIONS,
+                "baseInstructions": instructions(),
             },
             deadline,
         )
