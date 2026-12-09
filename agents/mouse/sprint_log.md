@@ -1,5 +1,19 @@
 # Sprint log
 
+## Sprint 5: Fix command (planned 2026-12-08)
+
+Prior board archived to `docs/sprints/TASK_SPRINT4.md`. No Tank Phase 0.
+
+Retro 2026-12-08 (`docs/sprints/RETRO_SPRINT5.md`): 3 phases, 8 build tasks (3 L2, 4 L3, 1 L4); replacement off. C.2, C.5, C.6 open.
+
+| Phase | Owner | Scope | Stories |
+|---|---|---|---|
+| 1 | Neo → Trin → Switch → Morpheus | `fix` end to end, replacement off | NDOCK-16 |
+| 2 | Neo → Trin → Switch → Morpheus | BackSpace replacer and 120 s hold behind the off switch | NDOCK-17 |
+| 3 | Neo → Trin → Switch → Morpheus | Italic command words | NDOCK-18 |
+| Owner gate | User, Switch | Risk acceptance, then the owner's try | NDOCK-15 |
+| Close | Tank, Oracle, Smith, Mouse, Cypher | SDLC check, docs, UAT, retro, launch | NDOCK-15..18 |
+
 ## Sprint 4: Prompt command (`REQ-PROMPT-1`, completed 2026-12-08)
 
 - Tier 1 (Major). Stage 0 SDLC verified; Smith Gate 1 APPROVED (`USER_STORIES_SPRINT4.md`, `STORY-NDOCK-11..14`); Smith Gate 2 APPROVED (`ARCH_SPRINT4.md`, `ADR-0014`, `ADR-0015`, all 3 non-blocking impl notes delivered); Switch Gate 2b CLEAR (`SEC-009` Medium, `SEC-010` Low — both **Fixed** and verified across Phases 1–3). No build-env change (no Tank Phase 0).
@@ -53,3 +67,8 @@
 | 4 | Neo → Trin → Switch → Morpheus | Shortcut + background status | NDOCK-4, NDOCK-5 |
 | 5 | Neo → Trin → Switch → Morpheus | Shell extension | NDOCK-3 |
 | Close | Tank, Oracle, Smith, Mouse, Cypher | SDLC check, docs, UAT, retro, launch | NDOCK-7 |
+
+## Sprint 5 amendment (reopened 2026-12-09)
+
+- Owner asked for `fix OLD to NEW` as a local find and replace (no model). Phase 4 added to `task.md` (3 build tasks, gates Trin, Switch, Morpheus), then Stage 3b re-close (Tank, Oracle, Smith, Mouse retro, Cypher launch, Oracle report).
+- Model-based fix tasks 1.1, 1.3, 1.4, 1.5, 2.1 marked superseded, not deleted. Replacement stays off.

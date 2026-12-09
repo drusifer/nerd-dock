@@ -7,7 +7,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk
 
-from nerd_dock.text_diff import ADDED, REMOVED, Segments
+from nerd_dock.text_diff import ADDED, REMOVED, SAME, Segments
 
 # Translucent backgrounds stay readable in light and dark themes.
 DIFF_STYLES = {
@@ -35,11 +35,19 @@ def diff_view() -> Gtk.TextView:
 
 
 def show_diff(view: Gtk.TextView, diff: Segments) -> None:
+    """Write the marked text and bring its first change into view."""
     buffer = view.get_buffer()
     buffer.set_text("")
-    for kind, text in diff:
+    first = next((i for i, (kind, _text) in enumerate(diff) if kind != SAME), None)
+    mark = None
+    for index, (kind, text) in enumerate(diff):
+        if index == first:
+            mark = buffer.create_mark(None, buffer.get_end_iter(), True)
         tags = [kind] if kind in DIFF_STYLES else []
         buffer.insert_with_tags_by_name(buffer.get_end_iter(), text, *tags)
+    if mark is not None:
+        view.scroll_to_mark(mark, 0.0, True, 0.0, 0.3)
+        buffer.delete_mark(mark)
 
 
 def choose_on_click(view: Gtk.TextView, choose: Callable[[], None]) -> None:

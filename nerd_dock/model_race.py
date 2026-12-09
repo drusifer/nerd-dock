@@ -8,7 +8,13 @@ from dataclasses import dataclass, replace
 
 from nerd_dock.cleanup import MAX_INPUT_CHARS, CleanupError
 from nerd_dock.names import known_names
-from nerd_dock.prompt_command import CLEANUP, PROMPT, Mode, validate_mode
+from nerd_dock.voice_command import (
+    CLEANUP,
+    PROMPT,
+    Mode,
+    model_context,
+    validate_mode,
+)
 
 logger = logging.getLogger("nerd_dock.model_race")
 
@@ -47,7 +53,7 @@ class Race:
         self._results = [Candidate(c.name, pending=True) for c in cleaners]
         self._arrived: queue.Queue = queue.Queue()
         self._waiting = len(self._results)
-        effective_context = "" if self.mode == PROMPT else context
+        effective_context = model_context(self.mode, context)
         for index, cleaner in enumerate(cleaners):
             threading.Thread(
                 target=self._ask,
@@ -121,8 +127,7 @@ class ModelGroup:
             if self._switches.unreadable:
                 raise CleanupError(self._switches.error)
             raise CleanupError("Every model is unchecked or not set up.")
-        effective_context = "" if validated == PROMPT else context
-        return Race(cleaners, text, effective_context, validated)
+        return Race(cleaners, text, model_context(validated, context), validated)
 
     @property
     def available(self) -> bool:

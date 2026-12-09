@@ -81,6 +81,7 @@ def _run_app() -> int:
         text_entry,
         config / "cleanup-mode",
         comparison=comparison,
+        memory=text_entry.memory,  # `fix` reads what the input method records
     )
     cleanup.on_applied = lambda: sounds.play(CLEANUP)
     cleanup.on_failed = lambda: sounds.play(FAILED)

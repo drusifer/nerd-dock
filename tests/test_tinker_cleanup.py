@@ -68,7 +68,8 @@ class TestInklingCleaner(unittest.TestCase):
     def test_prompt_mode_uses_prompt_instructions_excludes_context_and_has_no_tools(
         self,
     ):
-        from nerd_dock.prompt_command import PROMPT, PROMPT_INSTRUCTIONS
+        from nerd_dock.prompt_command import PROMPT_INSTRUCTIONS
+        from nerd_dock.voice_command import PROMPT
 
         names_file = self.key_file.parent / "names.txt"
         self.answer(chunk("42"), chunk(finish="stop"))
@@ -83,7 +84,7 @@ class TestInklingCleaner(unittest.TestCase):
         self.assertNotIn("tools", request)
 
     def test_invalid_mode_and_bad_names_fail_before_connecting(self):
-        from nerd_dock.prompt_command import PROMPT
+        from nerd_dock.voice_command import PROMPT
 
         bad_names = self.key_file.parent / "names.txt"
         bad_names.mkdir()

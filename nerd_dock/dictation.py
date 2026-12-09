@@ -91,9 +91,16 @@ class Dictation:
             self._stream = None
         if self._queued and not self._closing:
             self.start()
-        processing = self._cleanup and self._cleanup.processing
-        if not (self._stream or self._closing or self._starting or processing):
+        if not self._needs_input_method():
             self._text_entry.restore()
+
+    def _needs_input_method(self) -> bool:
+        if self._stream or self._closing or self._starting:
+            return True
+        if not self._cleanup:
+            return False
+        # `is True`: holding is opt-in, and off while replacement is off.
+        return self._cleanup.processing or self._cleanup.holding_engine is True
 
     def _ended(self, stream) -> bool:
         """Stopped, and cleanup has its words: only then may the preview be let go.

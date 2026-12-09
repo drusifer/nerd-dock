@@ -12,7 +12,13 @@ from nerd_dock.level_meter import LevelMeter
 from nerd_dock.settings_window import SettingsWindow
 from nerd_dock.text_diff import Segments, cleaned_text
 from nerd_dock.transcript_view import TranscriptView
+from nerd_dock.voice_command import CLEANUP, FIX, PROMPT, Mode
 
+COPY_LABEL: dict[Mode, str] = {
+    CLEANUP: "Copy cleaned text",
+    PROMPT: "Copy answer",
+    FIX: "Copy correction",
+}
 NARROW = (420, 840)
 WIDE = (1180, 840)  # controls plus a two-column comparison
 
@@ -60,7 +66,7 @@ class NerdDockWindow(Adw.ApplicationWindow):
         )
         self._cleanup_row = Adw.SwitchRow(
             title="Cleanup",
-            subtitle="Correct grammar after stopping, or start with 'prompt'.",
+            subtitle="Correct grammar after stopping, or start with 'prompt' or 'fix'.",
             action_name="app.cleanup",
         )
         settings = Adw.PreferencesGroup()
@@ -99,8 +105,18 @@ class NerdDockWindow(Adw.ApplicationWindow):
             hscrollbar_policy=Gtk.PolicyType.NEVER,
         )
         self._diff_scroll.set_child(self._diff_text)
-        self._copy = Gtk.Button(label="Copy cleaned text", visible=False)
+        self._copy = Gtk.Button(label=COPY_LABEL[CLEANUP], visible=False)
         self._copy.connect("clicked", self._copy_result)
+        self._said = ""
+        self._copy_said = Gtk.Button(label="Copy what I said", visible=False)
+        self._copy_said.connect(
+            "clicked", lambda _button: self.get_clipboard().set(self._said)
+        )
+        self._old_text = ""
+        self._copy_old = Gtk.Button(label="Copy old text", visible=False)
+        self._copy_old.connect(
+            "clicked", lambda _button: self.get_clipboard().set(self._old_text)
+        )
         self._transcript = TranscriptView(lambda text: self.get_clipboard().set(text))
         self._meter = LevelMeter()
         self._mic_label = Gtk.Label(
@@ -124,6 +140,8 @@ class NerdDockWindow(Adw.ApplicationWindow):
             self._transcript,
             self._diff_scroll,
             self._copy,
+            self._copy_said,
+            self._copy_old,
             self._cleanup_status,
         ):
             content.append(widget)
@@ -183,8 +201,8 @@ class NerdDockWindow(Adw.ApplicationWindow):
     def show_level(self, level: float | None) -> None:
         self._meter.show_level(level)
 
-    def show_transcript(self, text: str) -> None:
-        self._transcript.show_text(text)
+    def show_transcript(self, text: str, italic: bool = False) -> None:
+        self._transcript.show_text(text, italic)
 
     def show_mic(self, name: str) -> None:
         self._mic_label.set_label(name)
@@ -207,16 +225,24 @@ class NerdDockWindow(Adw.ApplicationWindow):
         diff: Segments,
         status: str = "",
         warning: str | None = None,
-        prompt_mode: bool = False,
+        mode: Mode = CLEANUP,
+        said: str = "",
+        old_text: str = "",
+        unsent: str = "",
     ) -> None:
         message = error or ((status or "Cleaning text…") if processing else status)
         # A settings warning stays above the passage's own status, never twice.
         message = "\n".join(dict.fromkeys(filter(None, (warning, message))))
         self._cleanup_status.set_label(message)
         self._cleanup_status.set_visible(bool(message))
-        self._result = result
-        self._copy.set_label("Copy answer" if prompt_mode else "Copy cleaned text")
-        self._copy.set_visible(bool(result or diff))
+        # An unsent correction outlives whatever the next dictation shows.
+        self._result = unsent or result
+        self._copy.set_label(COPY_LABEL[FIX if unsent else mode])
+        self._copy.set_visible(bool(self._result or diff))
+        self._old_text = old_text
+        self._copy_old.set_visible(bool(old_text))
+        self._said = said
+        self._copy_said.set_visible(bool(said))
         self._diff_scroll.set_visible(bool(diff))
         if diff != self._diff:
             self._diff = diff

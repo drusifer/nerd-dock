@@ -22,7 +22,7 @@ from nerd_dock.cleanup import (
     request_text,
     validated_text,
 )
-from nerd_dock.prompt_command import CLEANUP, PROMPT, Mode, validate_mode
+from nerd_dock.voice_command import CLEANUP, Mode, label, validate_mode
 
 TIMEOUT = 30.0
 # Fastest measured on this setup (2026-12-03): Sonnet beat Haiku.
@@ -160,7 +160,7 @@ class ClaudeCleaner:
         ]
 
     def _run(self, command: list[str], prompt: str, directory: str, mode: Mode) -> str:
-        label = "Prompt" if mode == PROMPT else "Cleanup"
+        name = label(mode)
         with self._lock:
             if self._cancelled:
                 raise CleanupError("Cancelled.")
@@ -183,7 +183,7 @@ class ClaudeCleaner:
         except _OutputOverflowError:
             _signal_group(process)
             process.wait()
-            raise CleanupError(f"{label} response was too large.") from None
+            raise CleanupError(f"{name} response was too large.") from None
         except subprocess.TimeoutExpired:
             _signal_group(process)
             process.wait()
@@ -202,7 +202,7 @@ class ClaudeCleaner:
         try:
             return raw.decode("utf-8")
         except UnicodeDecodeError:
-            raise CleanupError(f"{label} returned an invalid response.") from None
+            raise CleanupError(f"{name} returned an invalid response.") from None
 
     def cancel(self) -> None:
         with self._lock:

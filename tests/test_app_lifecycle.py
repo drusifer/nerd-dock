@@ -67,8 +67,8 @@ class TestCleanupNotices(unittest.TestCase):
             app._cleanup.settings_error, identifier="settings"
         )
 
-    def test_refresh_forwards_prompt_mode_to_window(self):
-        from nerd_dock.prompt_command import CLEANUP, PROMPT
+    def test_refresh_forwards_mode_and_what_was_said_to_window(self):
+        from nerd_dock.voice_command import CLEANUP, FIX, PROMPT
 
         app = MagicMock()
         app._shutting_down = False
@@ -84,10 +84,51 @@ class TestCleanupNotices(unittest.TestCase):
             transcript=SimpleNamespace(text=""),
         )
         NerdDockApp._refresh(app)
-        self.assertTrue(app._window.show_cleanup.call_args.kwargs["prompt_mode"])
+        shown = app._window.show_cleanup.call_args.kwargs
+        self.assertEqual((shown["mode"], shown["said"]), (PROMPT, ""))
+        app._cleanup.mode, app._cleanup.said = FIX, "fix x"
+        NerdDockApp._refresh(app)
+        shown = app._window.show_cleanup.call_args.kwargs
+        self.assertEqual((shown["mode"], shown["said"]), (FIX, "fix x"))
         app._cleanup.mode = CLEANUP
         NerdDockApp._refresh(app)
-        self.assertFalse(app._window.show_cleanup.call_args.kwargs["prompt_mode"])
+        self.assertEqual(app._window.show_cleanup.call_args.kwargs["mode"], CLEANUP)
+
+    def test_refresh_forwards_the_recovery_texts(self):
+        app = MagicMock()
+        app._shutting_down = False
+        app._cleanup_error = app._settings_error = None
+        app._cleanup = SimpleNamespace(
+            enabled=True,
+            processing=False,
+            error=None,
+            result="",
+            diff=(),
+            status="",
+            transcript=SimpleNamespace(text=""),
+            old_text="old",
+            unsent="new",
+        )
+        NerdDockApp._refresh(app)
+        shown = app._window.show_cleanup.call_args.kwargs
+        self.assertEqual((shown["old_text"], shown["unsent"]), ("old", "new"))
+
+    def test_a_removal_cut_off_by_quit_is_still_notified(self):
+        app = MagicMock()
+        app._cleanup = SimpleNamespace(quit_warning="Your field may have changed.")
+        NerdDockApp._warn_at_quit(app)
+        app._send.assert_called_once()
+        self.assertEqual(app._send.call_args.args[0], app._cleanup.quit_warning)
+        app._cleanup.quit_warning = ""
+        NerdDockApp._warn_at_quit(app)
+        app._send.assert_called_once()
+
+    def test_a_correction_is_written_to_the_clipboard(self):
+        app = MagicMock()
+        NerdDockApp._copy_correction(app, "  fixed \n")
+        app._window.get_clipboard.return_value.set.assert_called_once_with("  fixed \n")
+        app._window = None  # after Quit
+        NerdDockApp._copy_correction(app, "late")
 
 
 def find_quit(widget):
@@ -192,6 +233,18 @@ class TestAppLifecycle(unittest.TestCase):
         app.connect_after("activate", before_first_poll)
         self.assertEqual(app.run(["nerd-dock-width-test"]), 0)
         self.assertEqual(tuple(sizes[0]), WIDE)
+
+    def test_startup_gives_cleanup_the_clipboard(self):
+        cleanup = MagicMock(
+            models=(), enabled=False, comparison=None, error=None, status=""
+        )
+        cleanup.processing, cleanup.result, cleanup.diff = False, "", ()
+        cleanup.settings_error, cleanup.said, cleanup.mode = None, "", "cleanup"
+        cleanup.transcript.text = ""
+        app = self.run_quit_button(
+            MagicMock(mic_on=False, last_error=None), MagicMock(hold=False), cleanup
+        )
+        self.assertEqual(cleanup.on_correction, app._copy_correction)
 
     def test_title_bar_close_quits_like_the_quit_button(self):
         dictation = MagicMock(mic_on=False, last_error=None)

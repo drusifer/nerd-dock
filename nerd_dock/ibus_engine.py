@@ -1,9 +1,10 @@
 """Native IBus text entry, with visible engine-owned composition for cleanup.
 
-Key values are only compared with Super and z coming up, to end hold to talk; no
-other key is looked at, and none is logged or stored (SEC-001). Cleanup never
-deletes application text: it commits either the corrected composition or its raw
-words.
+Key values are only compared: with Super and z coming up, to end hold to talk, and
+with the modifier keys, the talk shortcut and BackSpace, to know whether a press may
+have edited the box. None is logged or stored (SEC-001). Nothing here deletes
+application text: the owned composition is committed corrected or raw, or dropped.
+Removing committed text is `field_replace`'s job alone.
 """
 
 import logging
@@ -17,6 +18,8 @@ import gi
 gi.require_version("IBus", "1.0")
 from gi.repository import GLib, IBus
 
+from nerd_dock.box_memory import BoxMemory
+
 logger = logging.getLogger("nerd_dock.ibus")
 
 ENGINE_NAME = "nerd-dock"
@@ -28,6 +31,21 @@ SURROUNDING_CAPABILITY = 32  # IBus.Capabilite.SURROUNDING_TEXT
 RELEASED = 1 << 30  # IBus.ModifierType.RELEASE_MASK
 # The hold to talk keys. Either coming up means the key is no longer held.
 SHORTCUT_KEYS = frozenset((IBus.KEY_Super_L, IBus.KEY_Super_R, IBus.KEY_z, IBus.KEY_Z))
+# Shift through Hyper, plus AltGr and the locks: alone they change no text.
+MODIFIER_KEYS = frozenset(range(IBus.KEY_Shift_L, IBus.KEY_Hyper_R + 1)) | {
+    IBus.KEY_ISO_Level3_Shift,
+    IBus.KEY_ISO_Level5_Shift,
+    IBus.KEY_Num_Lock,
+}
+SUPER_HELD = int(IBus.ModifierType.SUPER_MASK) | int(IBus.ModifierType.MOD4_MASK)
+TERMINAL_PURPOSE = 10  # IBus.InputPurpose.TERMINAL
+
+
+def _may_edit(keyval: int, state: int) -> bool:
+    """A press that could change the box. `z` is the talk shortcut only with Super."""
+    if keyval in MODIFIER_KEYS:
+        return False
+    return not (keyval in (IBus.KEY_z, IBus.KEY_Z) and state & SUPER_HELD)
 
 
 @dataclass
@@ -43,12 +61,22 @@ class Passage:
     abandoned: bool = False  # the user moved on: add nothing more to the field
     reason: str = "preview_unavailable"
     context: str = ""  # text already in the field, reference for cleanup only
+    landed: str = ""  # words of this passage the app now holds as ordinary text
 
 
 def _hide_preedit(engine) -> None:
     engine.update_preedit_text_with_mode(
         IBus.Text.new_from_string(""), 0, False, IBus.PreeditFocusMode.CLEAR
     )
+
+
+def _commit(engine, text: str) -> None:
+    """Enter text, and remember it unless the field is private."""
+    engine.commit_text(IBus.Text.new_from_string(text))
+    if getattr(engine, "_sensitive", False):
+        NerdDockEngine.memory.disturbed()
+    else:
+        NerdDockEngine.memory.committed(engine, text)
 
 
 def _finish_raw(token: Passage, reason: str = "cancelled") -> None:
@@ -61,14 +89,19 @@ def _finish_raw(token: Passage, reason: str = "cancelled") -> None:
     if token.preedit_active and NerdDockEngine.current is token.engine:
         token.preedit_active = False
         _hide_preedit(token.engine)
-        token.engine.commit_text(IBus.Text.new_from_string(token.original))
+        token.landed += token.original
+        _commit(token.engine, token.original)
 
 
 def _native_finished(engine, reason: str) -> None:
     """IBus/client already committed COMMIT-mode preedit on reset or focus-out."""
+    NerdDockEngine.memory.disturbed()
+    if reason != "reset":  # an app may reset on the BackSpaces of a replacement
+        NerdDockEngine.on_interaction()
     token = getattr(engine, "_passage", None)
     if isinstance(token, Passage):
         if token.preedit_active:
+            token.landed += token.original
             logger.info(
                 "Preview ended by the app reason=%s mic_off=%s", reason, token.released
             )
@@ -86,12 +119,15 @@ class NerdDockEngine(IBus.Engine):
     __gtype_name__ = "NerdDockEngine"
     current: "NerdDockEngine | None" = None
     on_shortcut_key_up: Callable[[], None] = staticmethod(lambda: None)
+    memory = BoxMemory()  # replaced by the text entry that owns the engines
+    on_interaction: Callable[[], None] = staticmethod(lambda: None)
 
     def __init__(self, **kwargs) -> None:
         super().__init__(**kwargs)
         self._passage: Passage | None = None
         self._capabilities = 0
         self._sensitive = False
+        self._terminal = False
         NerdDockEngine.current = self
 
     def do_enable(self) -> None:
@@ -128,10 +164,25 @@ class NerdDockEngine(IBus.Engine):
 
     def do_set_content_type(self, purpose: int, hints: int) -> None:
         self._sensitive = purpose in (8, 9) or bool(hints & (2048 | 4096))
+        self._terminal = purpose == TERMINAL_PURPOSE
+        if self._terminal:
+            NerdDockEngine.memory.reported(None)  # a terminal's report is not a box
+        if self._sensitive:
+            NerdDockEngine.memory.disturbed()
+            NerdDockEngine.on_interaction()
         token = getattr(self, "_passage", None)
         if self._sensitive and isinstance(token, Passage):
             token.sensitive = True
             _finish_raw(token, "private_field")
+
+    def do_set_surrounding_text(self, text, cursor: int, anchor: int) -> None:
+        IBus.Engine.do_set_surrounding_text(self, text, cursor, anchor)
+        if self._sensitive or self._terminal:
+            return
+        selected = cursor != anchor
+        NerdDockEngine.memory.reported(
+            None if selected else (text.get_text() or "")[:cursor], selected
+        )
 
     def do_process_key_event(self, keyval: int, _keycode: int, state: int) -> bool:
         if state & RELEASED and keyval in SHORTCUT_KEYS:
@@ -143,6 +194,11 @@ class NerdDockEngine(IBus.Engine):
             if token.preedit_active:
                 token.abandoned = True
                 _finish_raw(token, "interaction")
+        # After the preview above is entered: the key acts on what follows it.
+        if not state & RELEASED and _may_edit(keyval, state):
+            NerdDockEngine.memory.disturbed()
+            if keyval != IBus.KEY_BackSpace:  # ours come back as echoes
+                NerdDockEngine.on_interaction()
         return False
 
 
@@ -156,6 +212,7 @@ class IBusTextEntry:
         self._previous = FALLBACK_ENGINE
         self._active = False
         self._passage: Passage | None = None
+        self.memory = NerdDockEngine.memory = BoxMemory()
 
     def activate(self, on_done: Callable[[str | None], None]) -> None:
         """Switches to our engine. Calls on_done(None), or on_done(reason)."""
@@ -168,6 +225,9 @@ class IBusTextEntry:
         current = self._bus.get_global_engine()
         if current and current.get_name() != ENGINE_NAME:
             self._previous = current.get_name()
+        elif current and self._active:
+            on_done(None)  # already ours: switching would disable and forget
+            return
 
         def switched(bus, result) -> None:
             try:
@@ -186,11 +246,15 @@ class IBusTextEntry:
         """True while the cursor is in a password or similar field."""
         return bool(getattr(NerdDockEngine.current, "_sensitive", False))
 
+    def focused(self, engine) -> bool:
+        """True while words committed now would go to that engine's field."""
+        return self._active and NerdDockEngine.current is engine
+
     def commit(self, text: str) -> bool:
         """Enters text in the focused field. Main thread only."""
         engine = NerdDockEngine.current
         if engine and self._active:
-            engine.commit_text(IBus.Text.new_from_string(text))
+            _commit(engine, text)
         return False  # run once when scheduled with idle_add
 
     def commit_from_thread(self, text: str) -> None:
@@ -227,11 +291,11 @@ class IBusTextEntry:
         if engine is not token.engine or token.sensitive:
             self.invalidate_passage(token)
         if not token.valid:
-            self.commit(text)
+            self._type_words(token, text)
             return
         if len(token.original) + len(text) > MAX_PASSAGE_CHARS:
             self.invalidate_passage(token)
-            self.commit(text)
+            self._type_words(token, text)
             return
         token.original += text
         token.preedit_active = True
@@ -242,9 +306,22 @@ class IBusTextEntry:
             IBus.PreeditFocusMode.COMMIT,
         )
 
+    def _type_words(self, token: Passage, text: str) -> None:
+        """Without a preview the words go straight in, and the passage says so."""
+        if self._active and NerdDockEngine.current and not token.sensitive:
+            token.landed += text
+        self.commit(text)
+
     def invalidate_passage(self, token: Passage) -> None:
         """Keep the original composition as ordinary text; never duplicate it."""
         _finish_raw(token)
+
+    def discard_passage(self, token: Passage) -> None:
+        """Drop the preview without entering it, so a restore cannot commit it."""
+        token.valid = False
+        if token.preedit_active:
+            token.preedit_active = False
+            _hide_preedit(token.engine)
 
     def release_passage(self, token: Passage) -> None:
         """The mic is off; from now on, interaction means the user has moved on."""
@@ -270,7 +347,7 @@ class IBusTextEntry:
             return False
         token.valid = token.preedit_active = False
         _hide_preedit(token.engine)
-        token.engine.commit_text(IBus.Text.new_from_string(cleaned))
+        _commit(token.engine, cleaned)
         return True
 
     def restore(self) -> None:

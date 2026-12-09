@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 
 from nerd_dock import codex_server
 from nerd_dock.cleanup import CleanupError, instructions
-from nerd_dock.prompt_command import CLEANUP, PROMPT
+from nerd_dock.voice_command import CLEANUP, PROMPT
 
 
 def item(kind, text="", thread_id="t"):

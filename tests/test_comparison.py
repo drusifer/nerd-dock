@@ -9,8 +9,8 @@ from nerd_dock.cleanup import CleanupError, request_text
 from nerd_dock.comparison import Comparison, _group_result
 from nerd_dock.model_race import Candidate
 from nerd_dock.other_models import ClaudeCleaner
-from nerd_dock.prompt_command import CLEANUP, PROMPT
 from nerd_dock.text_diff import SAME, changes
+from nerd_dock.voice_command import CLEANUP, PROMPT
 
 
 class TestComparison(unittest.TestCase):

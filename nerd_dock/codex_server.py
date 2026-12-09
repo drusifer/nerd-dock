@@ -22,7 +22,7 @@ from nerd_dock.cleanup import (
     request_text,
     validated_text,
 )
-from nerd_dock.prompt_command import CLEANUP, Mode, validate_mode
+from nerd_dock.voice_command import CLEANUP, Mode, validate_mode
 
 MODEL = "gpt-6-luna"
 EFFORT = "low"

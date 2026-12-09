@@ -8,8 +8,14 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from nerd_dock.cleanup import CleanupError
-from nerd_dock.prompt_command import CLEANUP, PROMPT, Mode, validate_mode
 from nerd_dock.text_diff import SAME, Segments, changes
+from nerd_dock.voice_command import (
+    CLEANUP,
+    PROMPT,
+    Mode,
+    model_context,
+    validate_mode,
+)
 
 logger = logging.getLogger("nerd_dock.comparison")
 
@@ -200,7 +206,7 @@ class Comparison:
         self.clear()
         if not self.enabled:
             return None
-        effective_context = "" if validated == PROMPT else context
+        effective_context = model_context(validated, context)
         primary, others, group = self._primary(), self._others(), self._group()
         if group:
             names = tuple(c.name for c in self._cleaners if self._is_on(c.name))

@@ -31,7 +31,7 @@ class TestModelChoice(unittest.TestCase):
                 model.cancel.assert_called_once()
 
     def test_forwards_prompt_mode_and_rejects_unknown_mode(self):
-        from nerd_dock.prompt_command import CLEANUP, PROMPT
+        from nerd_dock.voice_command import CLEANUP, PROMPT
 
         models = [cleaner(n) for n in ("Gemini", "Claude", "Codex")]
         with tempfile.TemporaryDirectory() as directory:

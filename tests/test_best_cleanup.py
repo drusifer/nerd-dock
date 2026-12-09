@@ -16,8 +16,8 @@ from nerd_dock.jev_judge import PROMPT_QUESTION, JevJudge
 from nerd_dock.model_choice import ModelChoice
 from nerd_dock.model_race import Race
 from nerd_dock.model_switches import ModelSwitches
-from nerd_dock.prompt_command import CLEANUP, PROMPT
 from nerd_dock.text_diff import SAME
+from nerd_dock.voice_command import CLEANUP, PROMPT
 
 
 def model(name, answer=None, error=None):

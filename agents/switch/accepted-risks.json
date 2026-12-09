@@ -1,0 +1,19 @@
+[
+  {
+    "id": "SEC-011",
+    "package": "nerd-dock (nerd_dock/field_replace.py)",
+    "finding": "High: `fix` replacement removes committed text with BackSpace without being able to confirm the box contents or what the app did with the keys.",
+    "accepted_by": "the owner (project user)",
+    "accepted_on": "2026-12-09",
+    "expires": "2027-03-09",
+    "statement": "When you say fix, Nerd-Dock deletes by pressing BackSpace for you. It can't see your box, so if you click elsewhere, paste or edit, it can delete the wrong text. For 30 seconds after you speak, it also receives the keys you press, but doesn't log or store them. It deletes the words you spoke for fix too. Some apps count keys differently, so text can end up garbled. A close match can change the wrong word. Copy old text is the only undo. Do you want it on?",
+    "reply_verbatim": "sure lets try it",
+    "reason": "Owner wants `fix` to change the word in the box. Dialog option text: 'Recorded as your acceptance for 90 days. It stays off until the fix is built and tested; you try it on throwaway text first.'",
+    "conditions": [
+      "Constant stays False until the fix is built and tested (task.md 5.2 and 5.4 passed).",
+      "Owner tries it on throwaway text first (NDOCK-15); any wrong removal turns the constant off.",
+      "On expiry, turn the constant off unless accepted again."
+    ],
+    "recheck_trigger": "Any change to field_replace.py, box_memory.py, the 30 s hold or what is removed; any wrong removal; expiry."
+  }
+]

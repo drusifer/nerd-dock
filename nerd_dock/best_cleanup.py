@@ -6,7 +6,7 @@ from dataclasses import replace
 
 from nerd_dock.cleanup import CleanupError
 from nerd_dock.model_race import LIMIT, Candidate, ModelGroup, Race, no_answer_error
-from nerd_dock.prompt_command import CLEANUP, PROMPT, Mode, validate_mode
+from nerd_dock.voice_command import CLEANUP, Mode, model_context, validate_mode
 
 logger = logging.getLogger("nerd_dock.best_cleanup")
 
@@ -52,7 +52,7 @@ class BestCleaner(ModelGroup):
         validated = validate_mode(mode)
         self.verdict = ""
         self._latest = None
-        effective_context = "" if validated == PROMPT else context
+        effective_context = model_context(validated, context)
         entries = self._collect(self._race(text, effective_context, validated))
         self._latest = (text, validated, entries)
         # Identical answers are one candidate, so they do not split the vote.

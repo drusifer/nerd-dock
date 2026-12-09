@@ -513,3 +513,95 @@ slow UI diffs.
 - **Costs or risks:** alternating between cleanup and prompt on Gemini pays one ~0.8 s warm-server
   restart; prompts are strictly single-turn and cannot read text already in the focused field.
 
+
+## ADR-0016: Fix command, a local find and replace delivered by paste or forwarded BackSpace
+
+*   **Status**: Accepted. Replacement is on (`field_replace.ENABLED = True`) since 2026-12-09: the owner accepted the risk below, recorded in `agents/switch/accepted-risks.json` (SEC-011, expires 2027-03-09). A wrong removal or expiry turns it off. Amends ADR-0007's never-delete rule for `fix` only. Amended 2026-12-09: no model (supersedes the ADR-0014 `FIX` mode of the 2026-12-08 text), and, after the owner's try in an app with no inline preview, the spoken words are removed too when they landed in the box, and the watch is 30 seconds.
+*   **Deciders**: Owner (feature; in-field replacement, automatic with no extra key; no cleanup model, 2026-12-09), Morpheus
+*   **Date**: 2026-12-08, amended 2026-12-09 (twice)
+*   **Consulted**: Smith re-check (approve), Switch re-check (no blocking findings; C1-C4; re-check of the Phase 5 amendment pending)
+*   **Related**: ADR-0007, ADR-0009, SEC-001, SEC-004, SEC-011; `docs/sprints/USER_STORIES_SPRINT5.md`; `docs/sprints/ARCH_SPRINT5.md`
+
+### Context and problem
+
+The owner wants `fix` to work like `prompt`: speak, stop, and the box is corrected, in Electron
+apps, browsers and terminals. IBus cannot prove what a box holds, and terminals are expected to
+report nothing. The owner also saw that a correction needs no model: the words are already
+known from speech recognition, so it is always a find and replace.
+
+### Decision drivers
+
+- Automatic in all three kinds of app; paste-only does not meet the requirement.
+- Simplest mechanism; cheap guards, not proofs IBus cannot give.
+- Nothing about a `fix` should leave the machine, and it should be deterministic and testable.
+- No removal until the owner accepts what the guards cannot cover.
+
+### Considered options
+
+| Option | Outcome |
+|---|---|
+| Local find and replace of `fix OLD to NEW` with standard-library fuzzy matching | **Chosen** |
+| A cleanup model reads the description and rewrites the text | Rejected by the owner: needless, slow, sends text away, can reword |
+| Forwarded BackSpace over text Nerd-Dock typed or the app reports | **Chosen** for replacement |
+| `delete_surrounding_text` | Rejected: GNOME Shell ignores it for clients with no surrounding text |
+| Owner selects all, then says `fix` | Rejected by the owner |
+| Replace only with proof the whole box was read | Rejected: no such proof exists, so paste only |
+| Accessibility (AT-SPI) readback | Not pursued: new access to other apps' text, uneven support |
+
+### Decision
+
+1. **Matching** (`fix_match.py`, `difflib`): OLD, the words before the first `to` or `with`, is
+   compared with every run of one to three words in the target, ignoring case, punctuation and
+   spaces. A run is confident at a `SequenceMatcher` ratio of at least 0.75, and words of fewer
+   than four characters must match exactly. The best score wins, a tie goes to the run nearest the end
+   and then the shorter, so an exact match always wins. When OLD equals NEW the best near
+   match that is not already NEW is used. One run is replaced; no confident run means nothing changes.
+2. `fix` still requires **Cleanup** on, only to share the trigger and the hold with `prompt`; it
+   calls no model, Jev or provider, and `Compare models`, **First** and **Best (Jev)** do not apply.
+   `validate_mode()` rejects `fix`, so a `fix` that reached a model would fail closed.
+3. Nerd-Dock stays the active input method for 30 seconds after a delivery (Cleanup on), so it
+   can see keys, focus changes, resets and reports. It is a safety watch only: it notices a key,
+   click or paste between a dictation and its `fix`. The owner chose 30 seconds, not 120. The same constant as replacement gates this
+   hold (C2); keys are only compared, nothing about them is kept or logged (C1), and `z` is
+   exempt only with Super held (C3).
+4. The target is the text before the cursor that Nerd-Dock typed or the app freshly reports;
+   disagreement, interaction without a report, selection, private field, unsafe characters or
+   more than 2,000 characters to remove mean paste instead. An empty report beside typed text is
+   no target (C4).
+5. One method removes text: BackSpaces from the cursor back to the start of the matched run, a
+   short wait, then commit of the run's replacement and what followed it. When the app showed
+   no preview, the spoken `fix` words are in the box as ordinary text; the same run of BackSpaces
+   also removes them (`len(removed) + len(tail)`), where the tail is the words taken off the end
+   of the text before the cursor only if it ends with exactly the words Nerd-Dock committed.
+   Any key, reset, focus change or click that moved things since means no removal: paste. It reports
+   `UNTOUCHED`, `SENT` (never claimed as confirmed) or `UNCERTAIN` (interrupted; not committed).
+6. It sits behind a code constant, turned on only once the owner accepted the residual risk,
+   after a Switch re-review. The acceptance expires within 90 days. A wrong removal means off.
+7. The last dictation's text is remembered apart from the per-field typed text, until Quit. It
+   survives the engine restore, so `fix` works by paste after the hold ends, and it is never
+   a deletion target. Private fields are never remembered.
+
+### Consequences
+
+- **Expected benefit:** voice correction with no extra keypress, no model, no text leaving the machine.
+- **The smaller edit narrows the blast radius, not the exposure.** Fewer characters are at stake
+  (back to the changed word, not the whole target), but every way the box can differ unnoticed is
+  as likely as before, and a match early in the box deletes as much as before. The risk text below
+  stays true as written.
+- **New failure:** a near match can change a word the owner did not mean. It shows in Output text;
+  pasting never touches the box.
+- **Residual risk:** Nerd-Dock deletes by pressing BackSpace without being able to see your box
+  for certain, so if something changed it unnoticed (mainly a mouse click, selection or paste, or
+  the app rewriting it), it can delete text you did not mean to change. An app may also count or
+  order those keys differently than expected and leave the text partly deleted or garbled; **Copy
+  old text** is the only recovery Nerd-Dock offers. For 30 seconds after dictating, Nerd-Dock
+  also receives every key you press, without logging or storing any. Because `fix` is a find and
+  replace, a wrong near match can silently change words you did not mean to change; **Copy old
+  text** is the recovery.
+- **Costs:** the input method stays switched for up to 30 seconds; a `fix` spoken later is pasted;
+  an app that resets the input method after every commit never lets `fix` replace in place;
+  a removal in an app with no preview deletes the spoken words as well, so a miscount reaches the
+  text before the match by that many characters more; text to remove that is multi-line
+  or holds most emoji is paste only (text before the match no longer matters); hand edits are
+  picked up only where the app reports its text; words of three letters or fewer, and case-only
+  changes, are not fixed.

@@ -175,8 +175,7 @@ None — everything runs locally. A future pipeline must call the same `make` ta
   neither of them installed. To check that `pyproject.toml` is complete, rebuild a copy of
   the tree with `PYTHONNOUSERSITE=1 make setup test lint`.
 - **Complexity is report-only:** `radon cc` in `lint` prints grades but never fails.
-  Only `Dictation.sync` remains grade C (`CleanupMode.finish` was reduced to grade B
-  in Sprint 4).
+  Only `FieldReplacer._refusal` is grade C.
 - **Locked-screen Wayland GTK test flake:** real-GTK widget tests in
   `tests/test_cleanup_window.py` that wait on switch animation or frame-clock scroll
   (`test_real_cleanup_action_persists_and_is_independent`,
@@ -209,4 +208,4 @@ Run by Tank at sprint close (`*devops sdlc-check`):
 7. `make run` starts and the window appears (needs a desktop session).
 
 ---
-*Last verified: 2026-12-08 by Tank, Sprint 4 close sdlc-check of the uncommitted tree on 4f139b5: conforms. Rebuilt from a clean copy of tracked and untracked non-ignored files in fedora-toolbox-45 (Python 3.15.2) with `PYTHONNOUSERSITE=1`: `distclean` cleared caches/venv; `setup` passed (installing every declared dependency into the new venv, idempotent on second run); displayless `test` (empty `HOME`, no display) passed 304 passed, 22 skipped, 78% coverage; `lint` passed (ruff, radon with `CleanupMode.finish` B(9) and only `Dictation.sync` C(14), vulture, bandit, pylint duplicate-code 10.00/10). On the desktop display while GNOME ScreenSaver was active (`GetActive=true`), clean-copy `test` hit 323 passed, 2 failed, 1 skipped (89% cov) on the two frame-clock-dependent GTK widget tests (see section 9); Trin verified 325 passed, 1 skipped (90% cov) on the unlocked display earlier in Sprint 4. Direct third-party imports (`gi` from OS; `msgpack`, `openai`, `typesafe_sdk`, `websockets`; `pytest` in tests) are all declared. `security-scan` in the checkout: 247 commits, no leaks. Step 7: Tank did not run `make run` or `make install` (release actions owned by the user), and ran `distclean` only in a copy. No fresh OS/bootstrap install claimed. No commit or push. Section 1 updated 2026-12-08 (`B34` truth fix): marked GJS / JavaScript Shell extension column planned / not yet built (no `extension/` directory in repo).*
+*Last verified: 2026-12-09 by Tank, Sprint 5 re-close (local `fix`), uncommitted tree on 8570720: conforms. Clean copy, `PYTHONNOUSERSITE=1`: `distclean`, `setup`, `lint` passed; `test` on the unlocked desktop (real GTK) 589 passed, 1 skipped, 93% coverage; displayless 563 passed, 27 skipped, 83%; `security-scan` 256 commits, no leaks. Not run: `make run`, `make install`, a fresh OS bootstrap.*

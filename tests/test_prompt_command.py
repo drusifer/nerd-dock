@@ -1,9 +1,7 @@
-"""Prompt trigger parsing, prompt instructions, and mode-aware cleanup helpers."""
+"""Prompt instructions and mode-aware cleanup helpers."""
 
 # pytest assertions express test expectations, not application validation.
 # ruff: noqa: S101
-
-import signal
 
 import pytest
 
@@ -14,80 +12,8 @@ from nerd_dock.cleanup import (
     request_text,
     validated_text,
 )
-from nerd_dock.prompt_command import (
-    CLEANUP,
-    PROMPT,
-    PROMPT_INSTRUCTIONS,
-    ParsedCommand,
-    parse_command,
-    validate_mode,
-)
-
-
-@pytest.mark.parametrize(
-    ("raw", "expected"),
-    [
-        ("prompt explain TCP", ParsedCommand(PROMPT, "explain TCP")),
-        ("Prompt, explain TCP", ParsedCommand(PROMPT, "explain TCP")),
-        ("Prompt: explain TCP", ParsedCommand(PROMPT, "explain TCP")),
-        ("Prompt. Explain TCP.", ParsedCommand(PROMPT, "Explain TCP.")),
-        ("Prompt; explain TCP", ParsedCommand(PROMPT, "explain TCP")),
-        ("prompt - explain TCP", ParsedCommand(PROMPT, "explain TCP")),
-        ("prompt — explain TCP", ParsedCommand(PROMPT, "explain TCP")),
-        ("prompt—explain TCP", ParsedCommand(PROMPT, "explain TCP")),
-        ("prompt \u2013 explain TCP", ParsedCommand(PROMPT, "explain TCP")),
-        ("prompt\u2013explain TCP", ParsedCommand(PROMPT, "explain TCP")),
-        ("  PROMPT\nwrite a haiku", ParsedCommand(PROMPT, "write a haiku")),
-        ("prompt -5 + 10", ParsedCommand(PROMPT, "-5 + 10")),
-        ('prompt: "hello"', ParsedCommand(PROMPT, '"hello"')),
-        ("prompt", ParsedCommand(PROMPT, "")),
-        ("Prompt.", ParsedCommand(PROMPT, "")),
-        ("Prompt,", ParsedCommand(PROMPT, "")),
-        ("  prompt:  ", ParsedCommand(PROMPT, "")),
-        ("prompt - ", ParsedCommand(PROMPT, "")),
-        ("prompt-based learning", ParsedCommand(CLEANUP, "prompt-based learning")),
-        ("prompt-engineering tips", ParsedCommand(CLEANUP, "prompt-engineering tips")),
-        ("prompt.py is broken", ParsedCommand(CLEANUP, "prompt.py is broken")),
-        ("prompt_text = 1", ParsedCommand(CLEANUP, "prompt_text = 1")),
-        ("promptly fix the bug", ParsedCommand(CLEANUP, "promptly fix the bug")),
-        ("prompting the model", ParsedCommand(CLEANUP, "prompting the model")),
-        ("prompted me to ask", ParsedCommand(CLEANUP, "prompted me to ask")),
-        ("prompts are useful", ParsedCommand(CLEANUP, "prompts are useful")),
-        (
-            "write a prompt for release notes",
-            ParsedCommand(CLEANUP, "write a prompt for release notes"),
-        ),
-        ("ordinary text  ", ParsedCommand(CLEANUP, "ordinary text  ")),
-        ("", ParsedCommand(CLEANUP, "")),
-    ],
-)
-def test_parse_command_truth_table(raw, expected):
-    assert parse_command(raw) == expected
-
-
-def test_parse_command_linear_time_on_50k_char_non_triggers():
-    def _timeout(_signum, _frame):
-        raise TimeoutError("parse_command exceeded linear-time budget")
-
-    cases = [
-        " " * 50_000 + "hello world",
-        " " * 50_000 + "prompt-based learning",
-        "prompt-" + "a" * 50_000,
-        "prompt." + "a" * 50_000,
-        "prompt" + " " * 50_000 + "explain TCP",
-    ]
-    previous = signal.signal(signal.SIGALRM, _timeout)
-    try:
-        signal.alarm(1)
-        for sample in cases:
-            parsed = parse_command(sample)
-            if sample.startswith("prompt "):
-                assert parsed == ParsedCommand(PROMPT, "explain TCP")
-            else:
-                assert parsed == ParsedCommand(CLEANUP, sample)
-    finally:
-        signal.alarm(0)
-        signal.signal(signal.SIGALRM, previous)
+from nerd_dock.prompt_command import PROMPT_INSTRUCTIONS
+from nerd_dock.voice_command import CLEANUP, PROMPT, validate_mode
 
 
 def test_prompt_instructions_is_static_and_tool_less():

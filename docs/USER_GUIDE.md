@@ -31,7 +31,9 @@ Turn on **Hold to talk** in the Nerd-Dock window. The mic is then open only whil
 **Super+Z**. The choice is remembered. GNOME may ask once to approve the shortcut.
 You can let go of Super or Z first. GNOME reports no release when Super comes up first,
 so Nerd-Dock's input method also watches for Super or Z coming up while you dictate into
-a text field. It compares releases with those keys only and records no keys.
+a text field. It compares releases with those keys only. While you dictate it also
+checks whether a key press could have changed the box, which [`fix`](#fix-command)
+needs. No key is recorded or logged.
 
 That second signal needs a text field with the cursor in it. With none focused,
 letting go of Super first can leave the mic on. To stop it, press **Super+Z** again
@@ -53,16 +55,21 @@ Notifications report changes and errors.
 What you dictate also appears under **Output text**, below the settings, so you can
 copy it even if no text field had the cursor. It is cleared every time you start
 dictating, so it holds only the latest dictation. When cleanup or a prompt command
-succeeds, it shows the cleaned text or prompt answer (starting at line 1). The box is
+succeeds, it shows the cleaned text or prompt answer (starting at line 1); after a
+[`fix`](#fix-command) it shows the correction. The box is
 read-only: select part of it, or use the copy icon above it to copy it all. Nothing is
 saved to disk. Words dictated into a password field are left out.
+
+With **Cleanup** on, a dictation that starts with `prompt` or `fix` shows in italics
+here while you speak and while the answer is on its way, so you can see the command was
+heard. Only this view is styled: your text box and copied text are unchanged.
 
 ### Choosing the best version
 
 Click the text in any comparison box, or in the change view, to use that version. It
 replaces that passage in **Output text**, is copied to the clipboard, and the box you
-picked gets a green outline. Paste it where you want it: Nerd-Dock never rewrites text
-already in another app, and clicking over to Nerd-Dock leaves your original field
+picked gets a green outline. Paste it where you want it: picking a version never rewrites
+text already in another app, and clicking over to Nerd-Dock leaves your original field
 behind. Drag to select part of a box without choosing it. A model that answers after
 you choose does not replace your choice.
 
@@ -78,7 +85,8 @@ and leaves a dictated command lower case with no final period. It happens only w
 
 **Settings**, beside **Quit**, lets you edit what cleanup is told:
 
-- **Cleanup instructions**, used by every cleanup model and by Jev. Your edited copy is
+- **Cleanup instructions**, used by every cleanup model and by Jev (not by `prompt` or
+  `fix`). Your edited copy is
   kept in `~/.config/nerd-dock/rules.txt` and replaces the built-in instructions, so
   later built-in changes do not reach you until you choose **Restore built-in
   instructions** and save.
@@ -113,8 +121,8 @@ the desktop's own sounds:
 |---|---|
 | Connected (`network-connectivity-established`) | Ready: speak now |
 | Disconnected (`network-connectivity-lost`) | Mic off, and the final words have arrived |
-| Volume change (`audio-volume-change`) | Cleanup improved the text. If nothing changed, the underline just disappears, silently |
-| Attention (`window-attention`) | Something failed: mic did not open, connection failed or dropped (once per outage), released before ready, final words not confirmed, or cleanup not applied |
+| Volume change (`audio-volume-change`) | Cleanup improved the text. If nothing changed, the underline just disappears, silently. After a [`fix`](#replacing-in-the-box): the change was sent, check it |
+| Attention (`window-attention`) | Something failed: mic did not open, connection failed or dropped (once per outage), released before ready, final words not confirmed, cleanup not applied, or a `fix` correction waiting for you to paste |
 
 The app bundles no sounds; if a system file or `paplay` is missing, it stays silent. A
 cue that fails to play, say while a headset changes modes, does not stop later ones.
@@ -149,7 +157,8 @@ begin another dictation or quit, the owned preview is finalized as raw text inst
 of applying a late correction. A service failure also preserves the raw passage
 and shows a reason. If automatic delivery is unavailable, open the window to view
 what changed. The cleaned text is in **Output text**; **Copy cleaned text** copies just
-that passage for you to paste yourself. Copying never happens automatically; raw words are not inserted twice.
+that passage for you to paste yourself. Cleanup never copies by itself (only a
+[`fix`](#fix-command) correction does); raw words are not inserted twice.
 
 Some applications cannot show an inline preview. They receive ordinary raw words
 and use manual-copy recovery for the cleaned result. Support is not promised for
@@ -222,6 +231,126 @@ instead of cleaning it as a transcript.
   times out). With **Compare models** on, every checked model runs at most once and
   each box shows plain response text; click a box without dragging to copy its answer
   into **Output text** without overwriting your external field.
+
+#### Fix command
+
+With **Cleanup** on, start a passage with the word `fix` and say what to change as a
+find and replace: `fix smeshion to session` (or `fix smeshion with session`).
+Nerd-Dock finds the words in your box closest to `smeshion` and swaps them for
+`session`, leaving everything else as it was. **No model is asked:** nothing you say or
+have written leaves your computer for a `fix`. Where it safely can, it
+[changes the text in your box](#replacing-in-the-box) by pressing BackSpace and typing
+again; otherwise it hands you the result to paste.
+
+To use it:
+
+1. Turn on **Cleanup** and put the cursor at the end of the text you want to change.
+2. Start dictating, say `fix`, the words to find, `to` (or `with`) and the new words,
+   then stop. Leave the keyboard and mouse alone until it finishes.
+3. If the window says **Fix sent to your box. Check it.**, read your box. **Copy old
+   text** gets the old words back.
+4. If it says **Not replaced. Delete the old text, then paste.**, delete the old text
+   yourself and paste (**Ctrl+V**; most terminals use **Ctrl+Shift+V**).
+
+- **What triggers it:** the same shapes as [`prompt`](#prompt-command): `fix` first,
+  any case, then a space or separator punctuation. `fixed`, `fixes`, `fix-up`,
+  `fix.py`, `fix_this` and `fix` later in a sentence stay ordinary dictation. With
+  **Cleanup** off, `fix` is ordinary text and nothing is replaced: the command shares
+  Cleanup's switch, though no cleanup runs.
+- **How to say it:** the first `to` or `with` that follows a word splits what you said.
+  The words before it (one to three) are what to find; everything after it, minus a
+  final period, is what to put there. So `fix go to the shop to going` finds `go` and
+  puts `the shop to going`. Only one replacement is made.
+- **How the words are found:** your words are compared with every run of one to three
+  words in the text, ignoring capitals, punctuation and where the speech recogniser put
+  spaces (`new york`, `New York` and `newyork` are the same). An exact match wins.
+  Otherwise a word of four or more letters with one wrong letter, a plural or two swapped
+  letters is close enough (`smeshion` finds `session`); words of three letters or fewer
+  must be heard exactly. If several runs match equally well, the one nearest the end
+  of the text is used, the more recent words. A capital at the start of the old words
+  is carried to the new ones.
+- **Aim with a neighbour word:** to pick the right one of two similar words, say it with
+  the word next to it: `fix the cat to the dog`, not `fix cat to dog`.
+- **When nothing changes:** your spoken words are kept as you said them, with no cleanup,
+  and the window says why:
+  **No match for that in your box** (or the new words are already there),
+  **Say 'fix OLD to NEW'** (no `to` or `with`, or nothing after it),
+  **name at most three words to replace**,
+  **only capitals or punctuation differ** (`fix github to GitHub` finds the same words
+  and changes nothing), or **Nothing followed 'fix'** for a bare `fix`.
+- **Risk of a wrong match:** a wrong near match can silently change words you did not
+  mean to change; **Copy old text** is the recovery. Nerd-Dock shows the change marked.
+  Check your box after a replacement, and check the marked change before you paste.
+- **What gets fixed:** the text before the cursor, when the app reports it. Without a
+  report (terminals give none that is used), the text Nerd-Dock itself entered there, if
+  it is still your input method and nothing has disturbed it. It stays your input method
+  for 30 seconds after entering text, so that text counts, in terminals too. After that,
+  a `fix` in such an app works on your last dictation, to paste, and the message says
+  **Couldn't safely read your box. This fixes my last dictation: check before pasting.**
+  Text after the cursor is not considered, and text over 32,000 characters is not searched. With
+  neither a readable box nor a last dictation, your words are kept as said and the
+  window says **Nothing to fix**.
+- **Getting a result to paste:** when nothing is replaced, the correction appears in **Output text**, the old words are
+  struck through and the new ones highlighted in the change view (which scrolls to the
+  first change), and the correction is put on the clipboard. The window and a
+  notification say **Not replaced. Delete the old text, then paste.** The spoken
+  command is not left in the box where there is an inline preview; in apps without an inline preview it already was,
+  and the message adds **Also delete the spoken words.** You get the correction even
+  if you typed or pressed Enter first. Starting another dictation drops it.
+- **Buttons:** if paste gives you something else, click **Copy correction**. **Copy
+  what I said** copies the command you spoke.
+- **Memory:** your last dictation is held in memory, until Quit, so that `fix` has
+  something to work on. A second `fix` builds on the first correction.
+- **Models:** none. **Compare models**, **First** and **Best (Jev)** have no effect on a
+  `fix`, and the window shows no model result boxes for it. Password and private
+  fields are skipped: nothing is read, matched or remembered.
+- **Clipboard and terminals:** a correction overwrites what was on your clipboard, and
+  clipboard history or sync tools may keep it. A correction of several lines pasted
+  into a terminal can run each line; check it first.
+
+##### Replacing in the box
+
+**This is on.** The owner accepted this risk on 2026-12-09, until 2027-03-09. There is
+no setting for it: turning it off takes a code change. It does not turn itself off, so
+report any wrong removal.
+
+> Nerd-Dock deletes by pressing BackSpace without being able to see your box for certain,
+> so if something changed it unnoticed (mainly a mouse click, selection or paste, or the
+> app rewriting it), it can delete text you did not mean to change. An app may also count
+> or order those keys differently than expected and leave the text partly deleted or
+> garbled; **Copy old text** is the only recovery Nerd-Dock offers. For 30 seconds after
+> dictating, Nerd-Dock also receives every key you press, without logging or storing any.
+> Because `fix` is a find and replace, a wrong near match can silently change words you
+> did not mean to change; **Copy old text** is the recovery.
+
+Try it first on text you can afford to lose. It works like this:
+
+- **Held input method:** with **Cleanup** on, Nerd-Dock stays your input method for 30
+  seconds after it enters text, so `fix` works in that time with no extra key. Later it
+  works only where the app reports its text. Quit gives the input method back at once.
+  Terminals are no exception: within that time, text Nerd-Dock typed there can be
+  replaced in place.
+- **Sent:** Nerd-Dock presses BackSpace from the cursor back to the changed words and
+  types the new words and whatever followed them. If your app does not show words as you
+  speak them, the `fix` words are already in the box, and the same BackSpaces remove them
+  too; if you pressed a key, moved the cursor or clicked elsewhere since they were
+  entered, nothing is removed and they stay for you to delete. Text before the changed words is
+  neither removed nor retyped, so a longer or multi-line box is fine if the change is
+  near the end. The window says **Fix sent to your box. Check it.** and offers **Copy old text**. The
+  success sound means "sent, check it": Nerd-Dock cannot see what the app did. Your
+  clipboard is left alone.
+- **Interrupted:** if you press a key, leave the field, start dictating or quit between
+  the removal and the new text, nothing more is typed. You get the failure sound and
+  **Your field may have changed. Check it: the old text may be gone.**, with **Copy old
+  text** and **Copy correction** (after Quit, only the notification).
+- **Pasted instead,** with nothing removed: when the box could not be read for certain,
+  the `fix` words already in the box (no inline preview) are no longer right before the
+  cursor, the field is private, something changed meanwhile, the text from the changed
+  words to the cursor (plus any `fix` words in the box) is over 2,000 characters, or that
+  text or the new words hold more than one line, a tab, an invisible or combining
+  character, or most emoji. Having no inline preview does not by itself mean paste.
+  Terminals give no report that is used, so changes made there without a key press, such
+  as a mouse paste, are not seen.
 
 #### Choosing the model
 
@@ -338,10 +467,11 @@ occasionally get it wrong. The live preview still shows the words you said.
 #### Context from the text box
 
 Ordinary cleanup also receives the text already in the box, up to 8,000 characters
-around the cursor, as reference only: it is never rewritten. This works only in apps
+around the cursor, as reference only: cleanup never rewrites it. This works only in apps
 that report their text to the input method, and never in private fields. **Prompt
 commands never read or send text from the focused box** (see
-[Prompt command](#prompt-command)).
+[Prompt command](#prompt-command)). A [`fix`](#fix-command) reads the box on your
+computer only and sends nothing.
 
 #### Compare models
 
@@ -374,8 +504,9 @@ panel, put that cleaned text on the clipboard with one click.
 
 #### Text handling
 
-Enabling Cleanup sends the completed transcript, any text box context (in cleanup mode
-only — never in prompt mode) and your names list to the model providers in use: the
+Enabling Cleanup sends the completed transcript, any text box context (never in prompt
+mode) and your names list to the model providers
+in use: the
 selected model; every checked model with **Best (Jev)**, **First** or **Compare
 models**; and, with **Best (Jev)**, TypeSafe, which also receives the candidate
 answers. Models are reached through your own CLI sign-in or API key. Jev requests
@@ -384,16 +515,16 @@ library's debug request logging is kept off.
 
 Nerd-Dock keeps pending and recovery text in memory, clears it on quit, and does not
 write transcript history or include transcripts, prompts or answers in logs or
-notifications. Diagnostics record phases, mode (`cleanup` or `prompt`), model names,
+notifications. Diagnostics record phases, mode (`cleanup`, `prompt` or `fix`), model names,
 character counts, durations, Jev's winning probability, error types and static skip or
 context-change reasons.
 
 Codex threads are requested as ephemeral and Claude runs without session persistence.
 Gemini's CLI can create temporary session records in a private mode-0700
-`~/.gemini/nerd-dock-cleanup-*` directory for both cleanup and prompt passages. Those
-records may remain while the process is warm. Switching between cleanup and prompt
-mode, recycling or Quit removes only that owned directory, best effort; crashes or
-failed requests can leave it behind (for prompt passages as well as cleanup passages).
+`~/.gemini/nerd-dock-cleanup-*` directory for cleanup and prompt passages. Those
+records may remain while the process is warm. Switching between those modes, recycling
+or Quit removes only that owned directory, best effort; crashes or failed requests can
+leave it behind.
 Your other conversations, global history and settings are not cleared. Fresh sessions
 isolate passages; they are not a promise that a CLI never writes records. Retention by
 any provider is outside Nerd-Dock's control.
@@ -442,6 +573,8 @@ under [Hold to talk](#hold-to-talk)). It gives the key back on Quit.
   [Names and terms](#names-and-terms) and [Compare models](#compare-models).
 - Mic stays on after letting go in hold mode: press **Super+Z** again and let go of
   **Z** first, or click **Stop** in the window.
+- Paste after a `fix` gives your old clipboard: open Nerd-Dock and click **Copy
+  correction**.
 - The raw passage stayed instead of the cleaned result or prompt answer: open Nerd-Dock
   for **Copy cleaned text** (or **Copy answer**); the field may lack inline-preview
   support or the input context changed during processing.

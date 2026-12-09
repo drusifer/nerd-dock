@@ -220,3 +220,27 @@ is locked; run real-GTK tests with the desktop unlocked, or run the displayless 
   Quality Gates).
 - **Applies when:** running real-GTK widget tests (`tests/test_cleanup_window.py`) against a live
   GNOME Wayland session.
+
+## [2026-12-09] Ask whether a model is needed before designing around one
+
+> **Tags:** #Design #Process #Morpheus #Cypher
+
+### Context
+Sprint 5 built `fix` as a third model mode (ADR-0014 `FIX`): a cleanup model read the spoken
+description and rewrote the text, with Jev, providers, context sharing and a model-output
+validator around it.
+
+### Observation and Cause
+The owner pointed out that the words to change are already known from speech recognition, so
+`fix OLD to NEW` is a find and replace. The model added a wait, sent text away, could reword
+beyond the request and needed several guards. The question "does this need a model?" was never
+asked; the design started from the model the app already had.
+
+### Rule
+Before designing a feature around a model, ask whether a deterministic local step does the job.
+Prefer the local step when the input already names what to change.
+
+### Evidence and Scope
+- **References:** ADR-0016 (amended 2026-12-09); `nerd_dock/fix_match.py`;
+  `nerd_dock/fix_delivery.py`; `docs/sprints/ARCH_SPRINT5.md`.
+- **Applies when:** a new voice command or text edit is specified in terms of "the model does X".

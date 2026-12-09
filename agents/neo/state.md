@@ -2,28 +2,20 @@
 
 ## Context
 - **Recent decisions:**
-  - Sprint 4 Phases 1 & 2 passed all gates (`Trin`, `Switch`, `Morpheus`).
-  - Sprint 4 Phase 3 completes prompt-command session orchestration (`nerd_dock/cleanup_mode.py`), GTK UI/app updates (`nerd_dock/transcript_view.py`, `nerd_dock/window.py`, `nerd_dock/app.py`), and user documentation (`docs/USER_GUIDE.md`).
-  - Aligned `CleanupMode._launch` to pass identical `(session.input_text, context, mode=session.mode)` (with `context=""` in prompt mode) to both `comparison.start()` and `cleaner.clean()` so `FirstCleaner`/`BestCleaner` `(text, mode)` candidate caches hit with zero duplicate model calls.
-  - Refactored `CleanupMode.finish` via `_is_private`, `_skip_reason`, `_skip_session`, `_prepare_command`, and flat `_COPY[mode]` mapping, dropping `CleanupMode.finish` from radon C to `B (9)` (all modified modules ≤ B).
-  - Closed remaining `SEC-010` items: #4 (sticky `token.sensitive` + live `private_field` guard in `drain()` and `_skip_reason()`, `transcript.clear()` on sensitive skip, and `_drain_results()` + `mode` reset in `shutdown()`) and #7 (`USER_GUIDE.md` terminal multi-line newline risk and `agy` temporary namespace crash residue for prompt passages).
-  - Applied all 3 Smith Gate 2 notes: #1 guarded `TranscriptView.show_text` append with `bool(self._shown) and text.startswith(self._shown)` and reset `vadjustment` to `get_lower()` on full replacement so line 1 and top margin appear at `0.0`; #2 skipped `"No edits needed."` in both `_accept()` and `_keep_aside()` in prompt mode; #3 updated `_cleanup_row` subtitle while keeping `test_settings_and_quit_fit_default_window_without_scrolling` green on 420×840 GTK, and explicitly explained in `docs/USER_GUIDE.md` why focused-field text is excluded in prompt mode.
-- **Key findings:** On real GTK 4, `Gtk.TextView.scroll_mark_onscreen(start_mark)` after scrolling down stopped at `vadjustment=14.0` (the top of line 1 below `top_margin=8`); resetting `vadj.set_value(vadj.get_lower())` before `scroll_mark_onscreen` brings line 1 and its top margin cleanly to `0.0`. Keeping `mode=%s` after `reason=%s` in `cleanup_mode` log lines preserved existing `"phase=recovery reason=focus_out"` diagnostics tests while tagging every log line with metadata-only `mode=%s`.
-- **Important notes:** Owner rules: strict TDD (failing unit test first, verify red, smallest clean green); run builds through `bobp make <target>`; no manual/live/screenshot testing unless asked; never touch `stash@{0}` or `~/.config/nerd-dock/`; commit and push only when explicitly asked.
+  - Sprint 4 closed. Sprint 5 Phase 1 (`fix`, paste only, nothing removed) is built.
+  - New modules: `voice_command.py` (modes and parser, from `prompt_command.py`), `fix_command.py`, `box_memory.py`, `fix_delivery.py`. `main.py` shares the engine's `BoxMemory` with `CleanupMode`.
+  - `box_memory` has one `disturbed()` event (key, focus, reset, disable): it forgets typed text and report together.
+  - Words buried inside the box give no target, so remembered text is used. An overflow dictation clears remembered text. Picking an unchanged compare box keeps the spoken words. A fix answer arriving in a private field drops the preview and writes nothing.
+  - A `fix` with no correction leaves remembered text unchanged (ARCH §4; story 16.7 words it differently).
+- **Key findings:**
+  - `field_replace.ENABLED` gates both removal and the 30 s hold. SEC-012 handled by `Source.at_cursor`. SEC-011's "refuse after one UNCERTAIN" not built (ARCH §5 drops it); Switch to confirm.
+  - Risk for Phase 2: a report ending with the spoken words is stripped even if the client left the preview out, so genuine identical earlier text would be dropped from the target and BackSpace length must not assume otherwise.
+  - Risk, unverified: GNOME may ignore a clipboard write while Nerd-Dock is unfocused (ARCH §7); **Copy correction** is the fallback.
+  - Literal non-breaking spaces cannot be matched by Edit; use `\N{NO-BREAK SPACE}` (ruff RUF001 rejects literals anyway).
+- **Important notes:** Owner rules: strict TDD; builds through `bobp make <target>`; no manual/live/screenshot testing; never touch `stash@{0}` or `~/.config/nerd-dock/`; no commit or push unless asked.
 
 ## Current Task
-- **Status:** Phase 3 complete — handed off to Trin (`*qa uat phase-3`)
-- **Assigned to:** Neo
-- **Started:** 2026-12-08
-- **Description:** Sprint 4 Phase 3 (`*swe impl phase-3`, Tasks 3.1, 3.2, and 3.3).
-- **Progress:** Tasks 3.1–3.3 checked off in `task.md`; 325 passed, 1 skipped (89% cov), including real GTK layout fit, prompt UI/recovery, and scroll-to-line-1 tests; `bobp make lint` 10.00/10 clean (`CleanupMode.finish` radon `B (9)`, all Phase 3 modules ≤ B).
-- **Blockers:** None
-- **Consultations:** Satisfied Smith Gate 2 Notes #1–#3, Switch `SEC-010` #4 & #7, and Morpheus Phase 2 review notes.
+- **Status:** DONE 2026-12-09: replacement switched on (`field_replace.ENABLED = True`) on the owner's recorded acceptance (expires 2027-03-09); off-mode tests pin False; docs updated. 652 passed, 1 skipped; lint clean. Not committed.
 
 ## Next Steps
-- **Immediate next action:** Wait for Trin (`*qa uat phase-3`), Switch (`*sec review phase-3`), and Morpheus (`*lead review phase-3`) gates.
-- **Waiting on:** Phase 3 gate reviews and Stage 3 Sprint 4 closeout.
-- **Planned work:** Address any Phase 3 review feedback if raised; do not commit/push unless explicitly asked by owner.
-
----
-*Last updated: 2026-12-08*
+- Owner's NDOCK-15 try on throwaway text. Any wrong removal, or expiry on 2027-03-09, sets `ENABLED = False`.

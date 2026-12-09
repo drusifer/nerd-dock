@@ -1,35 +1,36 @@
 # Bob state
 
 ## Context
-- **Recent Decisions:** Session initialized cleanly on `main` (`4f139b5`, Sprint 3 closed, recent Settings / click-to-choose / clear-Output-text changes committed and pushed).
+- **Recent Decisions:** Session initialized cleanly on `main` (`8570720`, Sprint 4 closed and released as `0.5.0` with `prompt` command).
 - **Key Findings:**
   - `docs/SDLC.md` is present and verified (Stage 0 SDLC Gate passes).
-  - User requested `$bob-protocol init`, `/skill:pm *nreq - 'prompt command'` (if transcript starts with the word "prompt", feed the text to the selected cleanup LLMs as a prompt to evaluate rather than transcription cleanup), and `$sprint`.
+  - User requested `$sprint` (using Bob Protocol) for a `fix` command: editing the output after cleanup has happened — e.g., starting an audio session with "fix" as the first word (just like "prompt") to describe what should be fixed, such as `"Fix smeshion to session"`.
 - **Important Notes:**
-  - Owner rules (from Neo state & SDLC): TDD, no manual/live/screenshot testing unless asked, never touch `stash@{0}` or `~/.config/nerd-dock/`, commit and push only when explicitly asked.
+  - Owner rules (from SDLC & history): TDD, no manual/live/screenshot testing unless asked, never touch `~/.config/nerd-dock/`, commit/push/install/release only when explicitly asked, work on `main` unless asked for a branch.
+  - Delegate persona work to persona subagents (`BOB_AGENTS.md`).
 
 ## Current Task
-**Status:** Complete (init done; handing off to Cypher for Sprint 4 planning)
+**Status:** Complete (init done; handing off to Cypher for Sprint 5 planning)
 **Assigned to:** Bob
-**Started:** 2026-12-07
+**Started:** 2026-12-08
 
 ### Task Description
-Initialize Bob Protocol session and route new requirement (`prompt command`) into `$sprint` starting with Cypher (`*pm`).
+Initialize Bob Protocol session and route Sprint 5 (`fix` command) into Stage 1 Sprint Planning starting with Cypher (`*pm story`).
 
 ### Progress
-- [x] Verified project setup, `agents/PROJECT.md`, `docs/SDLC.md`, and `agents/CHAT.md`
-- [x] Posted init readiness and team greeting
-- [x] Handed off new requirement to Cypher for Sprint 4 planning
+- [x] Verified project setup, `agents/PROJECT.md`, `docs/SDLC.md` (Stage 0 pass), and `agents/CHAT.md`
+- [x] Logged user request, posted init readiness and start-of-day team greeting
+- [x] Handed off Sprint 5 (`fix` command) to Cypher
 
 ### Blockers
 None
 
 ## Next Steps
 ### Immediate Next Action
-Route to Cypher for `*pm doc` / `*pm story` on Sprint 4 (`prompt command`), then follow `$sprint` Stage 1 gates (Smith → Morpheus → Smith → Switch → Mouse → Morpheus).
+Cypher runs `*pm story sprint-5` to draft Sprint 5 stories (`docs/sprints/USER_STORIES_SPRINT5.md`) for the `fix` command, then follows `$sprint` Stage 1 gates: Smith (Gate 1) → Morpheus (Arch) → Smith (Gate 2) → Switch (Gate 2b) → Mouse (Plan) → Morpheus (Plan Review).
 
 ### Waiting On
-Cypher's story/requirement draft (or clarifying user questions if any material product decision is unresolved).
+Cypher's Sprint 5 user stories and any material user decision needed before locking scope.
 
 ---
-*Last updated: 2026-12-07*
+*Last updated: 2026-12-08*

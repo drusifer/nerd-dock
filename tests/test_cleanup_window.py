@@ -18,6 +18,7 @@ from nerd_dock.cleanup_mode import CleanupMode
 from nerd_dock.compare_pane import CHOSEN, PICKED, WAITING, ComparePane
 from nerd_dock.comparison import Result
 from nerd_dock.diff_view import CHOOSE_CLICK
+from nerd_dock.voice_command import CLEANUP, FIX, PROMPT
 from nerd_dock.window import NerdDockWindow
 
 
@@ -209,7 +210,7 @@ class TestCleanupWindow(unittest.TestCase):
         try:
             self.assertEqual(
                 window._cleanup_row.get_subtitle(),
-                "Correct grammar after stopping, or start with 'prompt'.",
+                "Correct grammar after stopping, or start with 'prompt' or 'fix'.",
             )
             window.show_cleanup(
                 True,
@@ -218,7 +219,7 @@ class TestCleanupWindow(unittest.TestCase):
                 "",
                 (),
                 status="Evaluating prompt…",
-                prompt_mode=True,
+                mode=PROMPT,
             )
             self.assertEqual(window._cleanup_status.get_label(), "Evaluating prompt…")
             window.show_cleanup(
@@ -227,7 +228,7 @@ class TestCleanupWindow(unittest.TestCase):
                 "Original text kept. The answer is in Output text.",
                 "42",
                 (),
-                prompt_mode=True,
+                mode=PROMPT,
             )
             self.assertTrue(window._copy.get_visible())
             self.assertEqual(window._copy.get_label(), "Copy answer")
@@ -242,9 +243,97 @@ class TestCleanupWindow(unittest.TestCase):
                 "Original text kept. The cleaned text is in Output text.",
                 "Hello.",
                 (),
-                prompt_mode=False,
+                mode=CLEANUP,
             )
             self.assertEqual(window._copy.get_label(), "Copy cleaned text")
+            self.assertFalse(window._copy_said.get_visible())
+        finally:
+            window.destroy()
+
+    def test_fix_offers_copy_correction_and_copy_what_i_said(self):
+        app = Adw.Application(application_id="io.github.drusifer.NerdDock.FixTest")
+        app.register(None)
+        window = NerdDockWindow(app)
+        try:
+            window.show_cleanup(
+                True,
+                False,
+                "Not replaced. Delete the old text, then paste.",
+                " a session ",
+                (("+", "a session"),),
+                mode=FIX,
+                said="Fix smeshion to session",
+            )
+            self.assertEqual(window._copy.get_label(), "Copy correction")
+            self.assertTrue(window._diff_scroll.get_visible())
+            self.assertTrue(window._copy_said.get_visible())
+            self.assertEqual(window._copy_said.get_label(), "Copy what I said")
+            clipboard = MagicMock()
+            with patch.object(window, "get_clipboard", return_value=clipboard):
+                window._copy.emit("clicked")
+                clipboard.set.assert_called_once_with(" a session ")
+                window._copy_said.emit("clicked")
+                clipboard.set.assert_called_with("Fix smeshion to session")
+        finally:
+            window.destroy()
+
+    def test_marked_changes_scroll_into_view_in_a_long_box(self):
+        app = Adw.Application(application_id="io.github.drusifer.NerdDock.MarkTest")
+        app.register(None)
+        window = NerdDockWindow(app)
+
+        def pump(ms: int = 80) -> None:
+            loop = GLib.MainLoop()
+            GLib.timeout_add(ms, lambda: (loop.quit(), False)[1])
+            loop.run()
+
+        try:
+            window.present()
+            pump(120)
+            lines = "\n".join(f"Line {i}" for i in range(1, 201))
+            diff = (
+                (" ", lines + "\nthe "),
+                ("-", "smeshion"),
+                ("+", "session"),
+                (" ", " ended.\n" + lines),
+            )
+            window.show_cleanup(
+                True, False, "Not replaced.", "", diff, mode=FIX, said="fix x"
+            )
+            pump(200)
+            vadj = window._diff_text.get_parent().get_vadjustment()
+            self.assertGreater(vadj.get_value(), 0.0)
+            self.assertLess(vadj.get_value(), vadj.get_upper() - vadj.get_page_size())
+        finally:
+            window.destroy()
+
+    def test_a_removal_offers_the_old_text_and_keeps_an_unsent_correction(self):
+        app = Adw.Application(application_id="io.github.drusifer.NerdDock.OldTest")
+        app.register(None)
+        window = NerdDockWindow(app)
+        try:
+            window.show_cleanup(True, False, None, "", ())
+            self.assertFalse(window._copy_old.get_visible())
+            # a newer dictation's result must not hide the unsent correction
+            window.show_cleanup(
+                True,
+                False,
+                None,
+                "",
+                (),
+                old_text=" old text ",
+                unsent=" new text ",
+            )
+            self.assertEqual(window._copy_old.get_label(), "Copy old text")
+            self.assertTrue(window._copy_old.get_visible())
+            self.assertEqual(window._copy.get_label(), "Copy correction")
+            self.assertTrue(window._copy.get_visible())
+            clipboard = MagicMock()
+            with patch.object(window, "get_clipboard", return_value=clipboard):
+                window._copy_old.emit("clicked")
+                clipboard.set.assert_called_once_with(" old text ")
+                window._copy.emit("clicked")
+                clipboard.set.assert_called_with(" new text ")
         finally:
             window.destroy()
 

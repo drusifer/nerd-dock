@@ -99,7 +99,8 @@ def test_unrelated_session_chunks_cannot_change_the_result(tmp_path):
 def test_mode_switch_restarts_agy_with_mode_profile_and_keeps_same_mode_warm(
     tmp_path, monkeypatch
 ):
-    from nerd_dock.prompt_command import CLEANUP, PROMPT, PROMPT_INSTRUCTIONS
+    from nerd_dock.prompt_command import PROMPT_INSTRUCTIONS
+    from nerd_dock.voice_command import CLEANUP, PROMPT
 
     names_file = tmp_path / "names.txt"
     monkeypatch.setattr("nerd_dock.names.NAMES_FILE", str(names_file))
@@ -156,7 +157,7 @@ def test_reset_clears_profile_and_invalid_inputs_do_not_touch_warm_agy(
     import pytest
 
     from nerd_dock.cleanup import CleanupError
-    from nerd_dock.prompt_command import PROMPT
+    from nerd_dock.voice_command import PROMPT
 
     names_file = tmp_path / "names.txt"
     monkeypatch.setattr("nerd_dock.names.NAMES_FILE", str(names_file))

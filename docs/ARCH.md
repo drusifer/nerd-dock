@@ -11,7 +11,7 @@
 | `window.py` | The window: mic state, name and level; Hold to talk, Cleanup, Cleanup model and Compare controls; change view, copy, settings errors, Quit; hosts the compare pane |
 | `stt_stream.py` | Server address and key; one stream: microphone capture, WebSocket protocol, flush |
 | `dictation.py` | The mic switch: a new stream per mic-on; input method activated before, restored after |
-| `ibus_engine.py` | IBus input method: activate, commit words, restore. Passes every key through; compares releases with Super and z only |
+| `ibus_engine.py` | IBus input method: activate, commit words, restore. Passes every key through; keys are only compared (releases with Super and z; presses with modifiers and the shortcut, to know the box may have changed) |
 | `ibus_restore.py` | Short-lived helper that sets the previous engine after Nerd-Dock exits |
 | `restart.py` | Asks a running instance to quit and waits, before `make run` reinstalls |
 
@@ -46,7 +46,12 @@ display. `main.py` wires these additions:
 | Module | Added responsibility |
 |---|---|
 | `cleanup_mode.py` | Snapshot the preference per session, drain live words on GTK, parse prompt commands, schedule bounded cleanup/prompt work, reject stale results, retain recovery text in memory |
-| `prompt_command.py` | Mode constants (`CLEANUP`, `PROMPT`), fail-closed `validate_mode()`, anchored linear-time `parse_command()`, and static tool-less `PROMPT_INSTRUCTIONS` |
+| `voice_command.py` | Modes (`CLEANUP`, `PROMPT`, `FIX`), fail-closed `validate_mode()` (a model may be given `CLEANUP` or `PROMPT` only, never `FIX`), which modes send context, and anchored linear-time `parse_command()` |
+| `prompt_command.py` | Static tool-less `PROMPT_INSTRUCTIONS` |
+| `fix_match.py` | `fix OLD to NEW`, standard library only and pure: `parse_request()`, `find_replace()` returning an `Edit(start, end, new)` (`difflib` ratio at least 0.75, words under 4 characters exact, 1 to 3 word runs, best score then nearest the end then shorter, 32,000-character cap) |
+| `box_memory.py` | In memory only: what Nerd-Dock typed, the app's report and the last dictation; picks what a `fix` searches; after a replacement, `kept_before()` puts the untouched text before the edit back in front of what was typed |
+| `fix_delivery.py` | One outcome per `fix`, computed at once: `decide()` returns the `Edit` or why the words are kept (bare, no request, old over three words, case only, no match, nothing to fix); `deliver()` settles an edit as sent, uncertain or pasted |
+| `field_replace.py` | The only code that removes committed text and holds the input method for it. BackSpace runs only from the cursor back to the match start (`removed = text[start:]`), then waits and commits `typed = new + text[end:]`; refusals look at that stretch only. On: `ENABLED = True` (owner's acceptance in `agents/switch/accepted-risks.json`) |
 | `text_diff.py` | Character-level changes between original and cleaned text |
 | `other_models.py` | Tool-less one-shot Claude CLI call |
 | `cleanup_error.py` | `CleanupError`, the user-visible reason any cleanup step raises (`cleanup.py` re-exports it) |
@@ -92,7 +97,8 @@ preview is finalized once on failure, context loss/reset, a new session or quit.
 valid completion commits only the corrected owned composition. Clients lacking preedit
 support receive raw committed words and explicit cleaned-result recovery instead.
 
-**SEC-004 supersedes the earlier committed-span replacement design.** Real GTK
+**SEC-004 supersedes the earlier committed-span replacement design.** The only
+deletion code is the `fix` replacement (ADR-0016), which is switched on. Real GTK
 cursor movement can leave all cached surrounding-text evidence unchanged, so
 that evidence cannot authorize relative deletion. Cleanup therefore performs no
 deletion or replacement of committed document text. It relies on the input
@@ -109,7 +115,8 @@ cancel cleanup. No universal application or installed-app acceptance is claimed.
 Every adapter offers `name`, `available`, `prepare()`, `clean(text, context, *, mode=CLEANUP)` and
 `cancel()`. `Best` and `First` offer the same, so the controller does not know it is
 using several models. Cleanup instructions come from `rubric.py` (or `rules.txt`), prompt
-instructions from `prompt_command.py`, and the user turn from `request_text(text, context, mode)`.
+instructions from `prompt_command.py` (a `fix` never reaches an adapter), and the user turn
+from `request_text(text, context, mode)`.
 
 ### Several models at once
 
@@ -175,7 +182,7 @@ gone within 3 s.
 When **Cleanup** is on, `CleanupMode.finish` checks stream failure, input overflow
 (>32,000 characters), and private/password fields (both sticky `token.sensitive` and
 live `entry.private_field`, clearing `Transcript` on sensitive skip) before calling
-`prompt_command.parse_command()`. A completed dictation starting with the standalone
+`voice_command.parse_command()`. A completed dictation starting with the standalone
 word `prompt` (case-insensitive, optional leading whitespace, followed by space or
 separator punctuation — excluding hyphenated compounds, filenames, identifiers, and
 prefix words) switches the session to `mode="prompt"` and strips the trigger. A bare
@@ -236,13 +243,27 @@ preview once, and reports why.
   `_skip_session`, `_prepare_command`, and `_COPY` reduced `CleanupMode.finish` from
   radon grade C to B (9).
 
+### Fix command (ADR-0016)
+
+`fix` is a command, not a model mode: `fix OLD to NEW` is a local find and replace. No model,
+Jev, provider, `names.txt` or `rules.txt` is involved, so nothing about a `fix` leaves the
+machine, and **Compare models**, **First** and **Best (Jev)** do not apply. `CleanupMode`
+reads the target from `box_memory` when the dictation ends, `fix_delivery.decide()` parses the
+request and calls `fix_match.find_replace()`, and the outcome is settled at once. A `fix` that
+is not a request, has no target or no match keeps the spoken words as dictated. The design is in
+`docs/sprints/ARCH_SPRINT5.md`. Replacement in the field is on: where the guards allow, the
+spoken words and old text are removed with BackSpace and the correction is typed. Otherwise
+delivery is by **Output text**, the marked change view (scrolled to the first change) and the
+clipboard, and the preview of the spoken words is discarded. A wrong near match can silently change words
+the owner did not mean to change; **Copy old text** is the recovery.
+
 ### Data and diagnostics
 
 Transcripts and prompts leave the machine only for enabled, nonempty, non-sensitive
 completed sessions within the limit, to the providers in use (ADR-0009). Nerd-Dock
 saves no transcript history (**Output text** is memory only and cleared on Quit) and
 logs no transcript, prompt, or model bodies. Logs carry
-phases, mode (`cleanup` or `prompt`), lengths, model names, durations, Jev's winning
+phases, mode (`cleanup`, `prompt` or `fix`), lengths, model names, durations, Jev's winning
 probability, error types and
 static skip/preview invalidation reasons. Failure/recovery notifications remain visible
 with the window hidden; applied/unchanged status remains in the window. The runtime

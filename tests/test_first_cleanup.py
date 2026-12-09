@@ -10,8 +10,8 @@ from nerd_dock.cleanup import CleanupError
 from nerd_dock.comparison import STAR, Comparison
 from nerd_dock.first_cleanup import NAME, FirstCleaner
 from nerd_dock.model_switches import ModelSwitches
-from nerd_dock.prompt_command import CLEANUP, PROMPT
 from nerd_dock.text_diff import SAME
+from nerd_dock.voice_command import CLEANUP, PROMPT
 
 
 def model(name, answer=None, error=None, after: threading.Event | None = None):

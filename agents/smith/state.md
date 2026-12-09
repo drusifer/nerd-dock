@@ -14,6 +14,40 @@ Agents *must* use this for keeping their `state.md` file organized. One file, th
   recovery, and compact window layout remain the UX foundation.
 
 ## Current Task
+**Status:** Sprint 5 Close (`*user test` + `*user feedback`): APPROVE, 2026-12-08 (replacement OFF; evidence-based, not seen live).
+- Basis: guide, code, test sources; Trin/Tank recorded test and lint results (I ran none). No live or screenshot check (owner rule).
+- Guide and on-screen `fix` messages match the code. `rubric UAT: COVER=A STEPS=S FAIL=S DATA=S EVID=A`.
+- Non-blocking: (1) Compare pick on a remembered-text fix drops the "check before pasting" warning; (2) some Gemini errors say "Cleanup ... original text" during a fix; (3) guide says First/Jev status names the pick, but not for `fix`.
+- Unverified: real apps, clipboard while unfocused, italics appearance.
+
+### Previous task (Sprint 5 combined re-check)
+**Status:** Sprint 5 combined re-check (automatic BackSpace `fix`; stories + ARCH + ADR-0016): APPROVE, 2026-12-08.
+- `rubric STORIES: OUT=S TEST=S FAIL=A SCOPE=S SIZE=A DESIGN=A`; `rubric ARCH: BOUND=S FLOW=S FAIL=A USER=A DECS=S FEAS=A` (document review only).
+- Cypher's open point: keep the success cue for SENT; it is the normal success path. Guide Sounds table must say "fix sent, check it".
+- Condition for NDOCK-17 build: 17.5 UNCERTAIN also plays the failure cue and notifies (no text).
+- Note: 16.9 "Select the old text and paste" does not work in terminals; prefer "Delete the old text, then paste."
+- Still held: if unfocused clipboard set fails, the paste copy returns to Cypher and Smith.
+- Earlier Gate 2 conditions (uncertain outcome, story rewording) are resolved.
+
+### Previous task (Sprint 5 Gate 2, superseded design)
+**Status:** Sprint 5 Gate 2 (`ARCH_SPRINT5.md`, ADR-0016 Proposed): APPROVE, 2026-12-08.
+- `rubric ARCH: BOUND=PASS FLOW=PASS FAIL=PASS USER=PASS DECS=PASS FEAS=PASS` (document review only).
+- Accepted: replacement ships off; all-or-nothing is honest if the owner decides with that stated.
+- Must resolve before NDOCK-17 build/Close check:
+  1. Delete sent but unacknowledged (ARCH s7) returns `done(False)`: contract says nothing removed,
+     and "Select the old text and paste" may be false. Needs its own outcome and copy, e.g.
+     "Check your field: old text may be gone. Paste the correction."
+  2. Cypher rewords 17.1/17.3/17.6 from per-app to all-or-nothing if spike step 0 confirms.
+- If unfocused clipboard set fails, 16.8 returns to Cypher and Smith before build.
+- Next for Smith: those two checks, then Sprint 5 Close live UX test.
+
+### Previous task (Sprint 5 Gate 1)
+**Status:** Sprint 5 Gate 1 (`USER_STORIES_SPRINT5.md`, voice `fix`): APPROVE on re-check, 2026-12-08.
+- `rubric STORIES: OUT=PASS TEST=PASS FAIL=PASS SCOPE=PASS SIZE=PASS DESIGN=PASS`
+- Rejection points A-E resolved; no cue for bare/unchanged `fix` accepted. Document review only.
+- Next for Smith: Gate 2 UX review of Morpheus's Sprint 5 architecture.
+
+## Previous task (Sprint 4)
 **Status:** Sprint 4 Close (`*user test Sprint 4` + `*user feedback`, Task C.3): APPROVE, 2026-12-08
 - Desktop check: `org.gnome.ScreenSaver.GetActive` returned `(false,)` (unlocked).
 - Executed `bobp make test`: **325 passed, 1 skipped, 29 warnings in 10.13s**, 90% total coverage (including all 14 real-GTK tests in `tests/test_cleanup_window.py`, 0 skipped).
@@ -109,15 +143,12 @@ None yet
 
 ## Next Steps
 ### Immediate Next Action
-Participate in Sprint 4 retrospective (`*sprint retro`, Task C.4) with Smith's UX/HCI retro summary (highlighting Gate 1/2 notes caught early and the two minor polish items for future backlog).
+None for Sprint 5; re-test if replacement is ever enabled.
 
 ### Waiting On
-- `@Mouse` / `@all` — Sprint 4 retrospective (`*sprint retro`)
-
-### Planned Work
-- [x] Sprint 4 Gate 2: `*user feedback docs/sprints/ARCH_SPRINT4.md` (`ARCH` rubric — APPROVE)
-- [x] Sprint 4 Close: E2E usability acceptance & lesson review (`UAT` & `LESSON` rubrics — APPROVE)
-- [ ] Sprint 4 Retro: domain UX retro input
+- Owner's try of `fix` and risk decision (NDOCK-15/17)
 
 ---
 *Last updated: 2026-12-08*
+
+- 2026-12-09 Sprint 5 fix amendment (local find-replace) Gate 1+2: APPROVE, docs only. rubric STORIES: OUT=A TEST=A FAIL=S SCOPE=A SIZE=A DESIGN=S; ARCH: BOUND=A FLOW=A FAIL=S USER=S DECS=A FEAS=A. Seven non-blocking notes in CHAT.md.

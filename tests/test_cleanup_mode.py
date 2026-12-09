@@ -9,7 +9,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from nerd_dock.cleanup_mode import CleanupMode
-from nerd_dock.prompt_command import CLEANUP, PROMPT
+from nerd_dock.voice_command import CLEANUP, PROMPT
 
 
 def mode(tmp_path):

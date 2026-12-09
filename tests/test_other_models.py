@@ -13,7 +13,8 @@ import pytest
 from nerd_dock import other_models
 from nerd_dock.cleanup import CleanupError, instructions
 from nerd_dock.other_models import ClaudeCleaner
-from nerd_dock.prompt_command import CLEANUP, PROMPT, PROMPT_INSTRUCTIONS
+from nerd_dock.prompt_command import PROMPT_INSTRUCTIONS
+from nerd_dock.voice_command import CLEANUP, PROMPT
 
 
 def fake_claude(tmp_path, body: str) -> str:

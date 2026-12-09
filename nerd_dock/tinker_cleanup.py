@@ -16,7 +16,7 @@ from nerd_dock.cleanup import (
     validated_text,
 )
 from nerd_dock.keyed_client import KeyedClient
-from nerd_dock.prompt_command import CLEANUP, PROMPT, Mode, validate_mode
+from nerd_dock.voice_command import CLEANUP, Mode, label, validate_mode
 
 BASE_URL = "https://tinker.thinkingmachines.dev/services/tinker-prod/oai/api/v1"
 MODEL = "thinkingmachines/Inkling-2-Small"
@@ -77,7 +77,7 @@ class InklingCleaner(KeyedClient):
 
     def _collect(self, stream, deadline: float, mode: Mode) -> str:
         """Keep only the answer; reasoning arrives separately and is dropped."""
-        label = "Prompt" if mode == PROMPT else "Cleanup"
+        name = label(mode)
         parts, size, finished = [], 0, None
         for chunk in stream:
             if self._cancelled:
@@ -92,7 +92,7 @@ class InklingCleaner(KeyedClient):
                 parts.append(content)
                 size += len(content)
                 if size > MAX_OUTPUT_CHARS:
-                    raise CleanupError(f"{label} response was too large.")
+                    raise CleanupError(f"{name} response was too large.")
         if finished != "stop":
-            raise CleanupError(f"{label} did not finish; original text was kept.")
+            raise CleanupError(f"{name} did not finish; original text was kept.")
         return validated_text("".join(parts), mode)

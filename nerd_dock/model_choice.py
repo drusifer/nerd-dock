@@ -3,7 +3,7 @@
 import logging
 from pathlib import Path
 
-from nerd_dock.prompt_command import CLEANUP, Mode, validate_mode
+from nerd_dock.voice_command import CLEANUP, Mode, validate_mode
 
 logger = logging.getLogger("nerd_dock.model_choice")
 

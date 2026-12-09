@@ -7,7 +7,7 @@ from collections.abc import Callable
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk
+from gi.repository import Gtk, Pango
 
 from nerd_dock.text_box import text_box
 
@@ -35,11 +35,18 @@ class TranscriptView(Gtk.Box):
         self.append(header)
         self.append(scroll)
         self._shown = ""
+        self._italic = self.view.get_buffer().create_tag(None, style=Pango.Style.ITALIC)
 
-    def show_text(self, text: str) -> None:
+    def show_text(self, text: str, italic: bool = False) -> None:
+        """`italic` marks a command being heard; the text itself is unchanged."""
+        if text != self._shown:
+            self._write(text)
+        buffer = self.view.get_buffer()
+        style = buffer.apply_tag if italic else buffer.remove_tag
+        style(self._italic, *buffer.get_bounds())
+
+    def _write(self, text: str) -> None:
         """Append live words at the end; open full replacements at line 1."""
-        if text == self._shown:
-            return
         buffer = self.view.get_buffer()
         appended = bool(self._shown) and text.startswith(self._shown)
         if appended:

@@ -4,7 +4,7 @@ import logging
 from dataclasses import replace
 
 from nerd_dock.model_race import Candidate, ModelGroup, Race, no_answer_error
-from nerd_dock.prompt_command import CLEANUP, Mode, validate_mode
+from nerd_dock.voice_command import CLEANUP, Mode, validate_mode
 
 logger = logging.getLogger("nerd_dock.first_cleanup")
 

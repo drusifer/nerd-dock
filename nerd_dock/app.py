@@ -12,7 +12,7 @@ from gi.repository import Adw, Gio, GLib
 from nerd_dock import APP_ID
 from nerd_dock.actions import DictationActions
 from nerd_dock.mic_name import MicName
-from nerd_dock.prompt_command import PROMPT
+from nerd_dock.voice_command import CLEANUP
 from nerd_dock.window import NerdDockWindow
 
 logger = logging.getLogger("nerd_dock.app")
@@ -85,6 +85,8 @@ class NerdDockApp(Adw.Application):
         self._window = NerdDockWindow(self)
         self._add_model_choice()
         self._window.on_choose = self._choose_text
+        if self._cleanup:
+            self._cleanup.on_correction = self._copy_correction
         # Size the window before it opens: a resize just after opening can be lost.
         if comparison := getattr(self._cleanup, "comparison", None):
             self._window.show_comparison(comparison.results, comparison.enabled)
@@ -117,6 +119,10 @@ class NerdDockApp(Adw.Application):
     def _choose_text(self, name: str, text: str) -> None:
         self._cleanup.choose(name, text)
         self._refresh()
+
+    def _copy_correction(self, text: str) -> None:
+        if self._window is not None:
+            self._window.get_clipboard().set(text)
 
     def _add_model_choice(self) -> None:
         models = getattr(self._cleanup, "models", ())
@@ -161,9 +167,15 @@ class NerdDockApp(Adw.Application):
                 self._cleanup.diff,
                 self._cleanup.status,
                 warning=warning,
-                prompt_mode=getattr(self._cleanup, "mode", None) == PROMPT,
+                mode=getattr(self._cleanup, "mode", CLEANUP),
+                said=getattr(self._cleanup, "said", ""),
+                old_text=getattr(self._cleanup, "old_text", ""),
+                unsent=getattr(self._cleanup, "unsent", ""),
             )
-            self._window.show_transcript(self._cleanup.transcript.text)
+            self._window.show_transcript(
+                self._cleanup.transcript.text,
+                italic=getattr(self._cleanup, "command_heard", False),
+            )
             if warning and warning != self._settings_error:
                 self._notify(warning, identifier="settings")
             self._settings_error = warning
@@ -201,6 +213,7 @@ class NerdDockApp(Adw.Application):
         try:
             self._remove_sources()
             self._release_resources()
+            self._warn_at_quit()
         finally:
             try:
                 if self._window is not None:
@@ -230,6 +243,12 @@ class NerdDockApp(Adw.Application):
             except Exception:
                 # Cleanup errors can carry private text or process diagnostics.
                 logger.error("Could not release %s during shutdown", name)
+
+    def _warn_at_quit(self) -> None:
+        """Quit cut off a replacement: with the window gone, still say so."""
+        warning = getattr(self._cleanup, "quit_warning", "")
+        if isinstance(warning, str) and warning:
+            self._send(warning, "cleanup", Gio.NotificationPriority.HIGH)
 
     def _changed(
         self, was_on: bool | None, mic_on: bool, error: str | None, connected: bool
@@ -268,6 +287,11 @@ class NerdDockApp(Adw.Application):
     ) -> None:
         if self._shutting_down:
             return
+        self._send(message, identifier, priority)
+
+    def _send(
+        self, message: str, identifier: str, priority: Gio.NotificationPriority
+    ) -> None:
         notification = Gio.Notification.new("Nerd-Dock")
         notification.set_body(message)
         notification.set_priority(priority)

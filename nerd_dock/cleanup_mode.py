@@ -8,10 +8,21 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from queue import Empty, Full, Queue
 
+from nerd_dock import fix_delivery
+from nerd_dock.box_memory import NOTHING, BoxMemory, Source
 from nerd_dock.cleanup import MAX_INPUT_CHARS, CleanupError
-from nerd_dock.prompt_command import CLEANUP, PROMPT, Mode, parse_command
+from nerd_dock.field_replace import FieldReplacer
+from nerd_dock.fix_match import Edit
 from nerd_dock.text_diff import changes
 from nerd_dock.transcript import Transcript
+from nerd_dock.voice_command import (
+    CLEANUP,
+    FIX,
+    PROMPT,
+    Mode,
+    parse_command,
+    trigger_state,
+)
 
 logger = logging.getLogger("nerd_dock.cleanup_mode")
 
@@ -56,6 +67,9 @@ class Session:
     overflow: bool = False
     closed: bool = False
     chosen: bool = False  # the owner picked a version; no later answer overrides it
+    private: bool = False  # some of these words were spoken into a private field
+    source: Source = NOTHING  # the text a `fix` corrects
+    waiting: bool = False  # a command's words are with a model, not yet answered
     words: Queue = field(default_factory=lambda: Queue(maxsize=256))
 
     def receive(self, text: str) -> None:
@@ -79,8 +93,11 @@ class CleanupMode:
         path: Path,
         submit: Callable = background,
         comparison=None,
+        memory: BoxMemory | None = None,
     ) -> None:
         self.comparison = comparison
+        self.memory = memory or BoxMemory()
+        self.replacer = FieldReplacer(entry, self.memory)
         self._cleaner = cleaner
         self._entry = entry
         self._path = path
@@ -98,8 +115,13 @@ class CleanupMode:
         self.diff = ()  # what cleanup changed; memory only
         self.transcript = Transcript()
         self.chosen = ""  # the model whose text the owner picked
+        self.said = ""  # the words of a `fix` that produced a correction
+        self.old_text = ""  # what a replacement removed, or may have
+        self.unsent = ""  # a correction cut off after the old text may have gone
+        self.quit_warning = ""
         self.on_applied: Callable[[], None] = lambda: None
         self.on_failed: Callable[[], None] = lambda: None
+        self.on_correction: Callable[[str], None] = lambda _text: None  # clipboard
         try:
             self.enabled = path.read_text().strip() == "on"
         except (OSError, UnicodeError):
@@ -111,7 +133,24 @@ class CleanupMode:
 
     @property
     def processing(self) -> bool:
-        return not self._closed and (self._busy or self._pending is not None)
+        return not self._closed and (
+            self._busy or self._pending is not None or self.replacer.busy
+        )
+
+    @property
+    def command_heard(self) -> bool:
+        """Output text holds streamed words that are being taken as a command."""
+        session = self._latest
+        if not (session and session.enabled and self.transcript.streamed):
+            return False
+        if session.closed:
+            return session.waiting
+        return trigger_state(self.transcript.text)
+
+    @property
+    def holding_engine(self) -> bool:
+        """Keep the input method after delivery; never while replacement is off."""
+        return not self._closed and self.enabled and self.replacer.holds_engine
 
     def set_enabled(self, enabled: bool) -> None:
         """The current passage keeps the preference it started with."""
@@ -170,15 +209,17 @@ class CleanupMode:
         self.error = None
         self.status = ""
         self.result, self.diff = "", ()
-        self.chosen = ""
+        self.chosen = self.said = self.old_text = self.unsent = ""
         if self.comparison:
             self.comparison.clear()
+        self.replacer.abort()  # last, so that its warning stays up
         return session
 
     def _is_private(self, session: Session) -> bool:
-        """Check both sticky token state and live focused-field privacy."""
+        """Check both sticky session state and live focused-field privacy."""
         return (
-            getattr(session.token, "sensitive", False) is True
+            session.private
+            or getattr(session.token, "sensitive", False) is True
             or getattr(self._entry, "private_field", False) is True
         )
 
@@ -192,16 +233,18 @@ class CleanupMode:
             if self._closed:
                 continue
             # Kept even with nowhere to type it, but never from a password field.
-            if not self._is_private(session):
+            if self._is_private(session):
+                session.private = True
+            else:
                 self.transcript.add(text)
             if session.enabled:
                 self._entry.commit_passage(session.token, text)
-                if len(session.text) + len(text) <= MAX_INPUT_CHARS:
-                    session.text += text
-                else:
-                    session.overflow = True
             else:
                 self._entry.commit(text)
+            if len(session.text) + len(text) <= MAX_INPUT_CHARS:
+                session.text += text
+            else:
+                session.overflow = True
 
     @staticmethod
     def _context(session: Session) -> str:
@@ -255,10 +298,12 @@ class CleanupMode:
             self._feedback(self.on_failed)
 
     def _prepare_command(self, session: Session) -> bool:
-        """Parse a completed transcript and reject bare 'prompt' without a body."""
+        """Parse a completed transcript; False if there is nothing to send."""
         parsed = parse_command(session.text)
         session.mode = parsed.mode
         session.input_text = parsed.text
+        if session.mode == FIX:
+            return self._prepare_fix(session)  # always False: no model is asked
         if session.mode == PROMPT and not session.input_text:
             self.mode = PROMPT
             self._skip_session(
@@ -269,12 +314,48 @@ class CleanupMode:
             return False
         return True
 
+    def _prepare_fix(self, session: Session) -> bool:
+        """Settle a `fix` now, as the dictation ends. No model is asked: False."""
+        landed = getattr(session.token, "landed", "")
+        source = self.memory.source(landed or session.text, landed)
+        session.source = source
+        self.mode = FIX
+        decision = fix_delivery.decide(session.input_text, source)
+        if isinstance(decision, Edit):
+            fix_delivery.deliver(
+                self._entry,
+                session.token,
+                source,
+                decision,
+                self._is_private(session),
+                self.replacer,
+                lambda outcome: self._show_fix(session, outcome),
+            )
+            return False
+        if session.input_text and not source.text:
+            self.memory.remember(session.text)  # nothing to fix: it is a dictation
+        self._entry.invalidate_passage(session.token)  # the words stay as said
+        self._show_fix(session, decision)
+        return False
+
+    def _remember_dictation(self, session: Session) -> None:
+        """Keep the words for a later `fix`; a `fix` itself is not a dictation."""
+        if self._is_private(session) or not session.text.strip():
+            return
+        if session.overflow:
+            self.memory.remember("")  # part of a dictation is not the dictation
+        elif not (session.enabled and parse_command(session.text).mode == FIX):
+            self.memory.remember(session.text)
+
     def finish(self, session: Session, failed: bool = False) -> None:
         self.drain(session)
         session.closed = True
         if session in self._sessions:
             self._sessions.remove(session)
-        if self._closed or session is not self._latest or not session.enabled:
+        current = not self._closed and session is self._latest
+        if current:
+            self._remember_dictation(session)
+        if not (current and session.enabled):
             logger.info(
                 "Cleanup phase=skipped reason=inactive_or_superseded mode=%s",
                 session.mode,
@@ -290,6 +371,7 @@ class CleanupMode:
         if not self._prepare_command(session):
             return
         self._entry.seal_passage(session.token)
+        session.waiting = session.mode != CLEANUP
         if self._busy:
             self._pending = session
             self.mode = session.mode
@@ -297,11 +379,16 @@ class CleanupMode:
         else:
             self._launch(session)
 
+    def _model_context(self, session: Session) -> str:
+        if session.mode == PROMPT:
+            return ""
+        return self._context(session)
+
     def _launch(self, session: Session) -> None:
         self._busy = True
         self.mode = session.mode
         self.status = _COPY[session.mode]["working"]
-        context = "" if session.mode == PROMPT else self._context(session)
+        context = self._model_context(session)
         text = session.input_text
         report = None
         if self.comparison:
@@ -344,7 +431,7 @@ class CleanupMode:
             session, value, error = self._results.get_nowait()
         except Empty:
             return
-        self._busy = False
+        self._busy = session.waiting = False
         if not self._closed and session is self._latest:
             self._accept(session, value, error)
         if self._pending and not self._closed:
@@ -355,11 +442,13 @@ class CleanupMode:
     def choose(self, name: str, value: str) -> None:
         """The owner's pick goes to Output text; the field is never rewritten."""
         session = self._latest
-        if self._closed or session is None:
-            return
+        if self._closed or session is None or session.mode == FIX:
+            return  # a fix has no models to pick between
+        if self.replacer.busy:
+            return  # keys are on their way: their outcome stands
         session.chosen = True
-        self._record(session, value)
         self.chosen, self.error, self.result = name, None, ""
+        self.memory.remember(self._record(session, value))
         whose = f"{name}'s" if name else "this"
         self.status = _COPY[session.mode]["chosen"].format(whose=whose)
         logger.info(
@@ -385,8 +474,11 @@ class CleanupMode:
             self._entry.invalidate_passage(session.token)
             self._feedback(self.on_failed)
             return
-        if not value:
-            return
+        if value:
+            self._apply(session, value)
+
+    def _apply(self, session: Session, value: str) -> None:
+        """Put the answer in the field, or keep the words and offer it."""
         copy = _COPY[session.mode]
         if session.mode == CLEANUP and value.strip() == session.text.strip():
             # Nothing improved: just drop the underline, with no "improved" sound.
@@ -397,6 +489,7 @@ class CleanupMode:
             return
         replacement = self._record(session, value)
         if self._entry.replace_passage(session.token, session.text, replacement):
+            self.memory.remember(replacement)
             self.status = self._with_verdict(copy["applied"])
             logger.info("Cleanup phase=applied changed=True mode=%s", session.mode)
             self.result = ""
@@ -411,6 +504,38 @@ class CleanupMode:
             session.mode,
         )
         self._feedback(self.on_failed)
+
+    def _show_fix(self, session: Session, outcome: fix_delivery.Outcome) -> None:
+        if self._closed:
+            return
+        self.status, self.error = outcome.status, outcome.error
+        self.old_text = outcome.old
+        self.unsent = outcome.correction if outcome.old and outcome.error else ""
+        # A removal cut off by a new dictation must leave that dictation's text.
+        if outcome.correction and session is self._latest:
+            self._show_correction(session, outcome.correction, copy=not outcome.old)
+        logger.info(
+            "Cleanup phase=fix_settled produced=%s from_box=%s mode=%s",
+            bool(outcome.correction),
+            session.source.from_box,
+            session.mode,
+        )
+        if outcome.error:
+            self._feedback(self.on_failed)
+        elif outcome.old:
+            self._feedback(self.on_applied)  # sent: the owner still has to check
+
+    def _show_correction(
+        self, session: Session, correction: str, copy: bool = True
+    ) -> None:
+        """Output text, marked changes, clipboard and what a later `fix` builds on."""
+        self.transcript.replace(correction)
+        self.diff = changes(session.source.text, correction)
+        self.result = correction
+        self.said = session.text.strip()
+        self.memory.remember(correction)
+        if copy:
+            self._feedback(lambda: self.on_correction(correction))
 
     def _record(self, session: Session, value: str) -> str:
         """Put the cleaned passage or prompt answer in Output text."""
@@ -470,6 +595,10 @@ class CleanupMode:
     def shutdown(self) -> None:
         """No late result may touch a field after Quit."""
         self._closed = True
+        if self.replacer.busy:
+            self.quit_warning = fix_delivery.UNCERTAIN
+            self.replacer.abort()
+            self._feedback(self.on_failed)
         latest = self._latest
         for session in self._sessions:
             session.closed = True
@@ -478,6 +607,7 @@ class CleanupMode:
         self._drain_results()
         self.mode = CLEANUP
         self.result, self.diff = "", ()
+        self.said = self.old_text = self.unsent = ""
         self.transcript.clear()
         try:
             if self.comparison:
@@ -486,3 +616,4 @@ class CleanupMode:
         finally:
             if latest and latest.token is not None:
                 self._entry.invalidate_passage(latest.token)
+            self.memory.clear()  # after the preview above is entered
