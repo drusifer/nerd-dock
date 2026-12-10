@@ -14,6 +14,7 @@ import threading
 import time
 from pathlib import Path
 
+from sayso import model_names
 from sayso.acp_transport import AcpConnection, AcpError
 from sayso.cleanup import (
     MAX_INPUT_CHARS,
@@ -24,7 +25,6 @@ from sayso.cleanup import (
 )
 from sayso.voice_command import CLEANUP, Mode, validate_mode
 
-MODEL = "gpt-6-luna"
 EFFORT = "low"
 TIMEOUT = 30.0
 MAX_BYTES = 2_000_000
@@ -182,7 +182,7 @@ class CodexCleaner:
             "thread/start",
             {
                 "cwd": self._directory.name,
-                "model": MODEL,
+                "model": model_names.current("Codex"),
                 "ephemeral": True,
                 "sandbox": "read-only",
                 "approvalPolicy": "never",

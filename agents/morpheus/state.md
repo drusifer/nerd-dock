@@ -3,6 +3,7 @@
 Agents *must* use this for keeping their `state.md` file organized. One file, three sections — this is the only state a persona writes on exit and reads on entry.
 
 ## Context
+- 2026-12-09 (`*lead review`, Settings shows server + models; uncommitted): one change required: remove dead `Fields.saved()` and its two calls (window closes on save, rebuilt on reopen). Everything else approved (model_names.py/fields.py boundaries, check-all-then-save, Jev per-request model confirmed against SDK signature). Red "not set up" message on first install accepted. After Neo: Smith, no re-review needed.
 - 2026-12-09 (`*lead review phase-5`, Task 5.4): PASS (652 passed, 1 skipped). Trin's 3 fixes are root-cause (landed path never uses `_without`). Enable path reviewed, no code defect. With the flip Neo must: pin default-off tests to False (test_field_replace ~111/120 now assert True), update guide 'switched off' text and field_replace docstring. Owner try should include a long removal (150 ms wait unproven).
 - 2026-12-09 (Phase 5 design, owner's try in an app with no preview): spoken `fix` words land in the box, so `replace_box` also removes them: BackSpaces = `len(removed) + len(tail)`, tail taken off the end of `target("")` only by exact suffix (`Source.tail`); `still()` and `at_cursor` fixed to match; refusal `no_preview` split into `no_words`/`mixed_words`/`no_engine`/`no_box_text`. EXPIRY 120 to 30 everywhere (ARCH_SPRINT5 s3-s5, s9b; ADR-0016; guide, stories, backlog). Owner asked for replacement on at 30 s: Owner Gate 2a, Switch judges adequacy (dialog wording lacked the miscount, near-match and spoken-words-removed sentences). Constant stays off. No source edited.
 - 2026-12-08 (Phase 3 review, Task 3.4): code OK, no defects (italics; `disturbed()` precedes the BackSpaces; display skip correct). HELD: no Trin re-run PASS or Switch phase-3 gate recorded yet. Approval takes effect when both pass with no source change. `cleanup_mode.py` now 648 lines (fix-flow extraction still owed).
@@ -29,16 +30,16 @@ Agents *must* use this for keeping their `state.md` file organized. One file, th
 - Standing invariants: fail-loud settings/names (ADR-0013), SEC-004 never delete committed document text, ADR-0009 recipient policy, owner rejected watchdog fallback for release bug, never use `stash@{0}`.
 
 ## Current Task
-**Status:** Phase 5 review PASSED; ready for Neo to set ENABLED True
+**Status:** Settings server/models review done: one removal sent to Neo, then Smith
 **Assigned to:** Morpheus
 **Started:** 2026-12-09
 
 ### Blockers
-Owner acceptance of the deletion risk (needed to enable NDOCK-17, not to build it).
+None for this review.
 
 ## Next Steps
 ### Immediate Next Action
-Neo sets `ENABLED = True` with tests and guide; then owner try (NDOCK-15) on throwaway text.
+Neo removes `Fields.saved()` and runs `make test` + `make lint`; then Smith.
 
 ### Waiting On
 Neo.

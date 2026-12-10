@@ -15,9 +15,12 @@
 - **Important notes:** Owner rules: strict TDD; builds through `bobp make <target>`; no manual/live/screenshot testing; never touch `stash@{0}` or `~/.config/nerd-dock/`; no commit or push unless asked.
 
 ## Current Task
-- **Status:** DONE 2026-12-09: public server config + `sayso setup`; project renamed Nerd-Dock -> SaySo (`sayso/`, ADR-0017). 681 passed, 1 skipped; lint clean. Not committed; renames are staged by `git mv`.
+- **Status:** DONE 2026-12-09 (*swe impl, bloop one phase): Settings shows/edits the speech server (stt.env) and each provider's model (new `model_names.py`, `models.env`; `fields.py`). Trin D1/D2 fixed (all values checked before any write; `server.problem` shown in Settings). 699 passed, 1 skipped; lint clean. Uncommitted; handed to Switch (then Morpheus, Smith).
+- Decisions: only edited fields are written (so the legacy key is never copied); model read per request (Gemini warm process reset on change; Jev passes `model=` per call); invalid hand-edited model name falls back to built-in; `AgyCleaner(model=)` removed.
+- Earlier same day: renamed to SaySo, released 0.7.0.
 
 ## Next Steps
+- Wait for gate findings. If none, done; no commit unless the user asks.
 - Tank: pyproject metadata, workflow, SDLC (still says nerd-dock/nerd_dock), `bobp update` notice.
 - Cypher/Trin/Oracle docs (PRD, USER_STORIES, TEST_STRATEGY, LESSONS) still use the old name.
 - Nothing installed or run live. Older note above about `~/.config/nerd-dock/` now covers `~/.config/sayso` too.

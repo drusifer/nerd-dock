@@ -33,10 +33,14 @@ def current_rules() -> str:
     return content
 
 
-def save_rules(text: str) -> None:
-    """Blank or unchanged text removes the copy, so built-in updates apply again."""
+def check_rules(text: str) -> None:
     if len(text) > MAX_CHARS:
         raise ValueError(f"Instructions are limited to {MAX_CHARS} characters.")
+
+
+def save_rules(text: str) -> None:
+    """Blank or unchanged text removes the copy, so built-in updates apply again."""
+    check_rules(text)
     if text.strip() in ("", RULES.strip()):
         with contextlib.suppress(FileNotFoundError):
             os.unlink(os.path.expanduser(RULES_FILE))

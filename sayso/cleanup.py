@@ -16,6 +16,7 @@ import time
 import uuid
 from pathlib import Path
 
+from sayso import model_names
 from sayso.acp_transport import AcpConnection, AcpError
 from sayso.cleanup_error import CleanupError
 from sayso.names import known_names
@@ -29,7 +30,6 @@ from sayso.voice_command import (
     validate_mode,
 )
 
-DEFAULT_MODEL = "gemini-4-hydrogen-low"
 MAX_INPUT_CHARS = 32_000
 MAX_OUTPUT_CHARS = 64_000
 MAX_CLI_BYTES = 512_000
@@ -226,11 +226,9 @@ class AgyCleaner:
     def __init__(
         self,
         command: str = "agy",
-        model: str = DEFAULT_MODEL,
         timeout: float = REQUEST_TIMEOUT,
     ) -> None:
         self.command = command
-        self.model = model
         self.timeout = timeout
         self._lock = threading.Lock()
         self._io_lock = threading.Lock()
@@ -243,6 +241,7 @@ class AgyCleaner:
         self._finished_id: str | None = None
         self._sessions = 0
         self._profile = ""  # exact profile text the warm process was started with
+        self._model = ""  # the model selected in the warm session
 
     @property
     def available(self) -> bool:
@@ -381,8 +380,11 @@ class AgyCleaner:
 
     def _ready(self, deadline: float, target_profile: str) -> str:
         self._check_cancelled()
-        if self._connection is not None and self._profile != target_profile:
-            self._reset()  # mode switched or owner changed the rules
+        model = model_names.current(self.name)
+        if self._connection is not None and (
+            self._profile != target_profile or self._model != model
+        ):
+            self._reset()  # mode switched or owner changed the rules or model
         if self._connection is not None:
             self._close_finished(deadline)
             if self._session_id is None and self._sessions >= MAX_SESSIONS:
@@ -399,13 +401,14 @@ class AgyCleaner:
             except (ValueError, TypeError, AttributeError):
                 raise CleanupError("Cleanup returned an invalid session.") from None
             self._sessions += 1
-            self._select_model(deadline)
+            self._select_model(deadline, model)
         return self._session_id
 
-    def _select_model(self, deadline: float) -> None:
+    def _select_model(self, deadline: float, model: str) -> None:
+        self._model = model
         result = self._connection.call(
             "session/set_config_option",
-            {"sessionId": self._session_id, "configId": "model", "value": self.model},
+            {"sessionId": self._session_id, "configId": "model", "value": model},
             deadline,
         )
         config = result.get("configOptions")
@@ -416,7 +419,7 @@ class AgyCleaner:
             for option in config
             if isinstance(option, dict)
         }
-        family, _, effort = self.model.rpartition("-")
+        family, _, effort = model.rpartition("-")
         if options.get("model") != family or options.get("thought_level") != effort:
             raise CleanupError("The selected cleanup model is unavailable.")
 

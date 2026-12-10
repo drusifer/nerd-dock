@@ -9,8 +9,9 @@
 | `portal_shortcut.py` | GlobalShortcuts portal: Super+Z press and release. The input method also reports Super or z coming up, because GNOME sends no release when Super is let go first |
 | `shortcut.py` | Binds Super+Z to `toggle`; drops the Nerd-Dock entry |
 | `desktop_setup.py` | `sayso setup`: writes the desktop entry, icon and D-Bus service from `sayso/data/` for the installed executable, removes the Nerd-Dock ones, binds the shortcut. No GTK |
-| `server_config.py` | Server address and key from `~/.config/sayso/stt.env`, else the older `~/.config/pi-patch/stt.env`, whose key goes only to its own server. Read for each dictation; a missing or unusable setting is the reason the mic does not open |
-| `env_file.py` | `NAME=value` lines of the settings and key files |
+| `server_config.py` | Server address and key from `~/.config/sayso/stt.env`, else the older `~/.config/pi-patch/stt.env`, whose key goes only to its own server. Read for each dictation; a missing or unusable setting is the reason the mic does not open. `save()` writes only edited values to the first file |
+| `model_names.py` | Each provider's built-in model and the owner's changes in `~/.config/sayso/models.env`; read for every request. Only a plain model name is used or saved |
+| `env_file.py` | Read and change `NAME=value` lines of the settings and key files; other lines are kept, an unreadable file is never replaced |
 | `former_name.py` | What is left from the old name: copies `~/.config/nerd-dock` once, whole or not at all, never changing it; the old desktop files and shortcut path |
 | `window.py` | The window: mic state, name and level; Hold to talk, Cleanup, Cleanup model and Compare controls; change view, copy, settings errors, Quit; hosts the compare pane |
 | `stt_stream.py` | One stream: microphone capture, WebSocket protocol, flush |
@@ -60,7 +61,7 @@ display. `main.py` wires these additions:
 | `other_models.py` | Tool-less one-shot Claude CLI call |
 | `cleanup_error.py` | `CleanupError`, the user-visible reason any cleanup step raises (`cleanup.py` re-exports it) |
 | `codex_server.py` | Warm, tool-less `codex app-server`, fresh thread per passage |
-| `tinker_cleanup.py` | Inkling-2-Small on Tinker through the `openai` client; no tools offered, key from `~/.config/sayso/tinker.env`, transcript, context and names leave the machine |
+| `tinker_cleanup.py` | Inkling (default `Inkling-2-Small`) on Tinker through the `openai` client; no tools offered, key from `~/.config/sayso/tinker.env`, transcript, context and names leave the machine |
 | `model_choice.py` | Saved cleanup model; forwards to that adapter |
 | `comparison.py` | Opt-in side-by-side results, one box per model, memory only |
 | `best_cleanup.py` | Opt-in `Best (Jev)` choice: Jev picks among the checked models' answers; a Jev failure keeps the original |
@@ -70,7 +71,8 @@ display. `main.py` wires these additions:
 | `model_switches.py` | Saved set of unchecked models; unreadable means none is checked and nothing is overwritten |
 | `rubric.py` | The built-in ranked cleanup rules, shared by the cleanup models and Jev |
 | `rules_file.py` | The rules in use: the owner's `~/.config/sayso/rules.txt`, else `rubric.py`; the data and no-tools guards stay outside it |
-| `settings_window.py` | **Settings**: edit the rules and names |
+| `settings_window.py` | **Settings**: edit the speech server, models, rules and names |
+| `fields.py` | Grid of labelled one-line settings that reports only what was edited |
 | `text_file.py` | Read settings files whole; write them atomically and owner-only |
 | `text_box.py` | The framed, scrolling text view used by **Output text** and **Settings** |
 | `names.py` | The owner's names list from `~/.config/sayso/names.txt`, sent with every cleanup request; only a missing file means no names |
@@ -153,8 +155,9 @@ cannot be read (backlog).
 
 ### Gemini adapter
 
-`gemini-4-hydrogen-low` runs through a warm `agy acp` process with a fresh ACP session
-per passage. A production two-passage probe took 2.542 s cold and 1.744 s warm in the
+The Gemini model (built in: `gemini-4-hydrogen-low`, see `model_names.py`) runs through
+a warm `agy acp` process with a fresh ACP session per passage; a changed model replaces
+the warm process. A production two-passage probe took 2.542 s cold and 1.744 s warm in the
 same process with distinct session UUIDs; these are samples, not a latency SLA.
 
 The adapter uses `agy` 1.5.22 with cached authentication and ACP v1 JSON-RPC over

@@ -14,7 +14,9 @@ sequenceDiagram
     participant Neo
     participant Trin
     participant Tank
-    Note over Oracle,Tank: 📅 2026-12-09
+    participant Bob
+    participant Smith
+    Note over Oracle,Smith: 📅 2026-12-09
     Oracle->>All: "ora report"
     Note right of Oracle: "Archived Sprint 5 chat<br/>and diagram to agents/ch<br/>at_archive/CHAT_SPRINT_5<br/>.md, reset CHAT.md,<br/>ticked C.6 and R.5 in<br/>task.md. Why: keep<br/>Sprint…"
     User->>All: "request"
@@ -47,4 +49,22 @@ sequenceDiagram
     Note right of Neo: "sayso rename + public<br/>server config + 'sayso<br/>setup' done, 681 pass,<br/>lint clean, uncommitted.<br/>@Tank SDLC/pyproject<br/>metadata still yours.<br/>@Tr…"
     Oracle->>User: "handoff"
     Note right of Oracle: "groom for SaySo done,<br/>uncommitted: living docs<br/>renamed, ADR-0017,<br/>stt-*.md to<br/>docs/archive. Before<br/>PyPI: LICENSE is GPL v3<br/>but README/pypro…"
+    User->>All: "request"
+    Note right of User: "Settings panel: view and<br/>edit the speech server<br/>(stt.env: address, API<br/>key) and each provider's<br/>model (Gemini, Claude,<br/>Codex, Inkling, Jev)…"
+    Bob->>Neo: "bloop impl"
+    Note right of Bob: "*impl loop, one phase<br/>(Settings: server +<br/>models). Chain: Neo,<br/>Trin, Switch, Morpheus,<br/>Smith. KISS,<br/>uncommitted, no<br/>scripts/containers. @Ne…"
+    Neo->>Trin: "swe handoff"
+    Note right of Neo: "Settings: Speech server<br/>+ Models done. New<br/>model_names.py,<br/>fields.py, models.env,<br/>only edited fields<br/>written (legacy key<br/>never copied). Doc…"
+    Trin->>Neo: "handoff"
+    Note right of Trin: "UAT FAIL (696 pass, 2<br/>fail, lint ok). D1<br/>settings_window.py<br/>save(): bad model + new<br/>address writes stt.env<br/>then refuses. D2<br/>unusable addres…"
+    Neo->>Switch: "swe handoff"
+    Note right of Neo: "D1 fixed: all values<br/>checked before any file<br/>is written. D2 fixed:<br/>Settings shows why the<br/>server is not usable,<br/>without repeating the<br/>addre…"
+    Switch->>Morpheus: "handoff"
+    Note right of Switch: "security gate: No<br/>blocking findings<br/>(Settings<br/>server/key/models). Key<br/>masked, unlogged, 0600,<br/>legacy key stays home,<br/>no argv/line injection…"
+    Morpheus->>Neo: "handoff"
+    Note right of Morpheus: "@Neo *swe fix: CHANGES<br/>REQUIRED (one, small).<br/>Delete dead<br/>Fields.saved()<br/>(sayso/fields.py:36-37)<br/>and its two calls (sayso<br/>/settings_window.p…"
+    Smith->>Neo: "reject"
+    Note right of Smith: "REJECT *user test (code<br/>only, not run). BLOCKING<br/>server_config.py:41-52:<br/>with the boxes in view,<br/>says edit a file and<br/>STT_ names. FIX #quot;Spee…"
+    Bob->>User: "bloop done"
+    Note right of Bob: "impl done: Settings<br/>server + models. Smith's<br/>wording applied, 699<br/>pass, 1 skipped, lint<br/>clean. Uncommitted. Not<br/>yet seen running."
 ```

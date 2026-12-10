@@ -14,6 +14,7 @@ import threading
 import time
 from pathlib import Path
 
+from sayso import model_names
 from sayso.cleanup import (
     MAX_CLI_BYTES,
     MAX_INPUT_CHARS,
@@ -25,8 +26,6 @@ from sayso.cleanup import (
 from sayso.voice_command import CLEANUP, Mode, label, validate_mode
 
 TIMEOUT = 30.0
-# Fastest measured on this setup (2026-12-03): Sonnet beat Haiku.
-CLAUDE_MODEL = "sonnet"
 
 
 class _OutputOverflowError(Exception):
@@ -154,7 +153,7 @@ class ClaudeCleaner:
             "--no-session-persistence",
             "--disable-slash-commands",
             "--model",
-            CLAUDE_MODEL,
+            model_names.current("Claude"),
             "--system-prompt",
             instructions(mode),
         ]

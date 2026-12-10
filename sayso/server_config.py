@@ -10,7 +10,7 @@ import os
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
-from sayso.env_file import read_value
+from sayso.env_file import read_value, write_values
 
 CONFIG_FILE = "~/.config/sayso/stt.env"
 LEGACY_FILE = "~/.config/pi-patch/stt.env"
@@ -38,18 +38,43 @@ def load(config_file: str | None = None, legacy_file: str | None = None) -> Serv
         # The old key belongs to the old server: it is sent nowhere else.
         if not key and url.rstrip("/") == LEGACY_URL:
             key = read_value(legacy_file, KEY_VAR)
-    missing = [name for name, value in ((URL_VAR, url), (KEY_VAR, key)) if not value]
+    wanted = (("address", url), ("API key", key))
+    missing = [name for name, value in wanted if not value]
     if url and not _usable(url):
         return Server(
             "",
             key,
-            f"{URL_VAR} in {config_file} must be an http:// or https:// address "
-            "without a user name or password.",
+            "The saved server address cannot be used. In Settings, enter one that "
+            "starts with http:// or https://, with no user name or password.",
         )
     if missing:
-        problem = f"Speech server not set up. Add {' and '.join(missing)} to "
-        return Server(url or "", key, f"{problem}{config_file}.")
+        names = " and ".join(missing)
+        problem = f"Speech server not set up. Enter the {names} in Settings."
+        return Server(url or "", key, problem)
     return Server(url, key, None)
+
+
+def check(changes: dict[str, str]) -> dict[str, str]:
+    """The values to write; ValueError if one cannot be used."""
+    values = {name: value.strip() for name, value in changes.items()}
+    if any(len(value.split()) > 1 for value in values.values()):
+        raise ValueError("The server address and API key cannot contain spaces.")
+    if values.get(URL_VAR) and not _usable(values[URL_VAR]):
+        raise ValueError(
+            "The server address must be an http:// or https:// address "
+            "without a user name or password."
+        )
+    return values
+
+
+def save(changes: dict[str, str], config_file: str | None = None) -> None:
+    """Writes the edited settings, by name; an empty one is removed.
+
+    Only what was edited may be passed in: a key shown from ``LEGACY_FILE`` must not
+    be copied to where another address would get it.
+    """
+    if values := check(changes):
+        write_values(config_file or CONFIG_FILE, values)
 
 
 def _usable(url: str) -> bool:

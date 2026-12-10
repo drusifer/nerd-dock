@@ -14,6 +14,12 @@ Agents *must* use this for keeping their `state.md` file organized. One file, th
   recovery, and compact window layout remain the UX foundation.
 
 ## Current Task
+**Status:** Settings panel (server, key, models) `*user test`: REJECT, 2026-12-09 (code only, not run; owner rule).
+- Blocking: `server_config.py:41-52` problems name STT_ variables and a file beside the Address/API key boxes. Proposed wording in CHAT.md; Neo also updates test_server_config, test_settings:143, guide:612.
+- Optional: plainer MODELS_NOTE and model-name error; SERVER_NOTE "A new server needs its own API key."
+- Next: re-check wording only, then approve.
+
+### Previous task (Sprint 5 Close)
 **Status:** Sprint 5 Close (`*user test` + `*user feedback`): APPROVE, 2026-12-08 (replacement OFF; evidence-based, not seen live).
 - Basis: guide, code, test sources; Trin/Tank recorded test and lint results (I ran none). No live or screenshot check (owner rule).
 - Guide and on-screen `fix` messages match the code. `rubric UAT: COVER=A STEPS=S FAIL=S DATA=S EVID=A`.

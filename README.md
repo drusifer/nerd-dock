@@ -22,7 +22,8 @@ its address and an API key it accepts. SaySo has no built-in server.
    pipx ensurepath   # then open a new terminal, if `sayso` is not found
    ```
 
-3. Your server, in `~/.config/sayso/stt.env` (`chmod 600` it):
+3. Your server. Enter it under **Settings** in the app, or put it in
+   `~/.config/sayso/stt.env` (`chmod 600` it):
 
    ```bash
    STT_SERVER_URL=https://stt.example.org:8001

@@ -6,7 +6,7 @@
 import json
 import textwrap
 
-from sayso import cleanup
+from sayso import cleanup, model_names
 from sayso.cleanup import AgyCleaner
 
 
@@ -34,14 +34,16 @@ for raw in sys.stdin:
  params=message.get('params',{})
  identifier=message.get('id')
  with trace.open('a') as f:
-  f.write(json.dumps({'method':method,'sessionId':params.get('sessionId')})+'\\n')
+  f.write(json.dumps({'method':method,'sessionId':params.get('sessionId'),
+  'value':params.get('value')})+'\\n')
  if method=='initialize':reply(identifier,{'protocolVersion':1})
  elif method=='session/new':
   NEW_CODE
   reply(identifier,{'sessionId':str(uuid.uuid4())})
  elif method=='session/set_config_option':
-  reply(identifier,{'configOptions':[{'id':'model','currentValue':'gemini-4-hydrogen'},
-  {'id':'thought_level','currentValue':'low'}]})
+  family,_,effort=params.get('value','').rpartition('-')
+  reply(identifier,{'configOptions':[{'id':'model','currentValue':family},
+  {'id':'thought_level','currentValue':effort}]})
  elif method=='session/prompt':prompt(params,identifier)
  elif method=='session/close':reply(identifier,{})
  else:reply(identifier,{})
@@ -65,6 +67,26 @@ def test_warm_process_creates_fresh_session_for_each_passage(tmp_path):
         prompts = [event for event in events if event.get("method") == "session/prompt"]
         assert len(prompts) == 2
         assert prompts[0]["sessionId"] != prompts[1]["sessionId"]
+    finally:
+        cleaner.cancel()
+
+
+def test_a_changed_model_replaces_the_warm_session(tmp_path):
+    command, trace = acp_cli(tmp_path)
+    cleaner = AgyCleaner(command=command, timeout=1)
+    try:
+        assert cleaner.clean("first") == "Corrected text."
+        model_names.save({"Gemini": "gemini-9-high"})
+        assert cleaner.clean("second") == "Corrected text."
+        events = [json.loads(line) for line in trace.read_text().splitlines()]
+        used = {}
+        for event in events:
+            if event.get("method") == "session/set_config_option":
+                used[event["sessionId"]] = event["value"]
+        prompted = [
+            used[e["sessionId"]] for e in events if e.get("method") == "session/prompt"
+        ]
+        assert prompted == [model_names.DEFAULTS["Gemini"][1], "gemini-9-high"]
     finally:
         cleaner.cancel()
 

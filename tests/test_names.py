@@ -10,7 +10,7 @@ from sayso.cleanup import CleanupError, instructions, request_text
 from sayso.cleanup_mode import CleanupMode
 from sayso.first_cleanup import FirstCleaner
 from sayso.model_switches import ModelSwitches
-from sayso.names import MAX_CHARS, known_names
+from sayso.names import BUILT_IN, MAX_CHARS, known_names
 
 
 class TestNames(unittest.TestCase):
@@ -18,16 +18,20 @@ class TestNames(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.path = Path(directory.name) / "names.txt"
-        patcher = patch("sayso.names.NAMES_FILE", str(self.path))
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        for target, value in (
+            ("sayso.names.NAMES_FILE", str(self.path)),
+            ("sayso.names.BUILT_IN", BUILT_IN),  # other tests run without it
+        ):
+            patcher = patch(target, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
 
     def test_one_name_per_line_without_blanks_or_comments(self):
         self.path.write_text("# models\nClaude\n\n  Jev (heard as Kev) \n")
         self.assertEqual(known_names(), ["Claude", "Jev (heard as Kev)"])
 
     def test_the_list_goes_with_the_request_and_edits_apply_at_once(self):
-        self.assertNotIn("spellings", request_text("hi"))  # no file
+        self.assertIn("SaySo", request_text("hi"))  # no file: the built-in list
         self.path.write_text("Claude\n")
         self.assertIn('spellings:\n["Claude"]', request_text("hi"))
         self.path.write_text("Inkling\n")
@@ -40,8 +44,14 @@ class TestNames(unittest.TestCase):
         with self.assertRaisesRegex(CleanupError, reason):
             request_text("hi")  # nothing is sent without the list
 
-    def test_only_a_missing_file_means_no_names(self):
+    def test_the_built_in_list_lasts_until_the_owner_saves_their_own(self):
+        self.assertEqual(
+            [line.split()[0] for line in known_names()],
+            ["Gemini", "Claude", "Inkling", "Codex", "Jev", "SaySo"],
+        )
+        self.path.write_text("")  # emptied on purpose: it stays empty
         self.assertEqual(known_names(), [])
+        self.assertNotIn("spellings", request_text("hi"))
 
     def test_an_unreadable_file_is_an_error(self):
         self.path.mkdir()

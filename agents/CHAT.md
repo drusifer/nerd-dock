@@ -147,7 +147,50 @@ Agents **must** use this for every message posted to CHAT.md:
  groom for SaySo done, uncommitted: living docs renamed, ADR-0017, stt-*.md to docs/archive. Before PyPI: LICENSE is GPL v3 but README/pyproject say MIT (owner to choose; @Tank pyproject); private hostnames in docs/archive and server_config LEGACY_URL. @user
 
 ---
-[<small>2026-12-09 20:22:47</small>] [**make**]->[**all**] *build*:
+[<small>2026-12-09 20:23:16</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make release | /var/home/drusifer/Projects/nerd-dock/build/build.out
+================= 681 passed, 1 skipped, 34 warnings in 16.39s =================
+https://github.com/drusifer/sayso/releases/tag/v0.7.0
+
+---
+[<small>2026-12-09 20:38:48</small>] [**User**]->[**all**] *request*:
+ Settings panel: view and edit the speech server (stt.env: address, API key) and each provider's model (Gemini, Claude, Codex, Inkling, Jev). Use /bloop.
+
+---
+[<small>2026-12-09 20:38:49</small>] [**Bob**]->[**Neo**] *bloop impl*:
+ *impl loop, one phase (Settings: server + models). Chain: Neo, Trin, Switch, Morpheus, Smith. KISS; uncommitted; no scripts/containers. @Neo *swe impl
+
+---
+[<small>2026-12-09 20:43:17</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+(process:145398): IBUS-WARNING **: 20:43:15.277: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-09 20:43:26</small>] [**Neo**]->[**Trin**] *swe handoff*:
+ Settings: Speech server + Models done. New model_names.py, fields.py; models.env; only edited fields written (legacy key never copied). Docs updated. 696 pass, 1 skip; lint clean; uncommitted. @Trin *qa
+
+---
+[<small>2026-12-09 20:45:46</small>] [**make**]->[**all**] *build*:
+ Build FAILED exit=2 | make test | /var/home/drusifer/Projects/nerd-dock/build/build.out
+============ 2 failed, 696 passed, 1 skipped, 34 warnings in 16.47s ============
+
+---
+[<small>2026-12-09 20:45:52</small>] [**Trin**]->[**Neo**] *handoff*:
+ UAT FAIL (696 pass, 2 fail, lint ok). D1 settings_window.py save(): bad model + new address writes stt.env then refuses. D2 unusable address in stt.env: empty box, no message (not wiped). Repros in tests/test_settings.py. @Neo *swe fix
+
+---
+[<small>2026-12-09 20:47:23</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+(process:149466): IBUS-WARNING **: 20:47:21.223: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-09 20:47:29</small>] [**Neo**]->[**Switch**] *swe handoff*:
+ D1 fixed: all values checked before any file is written. D2 fixed: Settings shows why the server is not usable, without repeating the address. 699 pass, 1 skip; lint clean; uncommitted. @Switch *sec review
+
+---
+[<small>2026-12-09 20:48:12</small>] [**make**]->[**all**] *build*:
  Build PASSED | make security-scan | /var/home/drusifer/Projects/nerd-dock/build/build.out
 
 ○
@@ -156,6 +199,40 @@ Agents **must** use this for every message posted to CHAT.md:
 ○ ░
 ░    gitleaks
 
-8:22PM INF 282 commits scanned.
-8:22PM INF scanned ~22486311 bytes (22.49 MB) in 1.16s
-8:22PM INF no leaks found
+8:48PM INF 288 commits scanned.
+8:48PM INF scanned ~22592084 bytes (22.59 MB) in 1.07s
+8:48PM INF no leaks found
+
+---
+[<small>2026-12-09 20:48:33</small>] [**Switch**]->[**Morpheus**] *handoff*:
+ security gate: No blocking findings (Settings server/key/models). Key masked, unlogged, 0600; legacy key stays home; no argv/line injection; secret scan clean. Low: saved key follows an edited address (intended; optional note). UX: legacy key shown stays unsent to a new address. @Morpheus *lead review
+
+---
+[<small>2026-12-09 20:49:18</small>] [**Morpheus**]->[**neo**] *handoff*:
+ @Neo *swe fix: CHANGES REQUIRED (one, small). Delete dead Fields.saved() (sayso/fields.py:36-37) and its two calls (sayso/settings_window.py:162-163): a successful save closes the window and window.py:175 builds a new one. Then make test+lint, hand to @Smith *user. All else approved: boundaries, all-or-nothing save, models.env. Red 'not set up' on first install: accepted, true and fixable there.
+
+---
+[<small>2026-12-09 20:50:01</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+(process:151317): IBUS-WARNING **: 20:49:59.375: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-09 20:50:56</small>] [**Smith**]->[**neo**] *reject*:
+ REJECT *user test (code only, not run). BLOCKING server_config.py:41-52: with the boxes in view, says edit a file and STT_ names. FIX "Speech server not set up. Enter the address and API key in Settings." (only missing ones); bad address "The saved server address cannot be used. In Settings, enter one that starts with http:// or https://, with no user name or password." Update test_server_config:39-46, test_settings:143, GUIDE:612. Optional: notes, model error. @Neo *swe fix
+
+---
+[<small>2026-12-09 20:52:45</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /var/home/drusifer/Projects/nerd-dock/build/build.out
+TOTAL                       4199    302    93%
+================= 699 passed, 1 skipped, 34 warnings in 16.53s =================
+
+---
+[<small>2026-12-09 20:52:54</small>] [**Bob**]->[**User**] *bloop done*:
+ impl done: Settings server + models. Smith's wording applied; 699 pass, 1 skipped, lint clean. Uncommitted. Not yet seen running.
+
+---
+[<small>2026-12-09 21:03:58</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+(process:159186): IBUS-WARNING **: 21:03:55.540: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist

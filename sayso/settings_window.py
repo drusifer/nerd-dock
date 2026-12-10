@@ -1,4 +1,4 @@
-"""Edit what cleanup is told: its instructions and the owner's names and terms."""
+"""Edit the speech server, the models, and what cleanup is told."""
 
 import gi
 
@@ -6,10 +6,20 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
 
-from sayso import names, rules_file
+from sayso import env_file, model_names, names, rules_file, server_config
 from sayso.cleanup_error import CleanupError
+from sayso.fields import Fields
 from sayso.rubric import RULES
 from sayso.text_box import text_box
+
+SERVER_NOTE = (
+    "Where your speech is turned into text. A new server needs its own API key. "
+    "Used from the next time you talk."
+)
+MODELS_NOTE = (
+    "Which AI model each service uses. To go back to the default, empty the box and "
+    "Save. In Gemini's name, the ending (such as -low) sets how hard it thinks."
+)
 
 RULES_NOTE = (
     "Used by every cleanup model and by Jev. Once you save a change, your copy "
@@ -39,8 +49,27 @@ class SettingsWindow(Adw.Window):
         )
         self.rules, rules_scroll = text_box(300)
         self.names, names_scroll = text_box(140)
-        self.message = Gtk.Label(xalign=0, wrap=True, css_classes=["error"])
+        self.message = Gtk.Label(
+            xalign=0,
+            wrap=True,
+            css_classes=["error"],
+            margin_start=16,
+            margin_end=16,
+        )
+        server = server_config.load()
+        self.server = Fields()
+        self.server.add(server_config.URL_VAR, "Address", server.url)
+        self.server.add(
+            server_config.KEY_VAR, "API key", server.api_key or "", secret=True
+        )
+        self.models = Fields()
+        for provider in model_names.DEFAULTS:
+            self.models.add(provider, provider, model_names.current(provider))
         problems = [
+            # server.problem says why an address is not shown, without repeating it.
+            self._lock_unreadable(self.server, server_config.CONFIG_FILE)
+            or server.problem,
+            self._lock_unreadable(self.models, model_names.MODELS_FILE),
             self._load(self.rules, rules_file.current_rules),
             self._load(self.names, names.read_names_text),
         ]
@@ -58,6 +87,12 @@ class SettingsWindow(Adw.Window):
             margin_end=16,
         )
         for widget in (
+            _label("Speech server", "heading"),
+            _label(SERVER_NOTE, "dim-label"),
+            self.server,
+            _label("Models", "heading"),
+            _label(MODELS_NOTE, "dim-label"),
+            self.models,
             _label("Cleanup instructions", "heading"),
             _label(RULES_NOTE, "dim-label"),
             rules_scroll,
@@ -65,7 +100,6 @@ class SettingsWindow(Adw.Window):
             _label("Names and terms", "heading"),
             _label(NAMES_NOTE, "dim-label"),
             names_scroll,
-            self.message,
         ):
             content.append(widget)
         header = Adw.HeaderBar()
@@ -74,8 +108,20 @@ class SettingsWindow(Adw.Window):
         header.pack_end(save)
         view = Adw.ToolbarView()
         view.add_top_bar(header)
-        view.set_content(content)
+        scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        scroll.set_child(content)
+        view.set_content(scroll)
+        view.add_bottom_bar(self.message)  # in view however far it is scrolled
         self.set_content(view)
+
+    @staticmethod
+    def _lock_unreadable(fields: Fields, path: str) -> str:
+        try:
+            env_file.read_text(path)
+        except ValueError as error:
+            fields.set_sensitive(False)
+            return str(error)
+        return ""
 
     @staticmethod
     def _load(view: Gtk.TextView, read) -> str:
@@ -94,12 +140,28 @@ class SettingsWindow(Adw.Window):
         self.rules.set_sensitive(True)
         self.rules.get_buffer().set_text(RULES)
 
+    def _edits(self) -> list[tuple]:
+        """(check, save, value) for each setting that may be written."""
+        edits = [
+            (server_config.check, server_config.save, self.server.changes()),
+            (model_names.check, model_names.save, self.models.changes()),
+        ]
+        if self.rules.get_editable():
+            text = _text(self.rules)
+            edits.append((rules_file.check_rules, rules_file.save_rules, text))
+        if self.names.get_editable():
+            text = _text(self.names)
+            edits.append((names.check_names, names.save_names_text, text))
+        return edits
+
     def save(self) -> None:
         try:
-            if self.rules.get_editable():
-                rules_file.save_rules(_text(self.rules))
-            if self.names.get_editable():
-                names.save_names_text(_text(self.names))
+            edits = self._edits()
+            # All checked first: a refused save leaves every file as it was.
+            for check, _save, value in edits:
+                check(value)
+            for _check, save, value in edits:
+                save(value)
         except ValueError as error:
             self.message.set_label(str(error))
         except OSError as error:

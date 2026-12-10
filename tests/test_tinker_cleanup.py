@@ -6,7 +6,8 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from sayso.cleanup import CleanupError
-from sayso.tinker_cleanup import FAILED, MODEL, InklingCleaner
+from sayso.model_names import DEFAULTS
+from sayso.tinker_cleanup import FAILED, InklingCleaner
 
 
 def chunk(content=None, finish=None):
@@ -36,7 +37,7 @@ class TestInklingCleaner(unittest.TestCase):
         self.answer(chunk(), chunk("Hello"), chunk(" Sam."), chunk(finish="stop"))
         self.assertEqual(self.cleaner.clean("hello sam", "Dear team,"), "Hello Sam.")
         request = self.client.chat.completions.create.call_args.kwargs
-        self.assertEqual(request["model"], MODEL)
+        self.assertEqual(request["model"], DEFAULTS["Inkling"][1])
         self.assertIn("Dear team,", request["messages"][1]["content"])
         self.assertNotIn("tools", request)
 

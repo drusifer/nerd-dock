@@ -7,6 +7,7 @@ Uses the owner's own API key; transcript text is never logged.
 import logging
 import time
 
+from sayso import model_names
 from sayso.cleanup import (
     MAX_INPUT_CHARS,
     MAX_OUTPUT_CHARS,
@@ -19,7 +20,6 @@ from sayso.keyed_client import KeyedClient
 from sayso.voice_command import CLEANUP, Mode, label, validate_mode
 
 BASE_URL = "https://tinker.thinkingmachines.dev/services/tinker-prod/oai/api/v1"
-MODEL = "thinkingmachines/Inkling-2-Small"
 # Lowest useful value measured 2026-12-04: 0.0 and "none" reasoned longer.
 EFFORT = 0.1
 TIMEOUT = 30.0
@@ -59,7 +59,7 @@ class InklingCleaner(KeyedClient):
         deadline = time.monotonic() + self.timeout
         try:
             stream = self._connect().chat.completions.create(
-                model=MODEL,
+                model=model_names.current(self.name),
                 messages=[
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt},

@@ -6,6 +6,7 @@ see which model wrote them. Transcript, context and candidates leave the machine
 
 import logging
 
+from sayso import model_names
 from sayso.cleanup import CleanupError
 from sayso.keyed_client import KeyedClient
 from sayso.names import known_names
@@ -14,7 +15,6 @@ from sayso.voice_command import CLEANUP, PROMPT, Mode, validate_mode
 
 logger = logging.getLogger("sayso.jev_judge")
 
-MODEL = "jev-latest"
 BASE_URL = "https://api.typesafe.ai"  # never taken from the environment
 TIMEOUT = 5.0
 KEY_VAR = "TYPESAFE_API_KEY"
@@ -71,7 +71,6 @@ class JevJudge(KeyedClient):
         return TypeSafeClient(
             api_key=key,
             base_url=BASE_URL,
-            model=MODEL,
             timeout=self.timeout,
             retry=RetryPolicy(max_retries=0),  # a late cleanup is worse than none
         )
@@ -96,7 +95,11 @@ class JevJudge(KeyedClient):
                 instructions=asked,
                 criteria=dict(zip(labels, candidates, strict=True)),
             )
-            response = client.system_one(state=state, questions={"best": question})
+            response = client.system_one(
+                state=state,
+                questions={"best": question},
+                model=model_names.current("Jev"),  # per request: the client is kept
+            )
             answer = response.answers["best"]
             probabilities = [float(answer.probabilities[label]) for label in labels]
             return labels.index(answer.choice), probabilities

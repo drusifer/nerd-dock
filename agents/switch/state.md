@@ -27,9 +27,9 @@ State Management Protocol in `.agents/skills/bob-protocol/SKILL.md` for entry an
 ## Current Task
 - **Status:** Complete
 - **Assigned to:** Switch
-- **Started:** 2026-12-08
-- **Description:** Sprint 5 Phase 3 Gate 5a (`*sec review phase-3`).
-- **Progress:** Gate posted, SEC-013 closed.
+- **Started:** 2026-12-09
+- **Description:** `*sec review`, Settings window shows/edits speech server (`stt.env`) and model names (`models.env`); uncommitted.
+- **Progress:** `security gate: No blocking findings`. Key masked, not logged or repeated, file 0600; legacy key never saved or sent elsewhere; model names plain-word only (no option/line injection); `security-scan` clean (288 commits). Low, no action required: own key follows an edited address (intended; optional SERVER_NOTE sentence "The API key is sent to this address.").
 - **Blockers:** None.
 
 ## Next Steps

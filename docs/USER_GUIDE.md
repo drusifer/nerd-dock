@@ -2,8 +2,9 @@
 
 ## Server and key
 
-SaySo has no server of its own: you need a Kyutai `moshi-server`. Put its address and
-API key in `~/.config/sayso/stt.env` (keep it private: `chmod 600`):
+SaySo has no server of its own: you need a Kyutai `moshi-server`. Enter its address and
+API key under [Settings](#settings), or put them in `~/.config/sayso/stt.env` yourself
+(keep it private: `chmod 600`):
 
 ```bash
 STT_SERVER_URL=https://stt.example.org:8001
@@ -102,8 +103,15 @@ and leaves a dictated command lower case with no final period. It happens only w
 
 ### Settings
 
-**Settings**, beside **Quit**, lets you edit what cleanup is told:
+**Settings**, beside **Quit**, lets you see and edit:
 
+- **Speech server**: the address and API key in use (the eye icon shows the key). They
+  are saved to `~/.config/sayso/stt.env`; only what you change is written. A key taken
+  from the early private setup is never copied there, so a new address needs its own key.
+- **Models**: the model each provider is asked for. Empty a box to go back to the
+  built-in one. Changes are saved to `~/.config/sayso/models.env`. A name the provider
+  does not know shows up as a failed cleanup. Gemini's name ends in its thinking level,
+  such as `-low`.
 - **Cleanup instructions**, used by every cleanup model and by Jev (not by `prompt` or
   `fix`). Your edited copy is
   kept in `~/.config/sayso/rules.txt` and replaces the built-in instructions, so
@@ -111,7 +119,11 @@ and leaves a dictated command lower case with no final period. It happens only w
   instructions** and save.
 - **Names and terms** (`~/.config/sayso/names.txt`), one per line.
 
-**Save** applies from the next dictation. Closing the window discards your edits.
+If the server is not set up, or the address in the file cannot be used, the bottom of the
+window says so.
+
+**Save** applies from the next dictation or request, with no restart. If any value is
+refused, nothing is written. Closing the window discards your edits.
 
 ### When the speech server cannot be reached
 
@@ -383,7 +395,8 @@ Check **Cleanup model** if it matters which provider receives your text.
 #### Setup and timing
 
 You need only the sign-ins and keys for the models you use. SaySo installs no CLI
-and does not reuse your STT key.
+and does not reuse your STT key. The model names below are the built-in ones;
+[Settings](#settings) shows and changes the ones in use.
 
 | Model | What it needs | How it runs | Time limit |
 |---|---|---|---|
@@ -472,7 +485,7 @@ Every cleanup model, and Jev, receives the list with each request, so it also re
 their providers. Edits apply to the next dictation. It helps only with **Cleanup** on,
 and a model can still miss a name.
 
-Having no file is fine. A file that is there but cannot be sent whole stops cleanup:
+With no file, a built-in list is used (SaySo and the model names); save your own to replace it. A file that is there but cannot be sent whole stops cleanup:
 your original text is kept and the window and a notification say why. That happens when
 the file is over 4,000 characters (comments count), is not UTF-8 text or cannot be
 read. Nothing is cut short or silently left out.
@@ -596,7 +609,7 @@ pipx uninstall nerd-dock
 
 ## Troubleshooting
 
-- "Speech server not set up", or a message about `STT_SERVER_URL`: see
+- "Speech server not set up", or "The saved server address cannot be used": see
   [Server and key](#server-and-key).
 - "rejected the API key": the key does not match the server's.
 - Listening but no words: check the server is reachable and look at the log. A lost connection is retried with a growing delay.

@@ -1,11 +1,14 @@
 # Trin State
 
 ## Context
-- Sprint 5 (`STORY-NDOCK-15`..`18`, `ARCH_SPRINT5.md`, ADR-0016) uncommitted on `main` over `8570720`. Plan: `docs/sprints/UAT_PLAN_SPRINT5.md`.
-- Phase 1 UAT 14/14, Phase 2 10/10, Sprint 4 15/15.
+- Settings phase (server + models in Settings, `*bloop impl`, 2026-12-09), uncommitted on `main` over `1409e5c`.
 
 ## Current Task
-- `*qa uat phase-5` (Task 5.2): PASS on re-run 2026-12-09 (47 passed, guide line fixed). First run FAIL 2026-12-09. 649 passed, 3 failed (`tests/test_fix_bare_uat.py`, left failing for Neo), lint ok. Paste offer built from the spoken command (`_landed_source`); guide still lists no preview as paste reason. No wrong deletion found.
+- `*qa uat` Settings server+models: FAIL. 696 passed, 2 failed (the two repros below), 1 skipped, lint ok. Window tests ran (display available).
+- D1 `settings_window.py:139` save(): bad model + new address writes stt.env, then refuses. Repro `test_a_refused_save_writes_nothing_at_all`.
+- D2 `settings_window.py:58`: unusable address in stt.env shows empty Address box, no message; line is not wiped. Repro `test_an_unusable_address_in_the_file_is_not_silently_hidden`.
+- Checked OK: legacy key not copied, unreadable files kept, blank model, changed model applies next request, real typesafe_sdk 0.7.6 `system_one` takes `model`.
+- Not gating: edited `export NAME=` line loses `export`, moves to end; Save always rewrites names.txt (pre-existing).
 
 ## Next Steps
-- None for phase 5; handed to @Morpheus (Task 5.4 already reviewed PASS).
+- Re-run `bobp make test` after @Neo *swe fix; then @Switch *sec review.
