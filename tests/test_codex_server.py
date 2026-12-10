@@ -5,9 +5,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from nerd_dock import codex_server
-from nerd_dock.cleanup import CleanupError, instructions
-from nerd_dock.voice_command import CLEANUP, PROMPT
+from sayso import codex_server
+from sayso.cleanup import CleanupError, instructions
+from sayso.voice_command import CLEANUP, PROMPT
 
 
 def item(kind, text="", thread_id="t"):
@@ -53,7 +53,7 @@ class TestCodexCleaner(unittest.TestCase):
     def test_attempted_action_is_rejected_and_the_server_discarded(self):
         cleaner = self.cleaner(item("commandExecution"))
         with (
-            patch("nerd_dock.codex_server.os.killpg") as kill,
+            patch("sayso.codex_server.os.killpg") as kill,
             self.assertRaises(CleanupError),
         ):
             cleaner.clean("one")
@@ -91,7 +91,7 @@ class TestCodexCleaner(unittest.TestCase):
     def test_prompt_mode_sets_per_thread_instructions_and_sec009_thread_params(self):
         with tempfile.TemporaryDirectory() as directory:
             names_file = Path(directory) / "names.txt"
-            with patch("nerd_dock.names.NAMES_FILE", str(names_file)):
+            with patch("sayso.names.NAMES_FILE", str(names_file)):
                 cleaner = self.cleaner(
                     item("agentMessage", "TCP is reliable."),
                     DONE,
@@ -132,7 +132,7 @@ class TestCodexCleaner(unittest.TestCase):
         }
         cleaner = self.cleaner(server_req)
         with (
-            patch("nerd_dock.codex_server.os.killpg") as kill,
+            patch("sayso.codex_server.os.killpg") as kill,
             self.assertRaisesRegex(CleanupError, "action"),
         ):
             cleaner.clean("one", mode=PROMPT)
@@ -163,7 +163,7 @@ class TestCodexCleaner(unittest.TestCase):
         cleaner = self.cleaner(*chunks, DONE)
         with (
             patch.object(codex_server, "MAX_BYTES", 500),
-            patch("nerd_dock.codex_server.os.killpg") as kill,
+            patch("sayso.codex_server.os.killpg") as kill,
             self.assertRaisesRegex(CleanupError, "large"),
         ):
             cleaner.clean("one")
@@ -178,7 +178,7 @@ class TestCodexCleaner(unittest.TestCase):
             bad_names = Path(directory) / "names.txt"
             bad_names.mkdir()
             with (
-                patch("nerd_dock.names.NAMES_FILE", str(bad_names)),
+                patch("sayso.names.NAMES_FILE", str(bad_names)),
                 patch.object(cleaner, "_start") as start,
                 self.assertRaisesRegex(CleanupError, "names.txt cannot be read"),
             ):

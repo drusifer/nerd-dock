@@ -7,8 +7,8 @@ from unittest.mock import MagicMock
 
 from gi.repository import GLib
 
-from nerd_dock.portal_shortcut import PortalShortcut
-from nerd_dock.talk_mode import TalkMode
+from sayso.portal_shortcut import PortalShortcut
+from sayso.talk_mode import TalkMode
 
 
 class TestTalkMode(unittest.TestCase):
@@ -16,7 +16,7 @@ class TestTalkMode(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / "sub" / "talk-mode"
-        self.autostart = Path(folder.name) / "autostart" / "nerd-dock.desktop"
+        self.autostart = Path(folder.name) / "autostart" / "sayso.desktop"
         self.calls = MagicMock()
         self.errors: list[str] = []
         self.mode = self._mode()

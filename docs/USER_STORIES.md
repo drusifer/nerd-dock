@@ -1,6 +1,8 @@
-> 2026-11-27: Nerd-Dock now only does streaming dictation; the `nerd-dictation` controller described below was removed. Current behaviour: `USER_GUIDE.md`.
+> 2026-12-09: the app is now **SaySo** (formerly Nerd-Dock; ADR-0017).
+>
+> 2026-11-27: it only does streaming dictation. The stories below are for the removed `nerd-dictation` tray controller and are kept as history. Current behaviour: `USER_GUIDE.md`; later stories: `sprints/`.
 
-# User Stories — Nerd-Dock
+# User Stories — SaySo
 
 **Author:** Cypher (Product Manager)  
 **Date:** 2026-05-20  

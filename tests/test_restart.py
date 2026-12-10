@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 
 from gi.repository import Gio, GLib
 
-from nerd_dock.restart import stop_running
+from sayso.restart import stop_running
 
 
 class TestRestart(unittest.TestCase):

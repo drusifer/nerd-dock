@@ -1,6 +1,6 @@
 # Decisions
 
-Architecture decision records for Nerd-Dock, newest last. Recorded by Oracle; decided by Morpheus with the owner.
+Architecture decision records for SaySo, newest last. Recorded by Oracle; decided by Morpheus with the owner.
 
 ## ADR-0001: Commit dictated text through an IBus input-method engine
 
@@ -605,3 +605,22 @@ known from speech recognition, so it is always a find and replace.
   or holds most emoji is paste only (text before the match no longer matters); hand edits are
   picked up only where the app reports its text; words of three letters or fewer, and case-only
   changes, are not fixed.
+
+## ADR-0017: Rename Nerd-Dock to SaySo
+
+*   **Status**: Accepted
+*   **Deciders**: Owner
+*   **Date**: 2026-12-09
+*   **Related**: ADR-0001 to ADR-0016 (made under the old name)
+
+**Context.** The app began as a front end to nerd-dictation. It no longer is one, and it
+is to be published on PyPI for anyone, from <https://github.com/drusifer/sayso>. The
+alternative was to keep the old name; no other candidate names are on record.
+
+**Decision.** The name is SaySo: package and command `sayso`, application and D-Bus ID
+`io.github.drusifer.SaySo`, settings in `~/.config/sayso`. Old settings are copied once
+and left in place. `sayso setup` removes the old desktop files and shortcut so the two
+apps do not coexist.
+
+**Consequences.** Earlier records, including the ADRs above, keep the old name. GNOME may
+ask again to approve the hold-to-talk shortcut, since the application ID is new.

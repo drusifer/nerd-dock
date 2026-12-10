@@ -1,3 +1,0 @@
-[D-BUS Service]
-Name=io.github.drusifer.NerdDock
-Exec=@HOME@/.local/bin/nerd-dock --gapplication-service

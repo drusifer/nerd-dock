@@ -2,7 +2,7 @@
 
 import unittest
 
-from nerd_dock.text_diff import changes
+from sayso.text_diff import changes
 
 
 class TestChanges(unittest.TestCase):

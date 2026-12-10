@@ -5,8 +5,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from nerd_dock.cleanup import CleanupError
-from nerd_dock.tinker_cleanup import FAILED, MODEL, InklingCleaner
+from sayso.cleanup import CleanupError
+from sayso.tinker_cleanup import FAILED, MODEL, InklingCleaner
 
 
 def chunk(content=None, finish=None):
@@ -68,12 +68,12 @@ class TestInklingCleaner(unittest.TestCase):
     def test_prompt_mode_uses_prompt_instructions_excludes_context_and_has_no_tools(
         self,
     ):
-        from nerd_dock.prompt_command import PROMPT_INSTRUCTIONS
-        from nerd_dock.voice_command import PROMPT
+        from sayso.prompt_command import PROMPT_INSTRUCTIONS
+        from sayso.voice_command import PROMPT
 
         names_file = self.key_file.parent / "names.txt"
         self.answer(chunk("42"), chunk(finish="stop"))
-        with patch("nerd_dock.names.NAMES_FILE", str(names_file)):
+        with patch("sayso.names.NAMES_FILE", str(names_file)):
             self.assertEqual(
                 self.cleaner.clean("what is 6*7", "secret ctx", mode=PROMPT), "42"
             )
@@ -84,7 +84,7 @@ class TestInklingCleaner(unittest.TestCase):
         self.assertNotIn("tools", request)
 
     def test_invalid_mode_and_bad_names_fail_before_connecting(self):
-        from nerd_dock.voice_command import PROMPT
+        from sayso.voice_command import PROMPT
 
         bad_names = self.key_file.parent / "names.txt"
         bad_names.mkdir()
@@ -92,7 +92,7 @@ class TestInklingCleaner(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.cleaner.clean("hello", mode="bad")
             with (
-                patch("nerd_dock.names.NAMES_FILE", str(bad_names)),
+                patch("sayso.names.NAMES_FILE", str(bad_names)),
                 self.assertRaisesRegex(CleanupError, "names.txt cannot be read"),
             ):
                 self.cleaner.clean("hello", mode=PROMPT)

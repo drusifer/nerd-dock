@@ -1,8 +1,6 @@
 """Streaming client against a fake server (no gi)."""
 
-import os
 import sys
-import tempfile
 import threading
 import unittest
 from unittest.mock import patch
@@ -11,7 +9,7 @@ import msgpack
 from websockets.sync.client import connect
 from websockets.sync.server import serve
 
-from nerd_dock.stt_stream import (
+from sayso.stt_stream import (
     FRAME_SAMPLES,
     STATE_RECORDING,
     STATE_STOPPED,
@@ -19,7 +17,6 @@ from nerd_dock.stt_stream import (
     StreamingSTT,
     asr_url,
     audio_message,
-    load_api_key,
     pcm16_to_floats,
 )
 from tests.fakes import FAKE_MIC, FakeKyutai, wait_for
@@ -48,13 +45,6 @@ class TestHelpers(unittest.TestCase):
         packed = audio_message([0.25] * FRAME_SAMPLES)
         self.assertEqual(packed.count(b"\xca"), FRAME_SAMPLES)
         self.assertEqual(msgpack.unpackb(packed)["pcm"][0], 0.25)
-
-    def test_api_key_from_file(self) -> None:
-        with tempfile.NamedTemporaryFile("w", delete=False) as f:
-            f.write("export STT_API_KEY='abc'\n")
-        self.addCleanup(os.remove, f.name)
-        self.assertEqual(load_api_key(f.name), "abc")
-        self.assertIsNone(load_api_key("/nonexistent"))
 
 
 class TestStream(unittest.TestCase):

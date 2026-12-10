@@ -5,7 +5,7 @@
 
 import pytest
 
-from nerd_dock.fix_match import (
+from sayso.fix_match import (
     MAX_TARGET_CHARS,
     Edit,
     Request,

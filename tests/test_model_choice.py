@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock
 
-from nerd_dock.model_choice import ModelChoice
+from sayso.model_choice import ModelChoice
 
 
 def cleaner(name):
@@ -31,7 +31,7 @@ class TestModelChoice(unittest.TestCase):
                 model.cancel.assert_called_once()
 
     def test_forwards_prompt_mode_and_rejects_unknown_mode(self):
-        from nerd_dock.voice_command import CLEANUP, PROMPT
+        from sayso.voice_command import CLEANUP, PROMPT
 
         models = [cleaner(n) for n in ("Gemini", "Claude", "Codex")]
         with tempfile.TemporaryDirectory() as directory:

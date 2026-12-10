@@ -1,4 +1,4 @@
-# Quality & UAT Strategy: Nerd-Dock cleanup mode
+# Quality & UAT Strategy: SaySo cleanup mode
 
 - **Lead SDET:** Trin
 - **Status:** Active strategy; execution/acceptance results tracked separately

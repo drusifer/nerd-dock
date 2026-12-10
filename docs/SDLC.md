@@ -134,7 +134,7 @@ Where another document, skill or habit disagrees with this one, this one wins â€
 |---|---|---|---|---|---|
 | Routine | feature, fix, refactor, docs, dependency per section 4 | anyone / Cypher story | Morpheus review | section 5 gates | `agents/CHAT.md`, commit |
 | Mechanism | toolchain, `Taskfile.yml`, `Makefile`, gates, this document | anyone, via `@Tank *devops sdlc` | Tank + user | from-clean rebuild + section 5 | this file, `agents/CHAT.md` |
-| Release / deploy | version bump in `pyproject.toml`, new pipx install | user | user | section 5 | commit |
+| Release / deploy | version bump and source tag, new pipx install (section 7) | user | user | section 5 | release notes, commit, tag |
 | Emergency | hotfix outside a sprint | user | user, may be after the fact | `make test` at minimum | `agents/CHAT.md`, reviewed at next sprint close |
 
 ### Flow
@@ -155,13 +155,19 @@ Where another document, skill or habit disagrees with this one, this one wins â€
 
 ## 7. Versioning and release
 
-- **Version lives in:** `pyproject.toml` (`[project].version`).
-- **Bumped:** by the user when releasing.
-- **Artifact:** None â€” installed from source with `pipx`; nothing is published.
+- **Version lives in:** `pyproject.toml` (`[project].version`) and `sayso/__init__.py` (`__version__`); they must match.
+- **Artifact:** the `sayso` package on PyPI, built from the tag `v<version>`.
+
+The user decides to release.
+
+1. Set the new version in both files, commit and push.
+2. Run `make release`: tests, tag, push, GitHub Release.
+3. Approve the `pypi` environment in GitHub Actions.
 
 ## 8. CI / deploy
 
-None â€” everything runs locally. A future pipeline must call the same `make` targets as section 5.
+`.github/workflows/release.yml` builds and publishes to PyPI when a GitHub Release is
+published (trusted publishing, no token). It runs no tests; `make release` does.
 
 ## 9. Known deviations
 
@@ -208,4 +214,4 @@ Run by Tank at sprint close (`*devops sdlc-check`):
 7. `make run` starts and the window appears (needs a desktop session).
 
 ---
-*Last verified: 2026-12-09 by Tank, Sprint 5 re-close (local `fix`), uncommitted tree on 8570720: conforms. Clean copy, `PYTHONNOUSERSITE=1`: `distclean`, `setup`, `lint` passed; `test` on the unlocked desktop (real GTK) 589 passed, 1 skipped, 93% coverage; displayless 563 passed, 27 skipped, 83%; `security-scan` 256 commits, no leaks. Not run: `make run`, `make install`, a fresh OS bootstrap.*
+*Last verified: 2026-12-09 by Tank. Sections 6 and 7 updated for the release steps: docs only, checked against the 0.6.0 commit, tag and `Taskfile.yml`; nothing rebuilt or run. Last full check (Sprint 5 re-close, uncommitted tree on 8570720): conforms. Clean copy, `PYTHONNOUSERSITE=1`: `distclean`, `setup`, `lint` passed; `test` on the unlocked desktop (real GTK) 589 passed, 1 skipped, 93% coverage; displayless 563 passed, 27 skipped, 83%; `security-scan` 256 commits, no leaks. Not run: `make run`, `make install`, a fresh OS bootstrap.*

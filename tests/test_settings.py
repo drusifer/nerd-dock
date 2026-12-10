@@ -13,10 +13,10 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gtk
 
-from nerd_dock import names, rules_file
-from nerd_dock.cleanup import CleanupError, instructions
-from nerd_dock.rubric import RULES
-from nerd_dock.settings_window import SettingsWindow
+from sayso import names, rules_file
+from sayso.cleanup import CleanupError, instructions
+from sayso.rubric import RULES
+from sayso.settings_window import SettingsWindow
 
 
 class Files(unittest.TestCase):
@@ -26,8 +26,8 @@ class Files(unittest.TestCase):
         self.rules = Path(directory.name) / "rules.txt"
         self.names = Path(directory.name) / "names.txt"
         for target, path in (
-            ("nerd_dock.rules_file.RULES_FILE", self.rules),
-            ("nerd_dock.names.NAMES_FILE", self.names),
+            ("sayso.rules_file.RULES_FILE", self.rules),
+            ("sayso.names.NAMES_FILE", self.names),
         ):
             patcher = patch(target, str(path))
             patcher.start()

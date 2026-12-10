@@ -1,19 +1,38 @@
-# Nerd-Dock user guide
+# SaySo user guide
+
+## Server and key
+
+SaySo has no server of its own: you need a Kyutai `moshi-server`. Put its address and
+API key in `~/.config/sayso/stt.env` (keep it private: `chmod 600`):
+
+```bash
+STT_SERVER_URL=https://stt.example.org:8001
+STT_API_KEY=your-key
+```
+
+The address starts with `http://` or `https://` and holds no user name or password. Over
+`http://` neither the key nor your audio is encrypted, so use it only on a network you
+trust. The file is read at each dictation, so a correction needs no restart. If either
+line is missing, the window and a notification say which, and the mic stays off.
+
+Only for an early private setup (otherwise ignore this), which keeps working: when `~/.config/pi-patch/stt.env`
+exists, it gives the key and the server it always meant. That key is sent to no other
+server.
 
 ## Start
 
 ```bash
-nerd-dock
+sayso
 ```
 
-It takes no options. It connects to `http://superman.pi-patch.lan:8001`, reads the key from the
-`STT_API_KEY=...` line in `~/.config/pi-patch/stt.env`, and enters words through an IBus input method that it switches on while you dictate and
-switches off afterwards. There is nothing to add in Settings.
+`sayso` takes no options. It enters words through an IBus input method that it switches
+on while you dictate and switches off afterwards. There is nothing to add in Settings.
+Run `sayso setup` once after installing; see [Keyboard shortcut](#keyboard-shortcut).
 
 ## Using it
 
 Click into a text field, press **Super+Z** and speak. Press **Super+Z** again to turn the mic
-off; the last words arrive within a couple of seconds. If Nerd-Dock is not running, the first
+off; the last words arrive within a couple of seconds. If SaySo is not running, the first
 press starts it in the background and turns the mic on.
 
 | State | What it means |
@@ -27,10 +46,10 @@ cancels that start; wait for the opening click before speaking.
 
 ### Hold to talk
 
-Turn on **Hold to talk** in the Nerd-Dock window. The mic is then open only while you hold
+Turn on **Hold to talk** in the SaySo window. The mic is then open only while you hold
 **Super+Z**. The choice is remembered. GNOME may ask once to approve the shortcut.
 You can let go of Super or Z first. GNOME reports no release when Super comes up first,
-so Nerd-Dock's input method also watches for Super or Z coming up while you dictate into
+so SaySo's input method also watches for Super or Z coming up while you dictate into
 a text field. It compares releases with those keys only. While you dictate it also
 checks whether a key press could have changed the box, which [`fix`](#fix-command)
 needs. No key is recorded or logged.
@@ -39,12 +58,12 @@ That second signal needs a text field with the cursor in it. With none focused,
 letting go of Super first can leave the mic on. To stop it, press **Super+Z** again
 and let go of **Z** first, or open the window and click **Stop**.
 
-While it is on, Super+Z cannot start Nerd-Dock, so Nerd-Dock starts by itself at login
-(`~/.config/autostart/io.github.drusifer.NerdDock.desktop`, removed when you switch back).
+While it is on, Super+Z cannot start SaySo, so SaySo starts by itself at login
+(`~/.config/autostart/io.github.drusifer.SaySo.desktop`, removed when you switch back).
 If it ends without quitting, Super+Z does nothing until you open it from Activities. Only
 errors are notified.
 
-Nerd-Dock stays running until you quit it. Open **Nerd-Dock** from Activities to see
+SaySo stays running until you quit it. Open **SaySo** from Activities to see
 the mic state and the **Hold to talk**, **Cleanup**, **Cleanup model** and **Compare
 models** settings. Toggle mode has a **Start**/**Stop** button; hold mode uses the
 shortcut, with **Stop** available while listening. **Quit** stays in the header bar.
@@ -69,7 +88,7 @@ heard. Only this view is styled: your text box and copied text are unchanged.
 Click the text in any comparison box, or in the change view, to use that version. It
 replaces that passage in **Output text**, is copied to the clipboard, and the box you
 picked gets a green outline. Paste it where you want it: picking a version never rewrites
-text already in another app, and clicking over to Nerd-Dock leaves your original field
+text already in another app, and clicking over to SaySo leaves your original field
 behind. Drag to select part of a box without choosing it. A model that answers after
 you choose does not replace your choice.
 
@@ -79,7 +98,7 @@ Cleanup knows these are usually technical conversations: it writes "git push" fo
 "get push" and "JSON" for "jason", turns spoken symbols in commands into symbols ("dash dash help"),
 and leaves a dictated command lower case with no final period. It happens only with
 **Cleanup** on. For project names it still mishears, add them to
-`~/.config/nerd-dock/names.txt`, one per line.
+`~/.config/sayso/names.txt`, one per line.
 
 ### Settings
 
@@ -87,10 +106,10 @@ and leaves a dictated command lower case with no final period. It happens only w
 
 - **Cleanup instructions**, used by every cleanup model and by Jev (not by `prompt` or
   `fix`). Your edited copy is
-  kept in `~/.config/nerd-dock/rules.txt` and replaces the built-in instructions, so
+  kept in `~/.config/sayso/rules.txt` and replaces the built-in instructions, so
   later built-in changes do not reach you until you choose **Restore built-in
   instructions** and save.
-- **Names and terms** (`~/.config/nerd-dock/names.txt`), one per line.
+- **Names and terms** (`~/.config/sayso/names.txt`), one per line.
 
 **Save** applies from the next dictation. Closing the window discards your edits.
 
@@ -99,7 +118,7 @@ and leaves a dictated command lower case with no final period. It happens only w
 The window never reads **Mic on** unless the server is receiving you. It shows
 **Connecting…**, then **Not connected** in red, with a banner giving the server and the
 reason, and a notification says the same even when the window is hidden. The banner
-stays after you stop, until the next attempt. While the mic stays on, Nerd-Dock keeps
+stays after you stop, until the next attempt. While the mic stays on, SaySo keeps
 retrying and sends the last 5 seconds you spoke once it connects.
 
 ### Microphone level
@@ -110,7 +129,7 @@ while the server is unreachable, so a moving bar means the mic works. It is empt
 the mic is off.
 
 Above the bar is the name of the microphone selected in system sound settings, which
-is the one Nerd-Dock records from. Change it there.
+is the one SaySo records from. Change it there.
 
 ### Sounds
 
@@ -132,7 +151,7 @@ new connection.
 
 ### Cleanup
 
-Turn on **Cleanup** in the Nerd-Dock window to clean up what you dictated: it fixes
+Turn on **Cleanup** in the SaySo window to clean up what you dictated: it fixes
 mishearings, spoken punctuation, filler and grammar while keeping your own wording. It
 is off by default, remembers your choice, and
 works independently of **Hold to talk**. A change applies to the next dictation;
@@ -167,7 +186,7 @@ reported by IBus skip cleanup.
 
 Native user navigation and focus changes were verified in GTK. An application
 that moves its cursor programmatically may move its native composition instead
-of cancelling it; Nerd-Dock cannot promise every such move cancels cleanup.
+of cancelling it; SaySo cannot promise every such move cancels cleanup.
 It still never deletes existing document text.
 
 When cleanup changes your text, the window shows it inline: removed characters are
@@ -203,7 +222,7 @@ instead of cleaning it as a transcript.
   - **Cleanup instructions (`rules.txt` and the built-in cleanup rubric) are not
     applied** in prompt mode so proofreading rules never cause models to refuse
     answering.
-  - **`names.txt` (`~/.config/nerd-dock/names.txt`) is still included** as a spelling
+  - **`names.txt` (`~/.config/sayso/names.txt`) is still included** as a spelling
     reference for misheard proper nouns in your spoken prompt; an unreadable,
     non-UTF-8, or over-4,000-character `names.txt` stops prompt evaluation and keeps
     your original text with the reason.
@@ -236,7 +255,7 @@ instead of cleaning it as a transcript.
 
 With **Cleanup** on, start a passage with the word `fix` and say what to change as a
 find and replace: `fix smeshion to session` (or `fix smeshion with session`).
-Nerd-Dock finds the words in your box closest to `smeshion` and swaps them for
+SaySo finds the words in your box closest to `smeshion` and swaps them for
 `session`, leaving everything else as it was. **No model is asked:** nothing you say or
 have written leaves your computer for a `fix`. Where it safely can, it
 [changes the text in your box](#replacing-in-the-box) by pressing BackSpace and typing
@@ -279,10 +298,10 @@ To use it:
   **only capitals or punctuation differ** (`fix github to GitHub` finds the same words
   and changes nothing), or **Nothing followed 'fix'** for a bare `fix`.
 - **Risk of a wrong match:** a wrong near match can silently change words you did not
-  mean to change; **Copy old text** is the recovery. Nerd-Dock shows the change marked.
+  mean to change; **Copy old text** is the recovery. SaySo shows the change marked.
   Check your box after a replacement, and check the marked change before you paste.
 - **What gets fixed:** the text before the cursor, when the app reports it. Without a
-  report (terminals give none that is used), the text Nerd-Dock itself entered there, if
+  report (terminals give none that is used), the text SaySo itself entered there, if
   it is still your input method and nothing has disturbed it. It stays your input method
   for 30 seconds after entering text, so that text counts, in terminals too. After that,
   a `fix` in such an app works on your last dictation, to paste, and the message says
@@ -310,34 +329,34 @@ To use it:
 
 ##### Replacing in the box
 
-**This is on.** The owner accepted this risk on 2026-12-09, until 2027-03-09. There is
+**This is on.** The project's author accepted this risk on 2026-12-09, until 2027-03-09. There is
 no setting for it: turning it off takes a code change. It does not turn itself off, so
 report any wrong removal.
 
-> Nerd-Dock deletes by pressing BackSpace without being able to see your box for certain,
+> SaySo deletes by pressing BackSpace without being able to see your box for certain,
 > so if something changed it unnoticed (mainly a mouse click, selection or paste, or the
 > app rewriting it), it can delete text you did not mean to change. An app may also count
 > or order those keys differently than expected and leave the text partly deleted or
-> garbled; **Copy old text** is the only recovery Nerd-Dock offers. For 30 seconds after
-> dictating, Nerd-Dock also receives every key you press, without logging or storing any.
+> garbled; **Copy old text** is the only recovery SaySo offers. For 30 seconds after
+> dictating, SaySo also receives every key you press, without logging or storing any.
 > Because `fix` is a find and replace, a wrong near match can silently change words you
 > did not mean to change; **Copy old text** is the recovery.
 
 Try it first on text you can afford to lose. It works like this:
 
-- **Held input method:** with **Cleanup** on, Nerd-Dock stays your input method for 30
+- **Held input method:** with **Cleanup** on, SaySo stays your input method for 30
   seconds after it enters text, so `fix` works in that time with no extra key. Later it
   works only where the app reports its text. Quit gives the input method back at once.
-  Terminals are no exception: within that time, text Nerd-Dock typed there can be
+  Terminals are no exception: within that time, text SaySo typed there can be
   replaced in place.
-- **Sent:** Nerd-Dock presses BackSpace from the cursor back to the changed words and
+- **Sent:** SaySo presses BackSpace from the cursor back to the changed words and
   types the new words and whatever followed them. If your app does not show words as you
   speak them, the `fix` words are already in the box, and the same BackSpaces remove them
   too; if you pressed a key, moved the cursor or clicked elsewhere since they were
   entered, nothing is removed and they stay for you to delete. Text before the changed words is
   neither removed nor retyped, so a longer or multi-line box is fine if the change is
   near the end. The window says **Fix sent to your box. Check it.** and offers **Copy old text**. The
-  success sound means "sent, check it": Nerd-Dock cannot see what the app did. Your
+  success sound means "sent, check it": SaySo cannot see what the app did. Your
   clipboard is left alone.
 - **Interrupted:** if you press a key, leave the field, start dictating or quit between
   the removal and the new text, nothing more is typed. You get the failure sound and
@@ -358,12 +377,12 @@ Try it first on text you can afford to lose. It works like this:
 **First**. The choice is saved and applies from the next cleanup. A single model never
 falls back to another when it fails or reaches its usage limit: switch by hand.
 
-If the saved choice cannot be read, Nerd-Dock currently uses Codex without saying so.
+If the saved choice cannot be read, SaySo currently uses Codex without saying so.
 Check **Cleanup model** if it matters which provider receives your text.
 
 #### Setup and timing
 
-You need only the sign-ins and keys for the models you use. Nerd-Dock installs no CLI
+You need only the sign-ins and keys for the models you use. SaySo installs no CLI
 and does not reuse your STT key.
 
 | Model | What it needs | How it runs | Time limit |
@@ -371,7 +390,7 @@ and does not reuse your STT key.
 | Codex | installed, signed-in `codex` CLI | background `codex app-server`, a fresh ephemeral thread per passage | 30 s |
 | Claude | installed, signed-in `claude` CLI (Sonnet) | a new process per passage | 30 s |
 | Gemini | installed, signed-in Antigravity CLI (`agy`) | background `agy` process, a fresh session per passage | 20 s |
-| Inkling | `TINKER_API_KEY=...` in `~/.config/nerd-dock/tinker.env` (mode 600), or that environment variable | `thinkingmachines/Inkling-2-Small` on Thinking Machines' Tinker | 30 s |
+| Inkling | `TINKER_API_KEY=...` in `~/.config/sayso/tinker.env` (mode 600), or that environment variable | `thinkingmachines/Inkling-2-Small` on Thinking Machines' Tinker | 30 s |
 
 If the chosen model's CLI or key is missing, the window says **Cleanup model not set
 up**. A CLI that is installed but not signed in is found only when a cleanup fails.
@@ -384,7 +403,7 @@ skip cleanup.
 Short probes on 2026-12-04 took about 3 to 6 seconds for Inkling, mostly model
 reasoning.
 
-**Gemini details.** Nerd-Dock uses **`agy` 1.5.22** with the
+**Gemini details.** SaySo uses **`agy` 1.5.22** with the
 **`gemini-4-hydrogen-low`** model, searching the process PATH and then
 `~/.local/bin/agy`. With Cleanup on and Gemini in use, a background process is prepared
 in advance; every passage uses a fresh conversation session, so earlier dictation is
@@ -397,7 +416,7 @@ It is recycled after 32 sessions and stopped on Quit.
 
 Choose **Best (Jev)** under **Cleanup model** to run the checked models on the same
 passage and have TypeSafe's Jev decision model pick the cleanup that is used. Put
-`TYPESAFE_API_KEY=...` in `~/.config/nerd-dock/typesafe.env` (mode 600), or set that
+`TYPESAFE_API_KEY=...` in `~/.config/sayso/typesafe.env` (mode 600), or set that
 environment variable.
 
 - With **Compare models** on, each model's box shows Jev's score (its probability of
@@ -432,7 +451,7 @@ whichever good cleanup comes back first. Failed answers are skipped. Jev is not 
 #### What cleanup changes
 
 Cleanup aims at an accurate record of what you said, not a rewrite. The models and
-Jev follow the same ranked list, in `nerd_dock/rubric.py`:
+Jev follow the same ranked list, in `sayso/rubric.py`:
 
 1. Keep your meaning, wording, word order and hedges.
 2. Fix misheard words, listed names and spoken punctuation.
@@ -440,12 +459,13 @@ Jev follow the same ranked list, in `nerd_dock/rubric.py`:
 4. Fix grammar, capitalization and punctuation, with no other rewriting.
 
 The list ends with paired GOOD and BAD examples. To change a behavior, add or edit a
-pair there, then run `make run`, which reinstalls and restarts Nerd-Dock.
+pair there, then run `make run` from a source checkout, which reinstalls and restarts SaySo.
+Without a checkout, change the rules in [Settings](#settings).
 
 #### Names and terms
 
 Speech recognition often mishears proper nouns. List the ones you use in
-`~/.config/nerd-dock/names.txt`, one per line; `#` starts a comment. A line can say
+`~/.config/sayso/names.txt`, one per line; `#` starts a comment. A line can say
 what it is often heard as, such as `Jev (often heard as Kev)`.
 
 Every cleanup model, and Jev, receives the list with each request, so it also reaches
@@ -492,11 +512,11 @@ model, for example when it is out of tokens; check it again later. This is saved
 also applies to **Best (Jev)** and **First**. A single model chosen under **Cleanup
 model** always runs, so its checkbox is locked.
 
-If the saved checkboxes (`~/.config/nerd-dock/models-off`) cannot be read, no model is
+If the saved checkboxes (`~/.config/sayso/models-off`) cannot be read, no model is
 treated as checked, because any of them may have been one you unchecked. The status
 line says so and you get one notification. A single chosen model still runs; **Best
 (Jev)** and **First** keep your original text until you check a box. Boxes you check
-then last only until Quit; fix or delete the file and restart Nerd-Dock. If a change
+then last only until Quit; fix or delete the file and restart SaySo. If a change
 cannot be saved, the status line says that it ends at Quit.
 
 **Copy cleaned text** under the change view, and the copy icon on each comparison
@@ -513,7 +533,7 @@ answers. Models are reached through your own CLI sign-in or API key. Jev request
 always go to `https://api.typesafe.ai`; `TYPESAFE_BASE_URL` is ignored and the TypeSafe
 library's debug request logging is kept off.
 
-Nerd-Dock keeps pending and recovery text in memory, clears it on quit, and does not
+SaySo keeps pending and recovery text in memory, clears it on quit, and does not
 write transcript history or include transcripts, prompts or answers in logs or
 notifications. Diagnostics record phases, mode (`cleanup`, `prompt` or `fix`), model names,
 character counts, durations, Jev's winning probability, error types and static skip or
@@ -521,46 +541,68 @@ context-change reasons.
 
 Codex threads are requested as ephemeral and Claude runs without session persistence.
 Gemini's CLI can create temporary session records in a private mode-0700
-`~/.gemini/nerd-dock-cleanup-*` directory for cleanup and prompt passages. Those
+`~/.gemini/sayso-cleanup-*` directory for cleanup and prompt passages. Those
 records may remain while the process is warm. Switching between those modes, recycling
 or Quit removes only that owned directory, best effort; crashes or failed requests can
 leave it behind.
 Your other conversations, global history and settings are not cleared. Fresh sessions
 isolate passages; they are not a promise that a CLI never writes records. Retention by
-any provider is outside Nerd-Dock's control.
+any provider is outside SaySo's control.
 
 ### Refreshing the app and quitting
 
-`make run` gracefully stops the current background instance, waits for it to exit,
+From a source checkout, `make run` gracefully stops the current background instance, waits for it to exit,
 installs current source and opens a fresh window. This also restores and rebinds
 the hold-to-talk shortcut in the right order. If the old instance cannot stop,
 the command fails before reinstalling instead of showing a stale window.
 
 **Quit** and the title-bar **X** do the same thing: close the window, stop microphone
 capture and the model processes, release the shortcut and exit. Minimize the window to
-keep dictating with it out of the way. After quitting, Super+Z starts Nerd-Dock again;
+keep dictating with it out of the way. After quitting, Super+Z starts SaySo again;
 in hold mode the key goes back to its toggle behavior until the app is running.
 
 ## Keyboard shortcut
 
-`make install` binds **Super+Z** (`make install-shortcut` does only that). Any other custom
-shortcut on Super+Z is removed; its name and command are printed first. The shortcut runs:
+`sayso setup` installs the desktop entry, icon and D-Bus service (which lets the shortcut
+start SaySo) for the installed command, and binds **Super+Z**. It prints each file it
+writes. Any other custom shortcut on Super+Z is removed; its name and command are printed
+first. Run it again if the `sayso` command moves. `make install` runs it for you, and
+`make install-shortcut` only binds the key. The shortcut runs:
 
 ```bash
-gapplication action io.github.drusifer.NerdDock toggle
+gapplication action io.github.drusifer.SaySo toggle
 ```
 
-In hold-to-talk mode Nerd-Dock takes the key from this shortcut and binds it through the
+In hold-to-talk mode SaySo takes the key from this shortcut and binds it through the
 desktop's GlobalShortcuts portal, which reports the release (with the exception described
 under [Hold to talk](#hold-to-talk)). It gives the key back on Quit.
 
+## Upgrading from Nerd-Dock
+
+SaySo is the new name of Nerd-Dock. Quit Nerd-Dock, install SaySo, then:
+
+```bash
+sayso setup
+pipx uninstall nerd-dock
+```
+
+- `sayso setup` removes the Nerd-Dock desktop entry, icon and D-Bus service, and moves
+  Super+Z from the Nerd-Dock command to SaySo.
+- The first time SaySo starts it copies `~/.config/nerd-dock` to `~/.config/sayso`,
+  keeping file permissions. The old folder is not changed; delete it when you like.
+  Edit the files under `~/.config/sayso` from now on.
+- If you used **Hold to talk**, also delete
+  `~/.config/autostart/io.github.drusifer.NerdDock.desktop`.
+
 ## Troubleshooting
 
+- "Speech server not set up", or a message about `STT_SERVER_URL`: see
+  [Server and key](#server-and-key).
 - "rejected the API key": the key does not match the server's.
 - Listening but no words: check the server is reachable and look at the log. A lost connection is retried with a growing delay.
 - Words recognised but nothing appears: click into the text field first. IBus must be running
   (it is by default on GNOME).
-- Typing in another layout or language stops working after Nerd-Dock crashed: press Super+Space.
+- Typing in another layout or language stops working after SaySo crashed: press Super+Space.
 - **Cleanup model not set up**: sign in to the chosen model's CLI or add its key (see
   [Setup and timing](#setup-and-timing)), then choose it or enable **Cleanup** again.
   **Best (Jev)** also needs `TYPESAFE_API_KEY`. With **Best (Jev)** or **First**, this
@@ -573,8 +615,8 @@ under [Hold to talk](#hold-to-talk)). It gives the key back on Quit.
   [Names and terms](#names-and-terms) and [Compare models](#compare-models).
 - Mic stays on after letting go in hold mode: press **Super+Z** again and let go of
   **Z** first, or click **Stop** in the window.
-- Paste after a `fix` gives your old clipboard: open Nerd-Dock and click **Copy
+- Paste after a `fix` gives your old clipboard: open SaySo and click **Copy
   correction**.
-- The raw passage stayed instead of the cleaned result or prompt answer: open Nerd-Dock
+- The raw passage stayed instead of the cleaned result or prompt answer: open SaySo
   for **Copy cleaned text** (or **Copy answer**); the field may lack inline-preview
   support or the input context changed during processing.

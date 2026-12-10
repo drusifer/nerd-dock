@@ -14,9 +14,9 @@ gi.require_version("Gdk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Gdk, Gio, GLib, Gtk
 
-from nerd_dock.app import NerdDockApp
-from nerd_dock.cleanup_mode import CleanupMode
-from nerd_dock.window import WIDE
+from sayso.app import SaySoApp
+from sayso.cleanup_mode import CleanupMode
+from sayso.window import WIDE
 
 
 class TestCleanupNotices(unittest.TestCase):
@@ -33,16 +33,16 @@ class TestCleanupNotices(unittest.TestCase):
             status="",
             transcript=SimpleNamespace(text=""),
         )
-        NerdDockApp._refresh(app)
+        SaySoApp._refresh(app)
         app._notify.assert_not_called()
         app._cleanup.error = "Cleanup skipped: final words were not confirmed."
-        NerdDockApp._refresh(app)
-        NerdDockApp._refresh(app)
+        SaySoApp._refresh(app)
+        SaySoApp._refresh(app)
         app._notify.assert_called_once_with(app._cleanup.error, identifier="cleanup")
         app._cleanup.error = None
-        NerdDockApp._refresh(app)
+        SaySoApp._refresh(app)
         app._cleanup.error = "Original text kept. The cleaned text is in Output text."
-        NerdDockApp._refresh(app)
+        SaySoApp._refresh(app)
         self.assertEqual(app._notify.call_count, 2)
 
     def test_a_settings_error_reaches_the_status_line_and_notifies_once(self):
@@ -59,8 +59,8 @@ class TestCleanupNotices(unittest.TestCase):
             transcript=SimpleNamespace(text=""),
             settings_error="Could not save the model checkboxes.",
         )
-        NerdDockApp._refresh(app)
-        NerdDockApp._refresh(app)
+        SaySoApp._refresh(app)
+        SaySoApp._refresh(app)
         shown = app._window.show_cleanup.call_args.kwargs
         self.assertEqual(shown["warning"], app._cleanup.settings_error)
         app._notify.assert_called_once_with(
@@ -68,7 +68,7 @@ class TestCleanupNotices(unittest.TestCase):
         )
 
     def test_refresh_forwards_mode_and_what_was_said_to_window(self):
-        from nerd_dock.voice_command import CLEANUP, FIX, PROMPT
+        from sayso.voice_command import CLEANUP, FIX, PROMPT
 
         app = MagicMock()
         app._shutting_down = False
@@ -83,15 +83,15 @@ class TestCleanupNotices(unittest.TestCase):
             mode=PROMPT,
             transcript=SimpleNamespace(text=""),
         )
-        NerdDockApp._refresh(app)
+        SaySoApp._refresh(app)
         shown = app._window.show_cleanup.call_args.kwargs
         self.assertEqual((shown["mode"], shown["said"]), (PROMPT, ""))
         app._cleanup.mode, app._cleanup.said = FIX, "fix x"
-        NerdDockApp._refresh(app)
+        SaySoApp._refresh(app)
         shown = app._window.show_cleanup.call_args.kwargs
         self.assertEqual((shown["mode"], shown["said"]), (FIX, "fix x"))
         app._cleanup.mode = CLEANUP
-        NerdDockApp._refresh(app)
+        SaySoApp._refresh(app)
         self.assertEqual(app._window.show_cleanup.call_args.kwargs["mode"], CLEANUP)
 
     def test_refresh_forwards_the_recovery_texts(self):
@@ -109,26 +109,26 @@ class TestCleanupNotices(unittest.TestCase):
             old_text="old",
             unsent="new",
         )
-        NerdDockApp._refresh(app)
+        SaySoApp._refresh(app)
         shown = app._window.show_cleanup.call_args.kwargs
         self.assertEqual((shown["old_text"], shown["unsent"]), ("old", "new"))
 
     def test_a_removal_cut_off_by_quit_is_still_notified(self):
         app = MagicMock()
         app._cleanup = SimpleNamespace(quit_warning="Your field may have changed.")
-        NerdDockApp._warn_at_quit(app)
+        SaySoApp._warn_at_quit(app)
         app._send.assert_called_once()
         self.assertEqual(app._send.call_args.args[0], app._cleanup.quit_warning)
         app._cleanup.quit_warning = ""
-        NerdDockApp._warn_at_quit(app)
+        SaySoApp._warn_at_quit(app)
         app._send.assert_called_once()
 
     def test_a_correction_is_written_to_the_clipboard(self):
         app = MagicMock()
-        NerdDockApp._copy_correction(app, "  fixed \n")
+        SaySoApp._copy_correction(app, "  fixed \n")
         app._window.get_clipboard.return_value.set.assert_called_once_with("  fixed \n")
         app._window = None  # after Quit
-        NerdDockApp._copy_correction(app, "late")
+        SaySoApp._copy_correction(app, "late")
 
 
 def find_quit(widget):
@@ -150,8 +150,8 @@ class TestAppLifecycle(unittest.TestCase):
             raise unittest.SkipTest("desktop display unavailable")
 
     def run_quit_button(self, dictation, talk_mode, cleanup=None, use_x=False):
-        app = NerdDockApp(dictation, talk_mode, cleanup)
-        app_id = "io.github.drusifer.NerdDock.Test" + uuid.uuid4().hex
+        app = SaySoApp(dictation, talk_mode, cleanup)
+        app_id = "io.github.drusifer.SaySo.Test" + uuid.uuid4().hex
         app.set_application_id(app_id)
         result = {"clicked": False, "timed_out": False}
 
@@ -179,7 +179,7 @@ class TestAppLifecycle(unittest.TestCase):
         click_source = GLib.timeout_add(20, click)
         timeout_source = GLib.timeout_add_seconds(3, timeout)
         try:
-            self.assertEqual(app.run(["nerd-dock-lifecycle-test"]), 0)
+            self.assertEqual(app.run(["sayso-lifecycle-test"]), 0)
         finally:
             for identifier in (click_source, timeout_source):
                 source = GLib.MainContext.default().find_source_by_id(identifier)
@@ -220,10 +220,10 @@ class TestAppLifecycle(unittest.TestCase):
         cleanup = MagicMock(models=(), enabled=False, comparison=MagicMock())
         cleanup.comparison.enabled = True
         cleanup.comparison.results = ()
-        app = NerdDockApp(
+        app = SaySoApp(
             MagicMock(mic_on=False, last_error=None), MagicMock(hold=False), cleanup
         )
-        app.set_application_id("io.github.drusifer.NerdDock.Test" + uuid.uuid4().hex)
+        app.set_application_id("io.github.drusifer.SaySo.Test" + uuid.uuid4().hex)
         sizes = []
 
         def before_first_poll(_app):
@@ -231,7 +231,7 @@ class TestAppLifecycle(unittest.TestCase):
             app.quit()
 
         app.connect_after("activate", before_first_poll)
-        self.assertEqual(app.run(["nerd-dock-width-test"]), 0)
+        self.assertEqual(app.run(["sayso-width-test"]), 0)
         self.assertEqual(tuple(sizes[0]), WIDE)
 
     def test_startup_gives_cleanup_the_clipboard(self):

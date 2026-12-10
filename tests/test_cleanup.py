@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 import pytest
 
-from nerd_dock.cleanup import (
+from sayso.cleanup import (
     MAX_INPUT_CHARS,
     MAX_OUTPUT_CHARS,
     AgyCleaner,
@@ -168,7 +168,7 @@ def test_cancel_removes_only_own_private_namespace(tmp_path, cleaners):
     assert cleaner.clean("hello") == "Corrected text."
     events = [json.loads(line) for line in trace.read_text().splitlines()]
     namespace = Path(events[0]["cwd"])
-    assert namespace.name.startswith("nerd-dock-cleanup-")
+    assert namespace.name.startswith("sayso-cleanup-")
     assert namespace.exists()
     cleaner.cancel()
     assert wait_for(lambda: not namespace.exists(), timeout=2)
@@ -303,7 +303,7 @@ def test_clean_deadline_includes_ongoing_prepare(tmp_path, cleaners):
 
 
 @pytest.mark.skipif(
-    os.environ.get("NERD_DOCK_LIVE_AGY") != "1", reason="explicit real-model probe only"
+    os.environ.get("SAYSO_LIVE_AGY") != "1", reason="explicit real-model probe only"
 )
 def test_live_agy_corrects_synthetic_grammar(cleaners):
     cleaner = cleaners()

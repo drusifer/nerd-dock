@@ -7,7 +7,7 @@ import signal
 
 import pytest
 
-from nerd_dock.voice_command import (
+from sayso.voice_command import (
     CLEANUP,
     FIX,
     PROMPT,

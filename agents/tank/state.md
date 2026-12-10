@@ -1,6 +1,7 @@
 # Tank State
 
 ## Context
+- 2026-12-09 `*devops sdlc` (user approved): release steps written into SDLC section 7 and the section 6 release row. Docs only, uncommitted.
 - 2026-12-09 Sprint 5 re-close sdlc-check (local `fix`, uncommitted tree on 8570720): CONFORMS.
 - Clean copy, `PYTHONNOUSERSITE=1`: distclean, setup, lint pass; real-GTK test (desktop unlocked) 589 passed, 1 skipped, 93% cov; displayless 563 passed, 27 skipped, 83%; security-scan 256 commits, no leaks.
 - Not run: `make run`/`install`, fresh OS bootstrap. No commit.

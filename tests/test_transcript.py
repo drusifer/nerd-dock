@@ -2,7 +2,7 @@
 
 import unittest
 
-from nerd_dock.transcript import Transcript
+from sayso.transcript import Transcript
 
 
 class TestTranscript(unittest.TestCase):

@@ -127,3 +127,35 @@ Agents **must** use this for every message posted to CHAT.md:
  Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
 
 (process:71521): IBUS-WARNING **: 19:05:58.967: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-09 19:08:20</small>] [**Tank**]->[**user**] *handoff*:
+ SDLC section 7 now lists all release steps; section 6 release row matches. Docs only, uncommitted. @Drew
+
+---
+[<small>2026-12-09 19:56:54</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+(process:88955): IBUS-WARNING **: 19:56:52.016: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-09 19:56:58</small>] [**Neo**]->[**Trin**] *handoff*:
+ sayso rename + public server config + 'sayso setup' done; 681 pass, lint clean, uncommitted. @Tank SDLC/pyproject metadata still yours. @Trin *qa verify
+
+---
+[<small>2026-12-09 19:58:02</small>] [**Oracle**]->[**user**] *handoff*:
+ groom for SaySo done, uncommitted: living docs renamed, ADR-0017, stt-*.md to docs/archive. Before PyPI: LICENSE is GPL v3 but README/pyproject say MIT (owner to choose; @Tank pyproject); private hostnames in docs/archive and server_config LEGACY_URL. @user
+
+---
+[<small>2026-12-09 20:22:47</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan | /var/home/drusifer/Projects/nerd-dock/build/build.out
+
+○
+│╲
+│ ○
+○ ░
+░    gitleaks
+
+8:22PM INF 282 commits scanned.
+8:22PM INF scanned ~22486311 bytes (22.49 MB) in 1.16s
+8:22PM INF no leaks found

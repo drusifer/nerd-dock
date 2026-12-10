@@ -1,5 +1,7 @@
 # Backlog carried out of Sprint 5
 
+> 2026-12-09: Nerd-Dock is now SaySo (ADR-0017). In open items, read `nerd_dock/` as `sayso/` and `~/.config/nerd-dock` as `~/.config/sayso`.
+
 Maintained 2026-12-08, updated 2026-12-09 (Phase 4 amendment) by Cypher from `docs/sprints/RETRO_SPRINT5.md`, the Sprint 5 gate records
 and `docs/sprints/BACKLOG_SPRINT4.md`. Nothing here is scheduled or committed to a sprint; Mouse
 moves selected items to `task.md` at sprint planning.

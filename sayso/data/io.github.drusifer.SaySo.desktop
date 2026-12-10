@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=SaySo
+Comment=Live voice dictation
+Exec=@EXEC@
+DBusActivatable=true
+Icon=io.github.drusifer.SaySo
+Terminal=false
+Categories=Utility;Accessibility;
+StartupNotify=true

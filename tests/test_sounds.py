@@ -6,15 +6,15 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from nerd_dock.sounds import CLEANUP, CLOSED, FAILED, READY, Sounds
-from nerd_dock.sounds import _first_file as real_first_file
+from sayso.sounds import CLEANUP, CLOSED, FAILED, READY, Sounds
+from sayso.sounds import _first_file as real_first_file
 
 START = "/fake/network-connectivity-established.oga"
 
 
 def setUpModule():
     patcher = patch(
-        "nerd_dock.sounds._first_file",
+        "sayso.sounds._first_file",
         side_effect=lambda paths: f"/fake/{paths[0].name}",
     )
     patcher.start()
@@ -28,7 +28,7 @@ class TestSystemSounds(unittest.TestCase):
         self.assertIsNone(real_first_file((missing,)))
 
     def test_each_status_has_its_own_sound(self):
-        with patch("nerd_dock.sounds.shutil.which", return_value=None):
+        with patch("sayso.sounds.shutil.which", return_value=None):
             paths = Sounds()._paths
         self.assertEqual(len({paths[c] for c in (READY, CLOSED, CLEANUP, FAILED)}), 4)
         self.assertEqual(paths[READY], START)
@@ -37,8 +37,8 @@ class TestSystemSounds(unittest.TestCase):
 class TestSounds(unittest.TestCase):
     def test_no_player_is_silent_and_does_not_start_a_worker(self):
         with (
-            patch("nerd_dock.sounds.shutil.which", return_value=None),
-            patch("nerd_dock.sounds.subprocess.Popen") as popen,
+            patch("sayso.sounds.shutil.which", return_value=None),
+            patch("sayso.sounds.subprocess.Popen") as popen,
         ):
             sounds = Sounds()
             sounds.play(READY)
@@ -61,8 +61,8 @@ class TestSounds(unittest.TestCase):
         process.poll.side_effect = lambda: 0 if released.is_set() else None
         process.kill.side_effect = released.set
         with (
-            patch("nerd_dock.sounds.shutil.which", return_value="/fake/paplay"),
-            patch("nerd_dock.sounds.subprocess.Popen", return_value=process) as popen,
+            patch("sayso.sounds.shutil.which", return_value="/fake/paplay"),
+            patch("sayso.sounds.subprocess.Popen", return_value=process) as popen,
         ):
             sounds = Sounds()
             try:
@@ -88,9 +88,9 @@ class TestSounds(unittest.TestCase):
 
     def test_spawn_failure_is_silent_and_disables_further_cues(self):
         with (
-            patch("nerd_dock.sounds.shutil.which", return_value="/fake/paplay"),
+            patch("sayso.sounds.shutil.which", return_value="/fake/paplay"),
             patch(
-                "nerd_dock.sounds.subprocess.Popen",
+                "sayso.sounds.subprocess.Popen",
                 side_effect=OSError("audio unavailable"),
             ) as popen,
         ):
@@ -114,8 +114,8 @@ class TestSounds(unittest.TestCase):
             return process
 
         with (
-            patch("nerd_dock.sounds.shutil.which", return_value="/fake/paplay"),
-            patch("nerd_dock.sounds.subprocess.Popen", side_effect=spawn),
+            patch("sayso.sounds.shutil.which", return_value="/fake/paplay"),
+            patch("sayso.sounds.subprocess.Popen", side_effect=spawn),
         ):
             sounds = Sounds()
             try:
@@ -150,8 +150,8 @@ class TestSounds(unittest.TestCase):
             closed.set()
 
         with (
-            patch("nerd_dock.sounds.shutil.which", return_value="/fake/paplay"),
-            patch("nerd_dock.sounds.subprocess.Popen", side_effect=spawn),
+            patch("sayso.sounds.shutil.which", return_value="/fake/paplay"),
+            patch("sayso.sounds.subprocess.Popen", side_effect=spawn),
         ):
             sounds = Sounds()
             try:
@@ -177,9 +177,9 @@ class TestSounds(unittest.TestCase):
 
     def test_missing_system_click_is_silent(self):
         with (
-            patch("nerd_dock.sounds.shutil.which", return_value="/fake/paplay"),
-            patch("nerd_dock.sounds._first_file", return_value=None),
-            patch("nerd_dock.sounds.subprocess.Popen") as popen,
+            patch("sayso.sounds.shutil.which", return_value="/fake/paplay"),
+            patch("sayso.sounds._first_file", return_value=None),
+            patch("sayso.sounds.subprocess.Popen") as popen,
         ):
             sounds = Sounds()
             sounds.play(READY)
@@ -194,8 +194,8 @@ class TestSounds(unittest.TestCase):
         process.kill.side_effect = killed.set
         process.wait.side_effect = [subprocess.TimeoutExpired("paplay", 2), -9, -9]
         with (
-            patch("nerd_dock.sounds.shutil.which", return_value="/fake/paplay"),
-            patch("nerd_dock.sounds.subprocess.Popen", return_value=process),
+            patch("sayso.sounds.shutil.which", return_value="/fake/paplay"),
+            patch("sayso.sounds.subprocess.Popen", return_value=process),
         ):
             sounds = Sounds()
             try:

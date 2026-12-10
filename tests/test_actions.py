@@ -5,8 +5,8 @@ from unittest.mock import MagicMock
 
 from gi.repository import Gio, GLib
 
-from nerd_dock.actions import DictationActions
-from nerd_dock.app import notice
+from sayso.actions import DictationActions
+from sayso.app import notice
 
 
 class TestActions(unittest.TestCase):

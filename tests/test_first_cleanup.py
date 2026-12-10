@@ -6,12 +6,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock
 
-from nerd_dock.cleanup import CleanupError
-from nerd_dock.comparison import STAR, Comparison
-from nerd_dock.first_cleanup import NAME, FirstCleaner
-from nerd_dock.model_switches import ModelSwitches
-from nerd_dock.text_diff import SAME
-from nerd_dock.voice_command import CLEANUP, PROMPT
+from sayso.cleanup import CleanupError
+from sayso.comparison import STAR, Comparison
+from sayso.first_cleanup import NAME, FirstCleaner
+from sayso.model_switches import ModelSwitches
+from sayso.text_diff import SAME
+from sayso.voice_command import CLEANUP, PROMPT
 
 
 def model(name, answer=None, error=None, after: threading.Event | None = None):
@@ -76,7 +76,7 @@ class TestFirstCleaner(unittest.TestCase):
         slow = model("Slow", "Detailed answer.", after=self.release)
         quick = model("Quick", "  200, 404, 500  ")
         first = self.first(slow, quick)
-        with self.assertLogs("nerd_dock.first_cleanup", "INFO") as logs:
+        with self.assertLogs("sayso.first_cleanup", "INFO") as logs:
             answer = first.clean(
                 "list three HTTP codes", "secret field text", mode=PROMPT
             )

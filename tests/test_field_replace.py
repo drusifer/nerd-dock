@@ -17,11 +17,11 @@ import pytest
 gi.require_version("IBus", "1.0")
 from gi.repository import IBus
 
-import nerd_dock
-from nerd_dock import field_replace
-from nerd_dock.box_memory import EXPIRY, Source
-from nerd_dock.fix_match import Edit
-from nerd_dock.ibus_engine import NerdDockEngine
+import sayso
+from sayso import field_replace
+from sayso.box_memory import EXPIRY, Source
+from sayso.fix_match import Edit
+from sayso.ibus_engine import SaySoEngine
 from tests.test_fix_uat import PASSWORD, Desk
 
 RELEASED = 1 << 30
@@ -90,7 +90,7 @@ class Box(Desk):
     before_replacing = None
 
     def press(self, keyval: int, state: int = 0) -> None:
-        NerdDockEngine.do_process_key_event(self.field, keyval, 0, state)
+        SaySoEngine.do_process_key_event(self.field, keyval, 0, state)
 
 
 @pytest.fixture
@@ -116,8 +116,7 @@ def off(monkeypatch):
 def test_it_ships_on_and_only_one_module_can_remove_text():
     assert field_replace.ENABLED is True
     sources = {
-        path.name: path.read_text()
-        for path in Path(nerd_dock.__file__).parent.glob("*.py")
+        path.name: path.read_text() for path in Path(sayso.__file__).parent.glob("*.py")
     }
     assert [n for n, s in sources.items() if ".forward_key_event(" in s] == [
         "field_replace.py"
@@ -158,7 +157,7 @@ def test_the_old_text_is_backspaced_then_the_correction_entered(box):
     assert box.entered == []  # not before the app has had the keys
     assert box.control.processing
     box.press(IBus.KEY_BackSpace)  # an echo of ours
-    NerdDockEngine.do_reset(box.field)  # some apps reset on BackSpace
+    SaySoEngine.do_reset(box.field)  # some apps reset on BackSpace
     box.tick()
     assert box.entered == [TYPED]  # only the changed word and what followed
     assert box.control.status == SENT
@@ -206,10 +205,10 @@ def test_a_report_ending_with_an_earlier_identical_command_forwards_no_key(box):
     "change",
     [
         lambda box: box.press(IBus.KEY_a),
-        lambda box: NerdDockEngine.do_reset(box.field),
-        lambda box: NerdDockEngine.do_focus_out(box.field),
+        lambda box: SaySoEngine.do_reset(box.field),
+        lambda box: SaySoEngine.do_focus_out(box.field),
         lambda box: box.report("the smesh"),  # a click moved the cursor
-        lambda box: setattr(NerdDockEngine, "current", object()),
+        lambda box: setattr(SaySoEngine, "current", object()),
         lambda box: box.now.__setitem__(0, EXPIRY + 1),
     ],
     ids=["key", "reset", "focus_out", "cursor", "other_engine", "expired"],
@@ -310,7 +309,7 @@ def test_landed_words_are_removed_with_the_old_tail_in_one_run(bare):
     assert bare.keys == BACKSPACE_PAIR * (len(SAID) + len(REMOVED))
     assert bare.control.replacer.busy
     bare.press(IBus.KEY_BackSpace)  # an echo of ours
-    NerdDockEngine.do_reset(bare.field)  # some apps reset on BackSpace
+    SaySoEngine.do_reset(bare.field)  # some apps reset on BackSpace
     bare.tick()
     assert bare.entered == [SAID, TYPED]  # only the corrected tail is entered
     assert bare.control.status == SENT
@@ -365,10 +364,10 @@ def test_the_spoken_words_stay_when_a_bare_app_is_refused(tmp_path, monkeypatch,
     "change",
     [
         lambda box: box.press(IBus.KEY_a),
-        lambda box: NerdDockEngine.do_reset(box.field),
-        lambda box: NerdDockEngine.do_focus_out(box.field),
+        lambda box: SaySoEngine.do_reset(box.field),
+        lambda box: SaySoEngine.do_focus_out(box.field),
         lambda box: box.report("the smesh"),  # a click moved the cursor
-        lambda box: setattr(NerdDockEngine, "current", object()),
+        lambda box: setattr(SaySoEngine, "current", object()),
         lambda box: box.now.__setitem__(0, EXPIRY + 1),
     ],
     ids=["key", "reset", "focus_out", "cursor", "other_engine", "expired"],
@@ -390,8 +389,8 @@ def test_a_change_between_two_spoken_chunks_forwards_no_key(bare, between):
     bare.dictation.sync()
     {
         "key": lambda: bare.press(IBus.KEY_a),
-        "reset": lambda: NerdDockEngine.do_reset(bare.field),
-        "focus_out": lambda: NerdDockEngine.do_focus_out(bare.field),
+        "reset": lambda: SaySoEngine.do_reset(bare.field),
+        "focus_out": lambda: SaySoEngine.do_focus_out(bare.field),
     }[between]()
     bare.stream.receive("to session ")
     bare.dictation.sync()
@@ -427,7 +426,7 @@ def test_a_removal_interrupted_after_the_first_key_is_uncertain_in_a_bare_app(ba
 
 
 def refuse_directly(desk, token, source, caplog) -> str:
-    caplog.set_level(logging.INFO, logger="nerd_dock.field_replace")
+    caplog.set_level(logging.INFO, logger="sayso.field_replace")
     results: list = []
     desk.control.replacer.replace_box(token, source, EDIT, results.append)
     assert results == [field_replace.Replacement.UNTOUCHED]
@@ -517,7 +516,7 @@ def test_remembered_text_is_never_a_deletion_target(box):
 
 
 def test_a_private_field_forwards_no_key(box):
-    box.before_replacing = lambda: NerdDockEngine.do_set_content_type(
+    box.before_replacing = lambda: SaySoEngine.do_set_content_type(
         box.field, PASSWORD, 0
     )
     box.start_fix()
@@ -561,10 +560,10 @@ def assert_uncertain(box) -> None:
     [
         lambda box: box.press(IBus.KEY_a),
         lambda box: box.press(IBus.KEY_Return),
-        lambda box: NerdDockEngine.do_focus_out(box.field),
-        lambda box: NerdDockEngine.do_disable(box.field),
-        lambda box: NerdDockEngine.do_set_content_type(box.field, PASSWORD, 0),
-        lambda box: setattr(NerdDockEngine, "current", object()),
+        lambda box: SaySoEngine.do_focus_out(box.field),
+        lambda box: SaySoEngine.do_disable(box.field),
+        lambda box: SaySoEngine.do_set_content_type(box.field, PASSWORD, 0),
+        lambda box: setattr(SaySoEngine, "current", object()),
     ],
     ids=["key", "enter", "focus_out", "disable", "private", "other_engine"],
 )
@@ -624,7 +623,7 @@ def test_a_pick_while_the_keys_are_going_is_ignored(box):
 
 
 def test_removal_logs_phases_without_any_text_and_nothing_from_a_key(box, caplog):
-    caplog.set_level(logging.DEBUG, logger="nerd_dock")
+    caplog.set_level(logging.DEBUG, logger="sayso")
     box.start_fix()
     caplog.clear()
     box.press(IBus.KEY_q)
@@ -636,7 +635,7 @@ def test_removal_logs_phases_without_any_text_and_nothing_from_a_key(box, caplog
 
 def test_the_engine_is_held_for_30_seconds_then_given_back(box):
     assert EXPIRY == 30.0
-    assert box.engine_name == "nerd-dock"
+    assert box.engine_name == "sayso"
     assert box.control.holding_engine
     switches = box.entry._bus.set_global_engine_async.call_count
     box.press(IBus.KEY_a)
@@ -645,7 +644,7 @@ def test_the_engine_is_held_for_30_seconds_then_given_back(box):
     assert box.entry._bus.set_global_engine_async.call_count == switches
     box.dictation.stop()
     box.dictation.sync()
-    assert box.engine_name == "nerd-dock"
+    assert box.engine_name == "sayso"
     box.now[0] = EXPIRY + 1
     box.dictation.sync()
     assert box.engine_name == "xkb:us::eng"
@@ -656,7 +655,7 @@ def test_the_engine_is_held_for_30_seconds_then_given_back(box):
     "end",
     [
         lambda box: box.control.set_enabled(False),
-        lambda box: NerdDockEngine.do_set_content_type(box.field, PASSWORD, 0),
+        lambda box: SaySoEngine.do_set_content_type(box.field, PASSWORD, 0),
         lambda box: box.dictation.shutdown(),
     ],
     ids=["cleanup_off", "private_field", "quit"],
@@ -696,7 +695,7 @@ def test_a_reported_selection_forwards_no_key(box, when):
     def select() -> None:
         with patch.object(IBus.Engine, "do_set_surrounding_text"):
             text = MagicMock(get_text=lambda: OLD)
-            NerdDockEngine.do_set_surrounding_text(box.field, text, 7, 4)
+            SaySoEngine.do_set_surrounding_text(box.field, text, 7, 4)
 
     if when == "after_the_read":
         box.before_replacing = select

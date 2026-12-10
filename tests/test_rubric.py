@@ -3,9 +3,9 @@
 import unittest
 from unittest.mock import MagicMock
 
-from nerd_dock.cleanup import instructions
-from nerd_dock.jev_judge import QUESTION, JevJudge
-from nerd_dock.rubric import RULES
+from sayso.cleanup import instructions
+from sayso.jev_judge import QUESTION, JevJudge
+from sayso.rubric import RULES
 
 
 class TestSharedRubric(unittest.TestCase):

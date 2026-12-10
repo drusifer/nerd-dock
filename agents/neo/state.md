@@ -15,7 +15,10 @@
 - **Important notes:** Owner rules: strict TDD; builds through `bobp make <target>`; no manual/live/screenshot testing; never touch `stash@{0}` or `~/.config/nerd-dock/`; no commit or push unless asked.
 
 ## Current Task
-- **Status:** DONE 2026-12-09: replacement switched on (`field_replace.ENABLED = True`) on the owner's recorded acceptance (expires 2027-03-09); off-mode tests pin False; docs updated. 652 passed, 1 skipped; lint clean. Not committed.
+- **Status:** DONE 2026-12-09: public server config + `sayso setup`; project renamed Nerd-Dock -> SaySo (`sayso/`, ADR-0017). 681 passed, 1 skipped; lint clean. Not committed; renames are staged by `git mv`.
 
 ## Next Steps
-- Owner's NDOCK-15 try on throwaway text. Any wrong removal, or expiry on 2027-03-09, sets `ENABLED = False`.
+- Tank: pyproject metadata, workflow, SDLC (still says nerd-dock/nerd_dock), `bobp update` notice.
+- Cypher/Trin/Oracle docs (PRD, USER_STORIES, TEST_STRATEGY, LESSONS) still use the old name.
+- Nothing installed or run live. Older note above about `~/.config/nerd-dock/` now covers `~/.config/sayso` too.
+- Owner's NDOCK-15 try still open; any wrong removal, or 2027-03-09, sets `field_replace.ENABLED = False`.

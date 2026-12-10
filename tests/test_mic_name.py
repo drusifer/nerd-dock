@@ -3,7 +3,7 @@
 import subprocess
 import unittest
 
-from nerd_dock.mic_name import MicName, default_mic
+from sayso.mic_name import MicName, default_mic
 
 SOURCES = """Source #1
 \tName: webcam

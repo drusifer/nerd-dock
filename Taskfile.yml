@@ -1,5 +1,5 @@
 # ==============================================================================
-# Nerd-Dock: GNOME tray indicator that controls streaming dictation
+# SaySo: GNOME tray indicator that controls streaming dictation
 #
 # Quickstart:
 #   mise install               # pinned task + gitleaks
@@ -67,25 +67,20 @@ tasks:
         fi
 
   install:
-    desc: Install Nerd-Dock with pipx (system site packages)
+    desc: Install SaySo with pipx (system site packages)
     deps: [check-system-deps]
     cmds:
       - task: install-hooks
       # Old build output would otherwise ship modules that have since been deleted.
-      - rm -rf build/lib build/bdist.* nerd_dock.egg-info
+      - rm -rf build/lib build/bdist.* sayso.egg-info
       - pipx install . --system-site-packages --force
-      - install -Dm644 data/io.github.drusifer.NerdDock.desktop {{.HOME}}/.local/share/applications/io.github.drusifer.NerdDock.desktop
-      - install -Dm644 data/io.github.drusifer.NerdDock.svg {{.HOME}}/.local/share/icons/hicolor/scalable/apps/io.github.drusifer.NerdDock.svg
-      - mkdir -p {{.HOME}}/.local/share/dbus-1/services
-      - sed "s|@HOME@|{{.HOME}}|" data/io.github.drusifer.NerdDock.service > {{.HOME}}/.local/share/dbus-1/services/io.github.drusifer.NerdDock.service
-      - cmd: gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus --method org.freedesktop.DBus.ReloadConfig
-        ignore_error: true
-      - task: install-shortcut
+      # Desktop file, icon, D-Bus service and Super+Z.
+      - '"{{.HOME}}/.local/bin/sayso" setup'
 
   install-shortcut:
-    desc: Bind Super+Z to Nerd-Dock's toggle in GNOME (removes any other custom shortcut on it)
+    desc: Bind Super+Z to SaySo's toggle in GNOME (removes any other custom shortcut on it)
     cmds:
-      - PYTHONPATH=. python3 -m nerd_dock.shortcut
+      - PYTHONPATH=. python3 -m sayso.shortcut
 
   # --- Quality Gates ---
 
@@ -93,25 +88,25 @@ tasks:
     desc: Run unit tests with coverage (extra args via ARGS="..." or -- <args>)
     deps: [setup]
     cmds:
-      - PYTHONPATH=. {{.PY}} -m pytest tests/ --cov=nerd_dock --cov-report=term-missing {{.CLI_ARGS}}
+      - PYTHONPATH=. {{.PY}} -m pytest tests/ --cov=sayso --cov-report=term-missing {{.CLI_ARGS}}
 
   lint:
     desc: Static analysis (ruff, radon, vulture, bandit, pylint duplicate-code)
     deps: [setup]
     cmds:
-      - '{{.PY}} -m ruff check nerd_dock tests'
-      - '{{.PY}} -m ruff format --check nerd_dock tests'
-      - '{{.PY}} -m radon cc -s -nb nerd_dock'
-      - '{{.PY}} -m vulture nerd_dock'
-      - '{{.PY}} -m bandit -q -r nerd_dock'
-      - '{{.PY}} -m pylint --disable=all --enable=duplicate-code nerd_dock'
+      - '{{.PY}} -m ruff check sayso tests'
+      - '{{.PY}} -m ruff format --check sayso tests'
+      - '{{.PY}} -m radon cc -s -nb sayso'
+      - '{{.PY}} -m vulture sayso'
+      - '{{.PY}} -m bandit -q -r sayso'
+      - '{{.PY}} -m pylint --disable=all --enable=duplicate-code sayso'
 
   format:
     desc: Auto-format with ruff
     deps: [setup]
     cmds:
-      - '{{.PY}} -m ruff format nerd_dock tests'
-      - '{{.PY}} -m ruff check --fix nerd_dock tests'
+      - '{{.PY}} -m ruff format sayso tests'
+      - '{{.PY}} -m ruff check --fix sayso tests'
 
   security-scan:
     desc: Run all build-time security scans
@@ -126,15 +121,30 @@ tasks:
     cmds:
       - gitleaks detect --source .
 
+  # --- Release ---
+
+  release:
+    desc: Tag v<version> and publish it to PyPI through a GitHub Release
+    vars:
+      VERSION:
+        sh: |
+          sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml
+    cmds:
+      - task: test
+      - git diff --quiet HEAD -- sayso pyproject.toml
+      - git tag v{{.VERSION}}
+      - git push origin main v{{.VERSION}}
+      - gh release create v{{.VERSION}} --generate-notes
+
   # --- Run & Cleanup ---
 
   run:
     desc: Stop the running app, install current source, then launch it
     deps: [setup]
     cmds:
-      - PYTHONPATH=. {{.PY}} -m nerd_dock.restart
+      - PYTHONPATH=. {{.PY}} -m sayso.restart
       - task: install
-      - PYTHONPATH=. {{.PY}} -m nerd_dock.main
+      - PYTHONPATH=. {{.PY}} -m sayso.main
 
   clean:
     desc: Remove caches and build outputs (keeps the venv)

@@ -3,8 +3,8 @@
 import unittest
 from unittest.mock import MagicMock
 
-from nerd_dock.dictation import Dictation
-from nerd_dock.stt_stream import STATE_RECORDING, STATE_STOPPED, STATE_STOPPING
+from sayso.dictation import Dictation
+from sayso.stt_stream import STATE_RECORDING, STATE_STOPPED, STATE_STOPPING
 
 
 def fake_stream():
@@ -35,6 +35,23 @@ class TestDictation(unittest.TestCase):
     def _new_stream(self):
         self.streams.append(fake_stream())
         return self.streams[-1]
+
+    def test_without_a_server_the_mic_stays_off_and_the_reason_is_said(self) -> None:
+        problem = ["Set STT_SERVER_URL."]
+        dictation = Dictation(
+            self._new_stream, self.entry, setup_problem=lambda: problem[0]
+        )
+        dictation.on_error = self.errors.append
+        self.assertEqual(dictation.last_error, problem[0])  # shown from the start
+        dictation.toggle()
+        self.assertFalse(dictation.mic_on)
+        self.assertEqual(self.errors, [problem[0]])
+        self.entry.activate.assert_not_called()
+        self.assertEqual(self.streams, [])
+        problem[0] = None  # the file was fixed: no restart needed
+        dictation.toggle()
+        self.assertTrue(dictation.mic_on)
+        self.assertIsNone(dictation.last_error)
 
     def test_toggle_turns_the_mic_on_and_off(self) -> None:
         self.dictation.toggle()

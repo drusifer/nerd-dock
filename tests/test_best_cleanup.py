@@ -8,16 +8,16 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from nerd_dock.best_cleanup import NAME, BestCleaner
-from nerd_dock.cleanup import CleanupError
-from nerd_dock.cleanup_mode import CleanupMode
-from nerd_dock.comparison import Comparison
-from nerd_dock.jev_judge import PROMPT_QUESTION, JevJudge
-from nerd_dock.model_choice import ModelChoice
-from nerd_dock.model_race import Race
-from nerd_dock.model_switches import ModelSwitches
-from nerd_dock.text_diff import SAME
-from nerd_dock.voice_command import CLEANUP, PROMPT
+from sayso.best_cleanup import NAME, BestCleaner
+from sayso.cleanup import CleanupError
+from sayso.cleanup_mode import CleanupMode
+from sayso.comparison import Comparison
+from sayso.jev_judge import PROMPT_QUESTION, JevJudge
+from sayso.model_choice import ModelChoice
+from sayso.model_race import Race
+from sayso.model_switches import ModelSwitches
+from sayso.text_diff import SAME
+from sayso.voice_command import CLEANUP, PROMPT
 
 
 def model(name, answer=None, error=None):
@@ -47,7 +47,7 @@ class TestBestCleaner(Case):
     def test_the_time_jev_added_is_measured_on_its_own(self):
         self.judge.pick.return_value = (0, [0.9, 0.1])
         best = self.best()
-        with patch("nerd_dock.best_cleanup.time.monotonic") as clock:
+        with patch("sayso.best_cleanup.time.monotonic") as clock:
             clock.side_effect = lambda: 100.0 if not self.judge.pick.called else 100.25
             best.clean("one")
         self.assertEqual(best.verdict, "Jev picked A (90%), adding 0.25s.")
@@ -83,7 +83,7 @@ class TestBestCleaner(Case):
 
     def test_each_model_logs_its_own_time_without_any_text(self):
         broken = model("A", error=RuntimeError("secret words"))
-        with self.assertLogs("nerd_dock.model_race", "INFO") as logs:
+        with self.assertLogs("sayso.model_race", "INFO") as logs:
             self.best(broken, self.b).clean("secret words")
         lines = "\n".join(logs.output)
         self.assertRegex(lines, r"Model finished name=A elapsed_ms=\d+ failed=True")
@@ -142,8 +142,8 @@ class TestBestCleaner(Case):
         self.judge.pick.return_value = (1, [0.25, 0.75])
         best = self.best(self.a, self.b)
         with (
-            self.assertLogs("nerd_dock.best_cleanup", "INFO") as best_logs,
-            self.assertLogs("nerd_dock.model_race", "INFO") as race_logs,
+            self.assertLogs("sayso.best_cleanup", "INFO") as best_logs,
+            self.assertLogs("sayso.model_race", "INFO") as race_logs,
         ):
             picked = best.clean("explain TCP", "secret field text", mode=PROMPT)
         self.assertEqual(picked, "Two.")
@@ -333,10 +333,10 @@ class TestJevJudge(Case):
         self.client.system_one.return_value.answers = {"best": answer}
         with (
             patch(
-                "nerd_dock.jev_judge.current_rules",
+                "sayso.jev_judge.current_rules",
                 side_effect=AssertionError("rules.txt must not be read in prompt mode"),
             ),
-            patch("nerd_dock.jev_judge.known_names", return_value=["Kyutai"]),
+            patch("sayso.jev_judge.known_names", return_value=["Kyutai"]),
         ):
             result = self.jev.pick(
                 "explain TCP",
@@ -362,7 +362,7 @@ class TestJevJudge(Case):
 
     def test_prompt_mode_fails_loud_on_invalid_names_file(self):
         with patch(
-            "nerd_dock.jev_judge.known_names",
+            "sayso.jev_judge.known_names",
             side_effect=CleanupError("names.txt cannot be read."),
         ):
             with self.assertRaisesRegex(CleanupError, "names.txt cannot be read"):

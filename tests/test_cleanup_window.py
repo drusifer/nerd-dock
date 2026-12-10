@@ -13,13 +13,13 @@ gi.require_version("Gdk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk
 
-from nerd_dock.app import NerdDockApp
-from nerd_dock.cleanup_mode import CleanupMode
-from nerd_dock.compare_pane import CHOSEN, PICKED, WAITING, ComparePane
-from nerd_dock.comparison import Result
-from nerd_dock.diff_view import CHOOSE_CLICK
-from nerd_dock.voice_command import CLEANUP, FIX, PROMPT
-from nerd_dock.window import NerdDockWindow
+from sayso.app import SaySoApp
+from sayso.cleanup_mode import CleanupMode
+from sayso.compare_pane import CHOSEN, PICKED, WAITING, ComparePane
+from sayso.comparison import Result
+from sayso.diff_view import CHOOSE_CLICK
+from sayso.voice_command import CLEANUP, FIX, PROMPT
+from sayso.window import SaySoWindow
 
 
 def find_action(widget, name):
@@ -41,9 +41,9 @@ class TestCleanupWindow(unittest.TestCase):
             raise unittest.SkipTest("desktop display unavailable")
 
     def test_settings_and_quit_fit_default_window_without_scrolling(self):
-        app = Adw.Application(application_id="io.github.drusifer.NerdDock.LayoutTest")
+        app = Adw.Application(application_id="io.github.drusifer.SaySo.LayoutTest")
         app.register(None)
-        window = NerdDockWindow(app)
+        window = SaySoWindow(app)
         try:
             window.show_state(False, None)
             window.show_mode(False)
@@ -66,11 +66,9 @@ class TestCleanupWindow(unittest.TestCase):
             window.destroy()
 
     def test_hold_mode_offers_only_a_relevant_mic_action(self):
-        app = Adw.Application(
-            application_id="io.github.drusifer.NerdDock.HoldWindowTest"
-        )
+        app = Adw.Application(application_id="io.github.drusifer.SaySo.HoldWindowTest")
         app.register(None)
-        window = NerdDockWindow(app)
+        window = SaySoWindow(app)
         try:
             window.show_state(False, None)
             window.show_mode(True)
@@ -87,10 +85,10 @@ class TestCleanupWindow(unittest.TestCase):
 
     def test_mic_without_a_server_never_reads_mic_on(self):
         app = Adw.Application(
-            application_id="io.github.drusifer.NerdDock.OfflineWindowTest"
+            application_id="io.github.drusifer.SaySo.OfflineWindowTest"
         )
         app.register(None)
-        window = NerdDockWindow(app)
+        window = SaySoWindow(app)
         try:
             window.show_state(True, None, connected=False)
             self.assertEqual(window._title.get_label(), "Connecting…")
@@ -107,10 +105,10 @@ class TestCleanupWindow(unittest.TestCase):
 
     def test_transcript_box_is_read_only_and_keeps_a_selection(self):
         app = Adw.Application(
-            application_id="io.github.drusifer.NerdDock.TranscriptWindowTest"
+            application_id="io.github.drusifer.SaySo.TranscriptWindowTest"
         )
         app.register(None)
-        window = NerdDockWindow(app)
+        window = SaySoWindow(app)
         try:
             view = window._transcript.view
             buffer = view.get_buffer()
@@ -133,10 +131,10 @@ class TestCleanupWindow(unittest.TestCase):
 
     def test_clicking_a_preview_chooses_its_text_but_selecting_does_not(self):
         app = Adw.Application(
-            application_id="io.github.drusifer.NerdDock.ChooseWindowTest"
+            application_id="io.github.drusifer.SaySo.ChooseWindowTest"
         )
         app.register(None)
-        window = NerdDockWindow(app)
+        window = SaySoWindow(app)
         chosen = []
         window.on_choose = lambda name, text: chosen.append((name, text))
         try:
@@ -164,9 +162,9 @@ class TestCleanupWindow(unittest.TestCase):
             window.destroy()
 
     def test_cleanup_status_and_explicit_recovery(self):
-        app = Adw.Application(application_id="io.github.drusifer.NerdDock.WindowTest")
+        app = Adw.Application(application_id="io.github.drusifer.SaySo.WindowTest")
         app.register(None)
-        window = NerdDockWindow(app)
+        window = SaySoWindow(app)
         try:
             window.show_cleanup(True, True, None, "", ())
             self.assertIn("Cleaning", window._cleanup_status.get_label())
@@ -203,10 +201,10 @@ class TestCleanupWindow(unittest.TestCase):
 
     def test_prompt_mode_status_copy_answer_button_and_subtitle(self):
         app = Adw.Application(
-            application_id="io.github.drusifer.NerdDock.PromptWindowTest"
+            application_id="io.github.drusifer.SaySo.PromptWindowTest"
         )
         app.register(None)
-        window = NerdDockWindow(app)
+        window = SaySoWindow(app)
         try:
             self.assertEqual(
                 window._cleanup_row.get_subtitle(),
@@ -251,9 +249,9 @@ class TestCleanupWindow(unittest.TestCase):
             window.destroy()
 
     def test_fix_offers_copy_correction_and_copy_what_i_said(self):
-        app = Adw.Application(application_id="io.github.drusifer.NerdDock.FixTest")
+        app = Adw.Application(application_id="io.github.drusifer.SaySo.FixTest")
         app.register(None)
-        window = NerdDockWindow(app)
+        window = SaySoWindow(app)
         try:
             window.show_cleanup(
                 True,
@@ -278,9 +276,9 @@ class TestCleanupWindow(unittest.TestCase):
             window.destroy()
 
     def test_marked_changes_scroll_into_view_in_a_long_box(self):
-        app = Adw.Application(application_id="io.github.drusifer.NerdDock.MarkTest")
+        app = Adw.Application(application_id="io.github.drusifer.SaySo.MarkTest")
         app.register(None)
-        window = NerdDockWindow(app)
+        window = SaySoWindow(app)
 
         def pump(ms: int = 80) -> None:
             loop = GLib.MainLoop()
@@ -308,9 +306,9 @@ class TestCleanupWindow(unittest.TestCase):
             window.destroy()
 
     def test_a_removal_offers_the_old_text_and_keeps_an_unsent_correction(self):
-        app = Adw.Application(application_id="io.github.drusifer.NerdDock.OldTest")
+        app = Adw.Application(application_id="io.github.drusifer.SaySo.OldTest")
         app.register(None)
-        window = NerdDockWindow(app)
+        window = SaySoWindow(app)
         try:
             window.show_cleanup(True, False, None, "", ())
             self.assertFalse(window._copy_old.get_visible())
@@ -339,10 +337,10 @@ class TestCleanupWindow(unittest.TestCase):
 
     def test_transcript_view_scrolls_to_top_on_replacement_and_bottom_on_append(self):
         app = Adw.Application(
-            application_id="io.github.drusifer.NerdDock.TranscriptScrollTest"
+            application_id="io.github.drusifer.SaySo.TranscriptScrollTest"
         )
         app.register(None)
-        window = NerdDockWindow(app)
+        window = SaySoWindow(app)
 
         def pump(ms: int = 80) -> None:
             loop = GLib.MainLoop()
@@ -379,13 +377,13 @@ class TestCleanupWindow(unittest.TestCase):
             window.destroy()
 
     def test_compare_prompt_boxes_render_plain_text_and_choose_without_dragging(self):
-        from nerd_dock.text_diff import SAME
+        from sayso.text_diff import SAME
 
         app = Adw.Application(
-            application_id="io.github.drusifer.NerdDock.PromptCompareTest"
+            application_id="io.github.drusifer.SaySo.PromptCompareTest"
         )
         app.register(None)
-        window = NerdDockWindow(app)
+        window = SaySoWindow(app)
         chosen = []
         window.on_choose = lambda name, text: chosen.append((name, text))
         try:
@@ -415,9 +413,9 @@ class TestCleanupWindow(unittest.TestCase):
             window.destroy()
 
     def test_level_meter_colors_by_loudness_and_clears_when_off(self):
-        app = Adw.Application(application_id="io.github.drusifer.NerdDock.MeterTest")
+        app = Adw.Application(application_id="io.github.drusifer.SaySo.MeterTest")
         app.register(None)
-        window = NerdDockWindow(app)
+        window = SaySoWindow(app)
         try:
             meter = window._meter
             window.show_mic("Headset Mono")
@@ -432,9 +430,9 @@ class TestCleanupWindow(unittest.TestCase):
             window.destroy()
 
     def test_model_dropdown_reports_only_the_users_choice(self):
-        app = Adw.Application(application_id="io.github.drusifer.NerdDock.ModelTest")
+        app = Adw.Application(application_id="io.github.drusifer.SaySo.ModelTest")
         app.register(None)
-        window = NerdDockWindow(app)
+        window = SaySoWindow(app)
         try:
             application = MagicMock()
             with patch.object(window, "get_application", return_value=application):
@@ -447,9 +445,9 @@ class TestCleanupWindow(unittest.TestCase):
             window.destroy()
 
     def test_each_model_comparison_is_shown_and_cleared(self):
-        app = Adw.Application(application_id="io.github.drusifer.NerdDock.CompareTest")
+        app = Adw.Application(application_id="io.github.drusifer.SaySo.CompareTest")
         app.register(None)
-        window = NerdDockWindow(app)
+        window = SaySoWindow(app)
         try:
             results = (
                 Result("Claude", "1.2s", (("+", "Hi."),)),
@@ -505,7 +503,7 @@ class TestCleanupWindow(unittest.TestCase):
     def test_real_cleanup_action_persists_and_is_independent(self):
         # GTK's process-wide application/default-context state survives other
         # lifecycle tests. Exercise this native action in its own app process.
-        if os.environ.get("NERD_DOCK_ISOLATED_GTK") != "1":
+        if os.environ.get("SAYSO_ISOLATED_GTK") != "1":
             result = subprocess.run(  # nosec B603
                 [
                     sys.executable,
@@ -514,7 +512,7 @@ class TestCleanupWindow(unittest.TestCase):
                     "tests.test_cleanup_window.TestCleanupWindow."
                     "test_real_cleanup_action_persists_and_is_independent",
                 ],
-                env={**os.environ, "NERD_DOCK_ISOLATED_GTK": "1"},
+                env={**os.environ, "SAYSO_ISOLATED_GTK": "1"},
                 capture_output=True,
                 text=True,
                 timeout=8,
@@ -533,8 +531,8 @@ class TestCleanupWindow(unittest.TestCase):
             )
             dictation = MagicMock(mic_on=False, last_error=None)
             talk_mode = MagicMock(hold=False)
-            app = NerdDockApp(dictation, talk_mode, mode)
-            app.set_application_id("io.github.drusifer.NerdDock.CleanupTest")
+            app = SaySoApp(dictation, talk_mode, mode)
+            app.set_application_id("io.github.drusifer.SaySo.CleanupTest")
             app.register(None)
             from gi.repository import GLib
 

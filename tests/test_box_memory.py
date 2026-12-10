@@ -5,7 +5,7 @@
 
 import pytest
 
-from nerd_dock.box_memory import EXPIRY, BoxMemory, Source
+from sayso.box_memory import EXPIRY, BoxMemory, Source
 
 FIELD = object()
 

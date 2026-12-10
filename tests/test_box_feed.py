@@ -9,7 +9,7 @@ import gi
 gi.require_version("IBus", "1.0")
 from gi.repository import IBus
 
-from nerd_dock.ibus_engine import IBusTextEntry, NerdDockEngine
+from sayso.ibus_engine import IBusTextEntry, SaySoEngine
 
 RELEASED = 1 << 30
 CONTROL = int(IBus.ModifierType.CONTROL_MASK)
@@ -33,8 +33,8 @@ class Feed(unittest.TestCase):
             forward_key_event=MagicMock(),
             update_preedit_text_with_mode=MagicMock(),
         )
-        NerdDockEngine.current = self.field
-        self.addCleanup(setattr, NerdDockEngine, "current", None)
+        SaySoEngine.current = self.field
+        self.addCleanup(setattr, SaySoEngine, "current", None)
         self.bus = MagicMock()
         self.entry = IBusTextEntry(self.bus)
         self.entry._active = True
@@ -44,15 +44,13 @@ class Feed(unittest.TestCase):
         cursor = len(text) if cursor is None else cursor
         anchor = cursor if anchor is None else anchor
         with patch.object(IBus.Engine, "do_set_surrounding_text") as parent:
-            NerdDockEngine.do_set_surrounding_text(
+            SaySoEngine.do_set_surrounding_text(
                 self.field, text_of(text), cursor, anchor
             )
         parent.assert_called_once()
 
     def press(self, keyval: int, state: int = 0) -> None:
-        self.assertFalse(
-            NerdDockEngine.do_process_key_event(self.field, keyval, 0, state)
-        )
+        self.assertFalse(SaySoEngine.do_process_key_event(self.field, keyval, 0, state))
 
 
 class TestBoxFeed(Feed):
@@ -68,16 +66,14 @@ class TestBoxFeed(Feed):
 
     def test_terminal_reports_are_ignored(self) -> None:
         self.report("earlier")
-        NerdDockEngine.do_set_content_type(
-            self.field, int(IBus.InputPurpose.TERMINAL), 0
-        )
+        SaySoEngine.do_set_content_type(self.field, int(IBus.InputPurpose.TERMINAL), 0)
         self.assertIsNone(self.memory.target())
         self.report("$ prompt")
         self.assertIsNone(self.memory.target())
 
     def test_private_fields_record_nothing(self) -> None:
         self.entry.commit("before ")
-        NerdDockEngine.do_set_content_type(self.field, 8, 0)
+        SaySoEngine.do_set_content_type(self.field, 8, 0)
         self.report("hunter2")
         self.entry.commit("secret ")
         self.assertIsNone(self.memory.target())
@@ -109,9 +105,9 @@ class TestBoxFeed(Feed):
 
     def test_focus_out_reset_and_disable_forget_the_field(self) -> None:
         for event in ("do_focus_out", "do_reset", "do_disable"):
-            NerdDockEngine.current = self.field
+            SaySoEngine.current = self.field
             self.entry.commit("hello ")
-            getattr(NerdDockEngine, event)(self.field)
+            getattr(SaySoEngine, event)(self.field)
             self.assertIsNone(self.memory.target(), event)
 
 
@@ -137,7 +133,7 @@ class TestDiscard(Feed):
         self.press(IBus.KEY_Return)
         self.assertEqual(finalized.landed, "fix x ")
         by_app = self.dictate()
-        NerdDockEngine.do_reset(self.field)
+        SaySoEngine.do_reset(self.field)
         self.assertEqual(by_app.landed, "fix x ")
         self.field._capabilities = 0
         self.assertEqual(self.dictate().landed, "fix x ")  # no preview possible
@@ -146,7 +142,7 @@ class TestDiscard(Feed):
         self.memory.remember("hello world ")
         self.entry.commit("hello world ")
         self.entry.restore()
-        NerdDockEngine.do_disable(self.field)
+        SaySoEngine.do_disable(self.field)
         self.entry._active = True
         self.assertIsNone(self.memory.target())  # the field is forgotten
         self.assertEqual(self.memory.source().text, "hello world ")

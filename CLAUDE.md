@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Nerd-Dock is a GNOME app (GTK 4 + libadwaita) for live dictation: it streams the microphone to a Kyutai `moshi-server` and enters the words into the focused text field through IBus. Streaming is the only mode. Target platform is Fedora (Silverblue/toolbox); system deps are installed with `dnf`, not apt.
+SaySo (formerly Nerd-Dock) is a GNOME app (GTK 4 + libadwaita) for live dictation: it streams the microphone to a Kyutai `moshi-server` and enters the words into the focused text field through IBus. Streaming is the only mode. Target platform is Fedora (Silverblue/toolbox); system deps are installed with `dnf`, not apt.
 
 ## Commands
 
@@ -12,7 +12,7 @@ Always use `make` (see `make help`):
 
 - `make install-system-deps` — `sudo dnf install` of the OS packages
 - `make setup` — creates `venv/` with `--system-site-packages` (required so the venv sees the system `gi` bindings) and installs `.[dev]`
-- `make run` — run the app (no options: SUPERMAN, key from `~/.config/pi-patch/stt.env`, words entered through an IBus input method); `make install` — pipx install
+- `make run` — run the app (no options; server and key from `~/.config/sayso/stt.env`, words entered through an IBus input method); `make install` — pipx install, then `sayso setup`
 - `make test` — pytest with coverage. Single test: `PYTHONPATH=. venv/bin/python3 -m pytest tests/test_stt_stream.py::TestStream`
 - `make lint` — ruff check + format check, radon, vulture, bandit, pylint duplicate-code (all must pass); `make format` auto-fixes
 

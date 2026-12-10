@@ -1,6 +1,8 @@
-> 2026-11-27: Nerd-Dock now only does streaming dictation; the `nerd-dictation` controller described below was removed. Current behaviour: `USER_GUIDE.md`.
+> 2026-12-09: the app is now **SaySo** (formerly Nerd-Dock; ADR-0017), at <https://github.com/drusifer/sayso>, to be published on PyPI.
+>
+> 2026-11-27: it only does streaming dictation. Sections 1-5 describe the removed `nerd-dictation` tray controller and are kept as history, as are old names and paths in delivery records. Current behaviour: `USER_GUIDE.md`.
 
-# Product Requirements Document (PRD) — Nerd-Dock
+# Product Requirements Document (PRD) — SaySo
 
 **Author:** Cypher (Product Manager)  
 **Date:** 2026-05-20  

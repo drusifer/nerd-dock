@@ -5,10 +5,11 @@
 # All personas read this file on cold start to adapt their workflow to available tools.
 ---
 
-# Project: bob_protocol
+# Project: sayso
 
 ## Description
-BobProtocol-enabled project.
+SaySo (formerly Nerd-Dock): a GNOME live-dictation app. BobProtocol-enabled.
+Repository: https://github.com/drusifer/sayso. Package and command: `sayso`.
 
 ## Capabilities
 

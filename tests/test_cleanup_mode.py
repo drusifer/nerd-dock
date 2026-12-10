@@ -8,8 +8,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from nerd_dock.cleanup_mode import CleanupMode
-from nerd_dock.voice_command import CLEANUP, PROMPT
+from sayso.cleanup_mode import CleanupMode
+from sayso.voice_command import CLEANUP, PROMPT
 
 
 def mode(tmp_path):
@@ -78,7 +78,7 @@ def test_diagnostics_distinguish_stream_skip_model_and_delivery_without_text(
 ):
     import logging
 
-    caplog.set_level(logging.INFO, logger="nerd_dock.cleanup_mode")
+    caplog.set_level(logging.INFO, logger="sayso.cleanup_mode")
     control, _cleaner, entry, jobs = mode(tmp_path)
     control.set_enabled(True)
     session = control.begin()
@@ -596,7 +596,7 @@ def test_private_field_short_circuits_before_prompt_parsing_and_clears_transcrip
 ):
     import logging
 
-    caplog.set_level(logging.INFO, logger="nerd_dock.cleanup_mode")
+    caplog.set_level(logging.INFO, logger="sayso.cleanup_mode")
     control, cleaner, entry, jobs = mode(tmp_path)
     control.set_enabled(True)
     # Case 1: sticky token.sensitive blocks drain even if live private_field turns False
@@ -634,7 +634,7 @@ def test_overflow_and_stream_error_short_circuit_before_prompt_parsing(
 ):
     import logging
 
-    caplog.set_level(logging.INFO, logger="nerd_dock.cleanup_mode")
+    caplog.set_level(logging.INFO, logger="sayso.cleanup_mode")
     control, cleaner, _entry, jobs = mode(tmp_path)
     failed = control.on_failed = MagicMock()
     control.set_enabled(True)
@@ -676,7 +676,7 @@ def test_shutdown_drains_unread_results_and_resets_mode(tmp_path):
 def test_prompt_mode_logs_metadata_only_with_mode_field(tmp_path, caplog):
     import logging
 
-    caplog.set_level(logging.INFO, logger="nerd_dock.cleanup_mode")
+    caplog.set_level(logging.INFO, logger="sayso.cleanup_mode")
     control, cleaner, _entry, jobs = mode(tmp_path)
     cleaner.clean.side_effect = None
     cleaner.clean.return_value = "TOP_SECRET_ANSWER_BODY"
@@ -696,11 +696,11 @@ def test_prompt_mode_logs_metadata_only_with_mode_field(tmp_path, caplog):
 def test_best_cleaner_and_comparison_share_prompt_candidates_without_duplicates(
     tmp_path,
 ):
-    from nerd_dock.best_cleanup import NAME, BestCleaner
-    from nerd_dock.comparison import Comparison
-    from nerd_dock.model_choice import ModelChoice
-    from nerd_dock.model_switches import ModelSwitches
-    from nerd_dock.text_diff import SAME
+    from sayso.best_cleanup import NAME, BestCleaner
+    from sayso.comparison import Comparison
+    from sayso.model_choice import ModelChoice
+    from sayso.model_switches import ModelSwitches
+    from sayso.text_diff import SAME
 
     def fake_model(name, answer):
         m = MagicMock(available=True)

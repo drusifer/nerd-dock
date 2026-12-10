@@ -10,11 +10,11 @@ from unittest.mock import patch
 
 import pytest
 
-from nerd_dock import other_models
-from nerd_dock.cleanup import CleanupError, instructions
-from nerd_dock.other_models import ClaudeCleaner
-from nerd_dock.prompt_command import PROMPT_INSTRUCTIONS
-from nerd_dock.voice_command import CLEANUP, PROMPT
+from sayso import other_models
+from sayso.cleanup import CleanupError, instructions
+from sayso.other_models import ClaudeCleaner
+from sayso.prompt_command import PROMPT_INSTRUCTIONS
+from sayso.voice_command import CLEANUP, PROMPT
 
 
 def fake_claude(tmp_path, body: str) -> str:
@@ -32,7 +32,7 @@ def test_claude_prompt_mode_passes_permission_prompts_none_and_excludes_context(
     tmp_path, monkeypatch
 ):
     names_file = tmp_path / "names.txt"
-    monkeypatch.setattr("nerd_dock.names.NAMES_FILE", str(names_file))
+    monkeypatch.setattr("sayso.names.NAMES_FILE", str(names_file))
 
     trace = tmp_path / "trace.json"
     cli = fake_claude(
@@ -45,7 +45,7 @@ def test_claude_prompt_mode_passes_permission_prompts_none_and_excludes_context(
         sys.stdout.write("42\\n")
         """,
     )
-    with patch("nerd_dock.other_models._executable", return_value=cli):
+    with patch("sayso.other_models._executable", return_value=cli):
         assert ClaudeCleaner().clean("what is 6*7", "field ctx", mode=PROMPT) == "42"
 
     record = json.loads(trace.read_text())
@@ -57,7 +57,7 @@ def test_claude_prompt_mode_passes_permission_prompts_none_and_excludes_context(
     assert record["stdin"] == "User prompt:\nwhat is 6*7"
     assert "field ctx" not in record["stdin"]
 
-    with patch("nerd_dock.other_models._executable", return_value=cli):
+    with patch("sayso.other_models._executable", return_value=cli):
         assert ClaudeCleaner().clean("hello", "field ctx", mode=CLEANUP) == "42"
     cleanup_record = json.loads(trace.read_text())
     assert cleanup_record["argv"][
@@ -69,11 +69,11 @@ def test_claude_prompt_mode_passes_permission_prompts_none_and_excludes_context(
 def test_claude_prevalidates_mode_and_names_before_spawning(tmp_path, monkeypatch):
     bad_names = tmp_path / "names.txt"
     bad_names.mkdir()
-    monkeypatch.setattr("nerd_dock.names.NAMES_FILE", str(bad_names))
+    monkeypatch.setattr("sayso.names.NAMES_FILE", str(bad_names))
 
     with (
-        patch("nerd_dock.other_models._executable", return_value="/fake/claude"),
-        patch("nerd_dock.other_models.subprocess.Popen") as popen,
+        patch("sayso.other_models._executable", return_value="/fake/claude"),
+        patch("sayso.other_models.subprocess.Popen") as popen,
     ):
         with pytest.raises(ValueError, match="Unknown mode"):
             ClaudeCleaner().clean("hello", mode="bad")
@@ -101,7 +101,7 @@ def test_claude_stdout_overflow_kills_process_group_and_rejects(tmp_path, monkey
         """,
     )
     with (
-        patch("nerd_dock.other_models._executable", return_value=cli),
+        patch("sayso.other_models._executable", return_value=cli),
         pytest.raises(CleanupError, match="large"),
     ):
         ClaudeCleaner(timeout=2.0).clean("hello", mode=PROMPT)
@@ -112,7 +112,7 @@ def test_claude_stdout_overflow_kills_process_group_and_rejects(tmp_path, monkey
 def test_claude_timeout_kills_process_group(tmp_path):
     cli = fake_claude(tmp_path, "time.sleep(5)")
     with (
-        patch("nerd_dock.other_models._executable", return_value=cli),
+        patch("sayso.other_models._executable", return_value=cli),
         pytest.raises(CleanupError, match="Timed out"),
     ):
         ClaudeCleaner(timeout=0.15).clean("hello")

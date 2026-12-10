@@ -2,7 +2,7 @@
 
 import unittest
 
-from nerd_dock.audio_level import level
+from sayso.audio_level import level
 
 
 class TestLevel(unittest.TestCase):

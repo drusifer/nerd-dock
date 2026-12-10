@@ -15,13 +15,13 @@ import pytest
 gi.require_version("IBus", "1.0")
 from gi.repository import IBus
 
-from nerd_dock import field_replace
-from nerd_dock.cleanup_mode import CleanupMode
-from nerd_dock.dictation import Dictation
-from nerd_dock.fix_delivery import NO_MATCH, NO_REQUEST
-from nerd_dock.ibus_engine import IBusTextEntry, NerdDockEngine
-from nerd_dock.stt_stream import STATE_RECORDING, STATE_STOPPED
-from nerd_dock.voice_command import CLEANUP, PROMPT
+from sayso import field_replace
+from sayso.cleanup_mode import CleanupMode
+from sayso.dictation import Dictation
+from sayso.fix_delivery import NO_MATCH, NO_REQUEST
+from sayso.ibus_engine import IBusTextEntry, SaySoEngine
+from sayso.stt_stream import STATE_RECORDING, STATE_STOPPED
+from sayso.voice_command import CLEANUP, PROMPT
 
 NOT_REPLACED = "Not replaced. Delete the old text, then paste."
 PREEDIT, SURROUNDING = 1, 32
@@ -72,7 +72,7 @@ class Desk:
         bus.set_global_engine_async_finish.return_value = True
         self.entry = IBusTextEntry(bus)
         self.entry._factory = object()  # already registered
-        NerdDockEngine.current = self.field
+        SaySoEngine.current = self.field
         self.cleaner = MagicMock(available=True, verdict="")
         self.jobs: list = []
         self.control = CleanupMode(
@@ -95,7 +95,7 @@ class Desk:
                 done(bus, None)
                 return
             self.restores += 1
-            NerdDockEngine.do_disable(self.field)
+            SaySoEngine.do_disable(self.field)
 
         return switch
 
@@ -105,7 +105,7 @@ class Desk:
 
     def report(self, text: str) -> None:
         with patch.object(IBus.Engine, "do_set_surrounding_text"):
-            NerdDockEngine.do_set_surrounding_text(
+            SaySoEngine.do_set_surrounding_text(
                 self.field,
                 SimpleNamespace(get_text=lambda: text),
                 len(text),
@@ -144,7 +144,7 @@ def _replacement_off(monkeypatch):
 @pytest.fixture(autouse=True)
 def _forget_engine():
     yield
-    NerdDockEngine.current = None
+    SaySoEngine.current = None
 
 
 def test_the_engine_vfunc_that_feeds_reports_exists_in_the_installed_ibus():
@@ -206,7 +206,7 @@ def test_a_password_field_reads_sends_and_remembers_nothing(tmp_path):
     desk.say("hello world ", "hello world")
     desk.cleaner.clean.reset_mock()
     del desk.entered[:]
-    NerdDockEngine.do_set_content_type(desk.field, PASSWORD, 0)
+    SaySoEngine.do_set_content_type(desk.field, PASSWORD, 0)
     desk.say("fix hunter two ", report="hunter2")
     desk.cleaner.clean.assert_not_called()
     assert desk.entered == ["fix hunter two "]
@@ -268,9 +268,9 @@ def test_the_matching_modules_import_nothing_that_could_reach_a_model():
     import ast
     import pathlib
 
-    source = pathlib.Path(__file__).resolve().parent.parent / "nerd_dock"
+    source = pathlib.Path(__file__).resolve().parent.parent / "sayso"
     plain = {"re", "dataclasses", "difflib", "enum", "collections.abc"}
-    ours = {"nerd_dock.box_memory", "nerd_dock.field_replace", "nerd_dock.fix_match"}
+    ours = {"sayso.box_memory", "sayso.field_replace", "sayso.fix_match"}
     for name in ("fix_match", "fix_delivery"):
         imported = set()
         for node in ast.walk(ast.parse((source / f"{name}.py").read_text())):
@@ -285,7 +285,7 @@ def test_the_model_based_fix_is_gone_from_the_source_and_the_adapters():
     import pathlib
     import re
 
-    source = pathlib.Path(__file__).resolve().parent.parent / "nerd_dock"
+    source = pathlib.Path(__file__).resolve().parent.parent / "sayso"
     assert not (source / "fix_command.py").exists()
     for path in source.glob("*.py"):
         assert not re.search(r"fix_command|keep_edges", path.read_text()), path

@@ -5,11 +5,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock
 
-from nerd_dock.cleanup import CleanupError
-from nerd_dock.cleanup_mode import CleanupMode
-from nerd_dock.comparison import Comparison
-from nerd_dock.first_cleanup import FirstCleaner
-from nerd_dock.model_switches import ModelSwitches
+from sayso.cleanup import CleanupError
+from sayso.cleanup_mode import CleanupMode
+from sayso.comparison import Comparison
+from sayso.first_cleanup import FirstCleaner
+from sayso.model_switches import ModelSwitches
 
 
 def model(name):
@@ -32,7 +32,7 @@ class TestModelSwitches(unittest.TestCase):
 
     def test_an_unreadable_file_checks_no_model_and_says_so(self):
         self.path.write_bytes(b"B\n\xff\n")
-        with self.assertLogs("nerd_dock.model_switches", "ERROR"):
+        with self.assertLogs("sayso.model_switches", "ERROR"):
             switches = ModelSwitches(self.path)
         self.assertFalse(switches.is_on("A"))
         self.assertFalse(switches.is_on("B"))
@@ -53,7 +53,7 @@ class TestModelSwitches(unittest.TestCase):
         blocker = self.directory / "config"
         switches = ModelSwitches(blocker / "models-off")
         blocker.write_text("a file where the folder should be")
-        with self.assertLogs("nerd_dock.model_switches", "ERROR"):
+        with self.assertLogs("sayso.model_switches", "ERROR"):
             switches.set("A", False)
         self.assertFalse(switches.is_on("A"))  # still honored for this run
         self.assertIn("Could not save", switches.error)

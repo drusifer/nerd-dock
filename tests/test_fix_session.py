@@ -9,12 +9,12 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from nerd_dock import field_replace, fix_delivery
-from nerd_dock.box_memory import Source
-from nerd_dock.cleanup_mode import CleanupMode
-from nerd_dock.fix_match import Edit
-from nerd_dock.text_diff import changes
-from nerd_dock.voice_command import CLEANUP, FIX
+from sayso import field_replace, fix_delivery
+from sayso.box_memory import Source
+from sayso.cleanup_mode import CleanupMode
+from sayso.fix_match import Edit
+from sayso.text_diff import changes
+from sayso.voice_command import CLEANUP, FIX
 
 BOX = "  the smeshion ended. "
 FIXED = "  the session ended. "
@@ -306,7 +306,7 @@ def test_picking_a_box_after_a_fix_changes_nothing(tmp_path):
 
 
 def test_fix_logs_phases_without_any_text(tmp_path, caplog):
-    caplog.set_level(logging.INFO, logger="nerd_dock")
+    caplog.set_level(logging.INFO, logger="sayso")
     run = Run(tmp_path)
     run.memory.reported("the SECRET_TARGET.")
     run.say("fix SECRET_TARGET to SECRET_NEW ")

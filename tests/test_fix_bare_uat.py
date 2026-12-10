@@ -15,8 +15,8 @@ import pytest
 gi.require_version("IBus", "1.0")
 from gi.repository import IBus
 
-from nerd_dock import field_replace
-from nerd_dock.ibus_engine import TERMINAL_PURPOSE, NerdDockEngine
+from sayso import field_replace
+from sayso.ibus_engine import TERMINAL_PURPOSE, SaySoEngine
 from tests.test_field_replace import RELEASED, SENT, Box
 from tests.test_fix_uat import SURROUNDING
 
@@ -43,15 +43,15 @@ class App(Box):
         self.field.commit_text = self._insert
         self.field.forward_key_event = MagicMock(side_effect=self._key)
         if kind == "terminal":
-            NerdDockEngine.do_set_content_type(self.field, TERMINAL_PURPOSE, 0)
+            SaySoEngine.do_set_content_type(self.field, TERMINAL_PURPOSE, 0)
         self.show()
 
     def _insert(self, text) -> None:
-        assert self.engine_name == "nerd-dock"  # held, not restored
+        assert self.engine_name == "sayso"  # held, not restored
         self.screen += text.get_text()
 
     def _key(self, keyval: int, _code: int, state: int) -> None:
-        assert self.engine_name == "nerd-dock"
+        assert self.engine_name == "sayso"
         if keyval == IBus.KEY_BackSpace and not state & RELEASED:
             self.screen = self.screen[:-1]
 
@@ -81,12 +81,12 @@ def typed_key(app: App) -> None:
 
 
 def reset(app: App) -> None:
-    NerdDockEngine.do_reset(app.field)
+    SaySoEngine.do_reset(app.field)
 
 
 def focus_out(app: App) -> None:
-    NerdDockEngine.do_focus_out(app.field)
-    NerdDockEngine.do_focus_in(app.field)  # and back to the same box
+    SaySoEngine.do_focus_out(app.field)
+    SaySoEngine.do_focus_in(app.field)  # and back to the same box
 
 
 EVENTS = [typed_key, reset, focus_out]
@@ -102,7 +102,7 @@ def test_only_the_wrong_word_changes_and_the_engine_is_never_restored(
     app.talk(FIX)
     assert app.screen == TYPED_BY_HAND + "The "  # old tail and spoken words gone
     assert len(app.keys) == 2 * len("".join(FIX) + "smeshion ended. ")
-    assert (app.restores, app.engine_name) == (0, "nerd-dock")
+    assert (app.restores, app.engine_name) == (0, "sayso")
     app.tick()
     assert app.screen == AFTER
     assert app.control.status == SENT

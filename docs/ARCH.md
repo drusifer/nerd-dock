@@ -7,12 +7,16 @@
 | `actions.py` | The `toggle` and `hold-to-talk` D-Bus actions |
 | `talk_mode.py` | Toggle or hold: saved choice, who owns Super+Z, start at login |
 | `portal_shortcut.py` | GlobalShortcuts portal: Super+Z press and release. The input method also reports Super or z coming up, because GNOME sends no release when Super is let go first |
-| `shortcut.py` | Install step: binds Super+Z to `toggle` |
+| `shortcut.py` | Binds Super+Z to `toggle`; drops the Nerd-Dock entry |
+| `desktop_setup.py` | `sayso setup`: writes the desktop entry, icon and D-Bus service from `sayso/data/` for the installed executable, removes the Nerd-Dock ones, binds the shortcut. No GTK |
+| `server_config.py` | Server address and key from `~/.config/sayso/stt.env`, else the older `~/.config/pi-patch/stt.env`, whose key goes only to its own server. Read for each dictation; a missing or unusable setting is the reason the mic does not open |
+| `env_file.py` | `NAME=value` lines of the settings and key files |
+| `former_name.py` | What is left from the old name: copies `~/.config/nerd-dock` once, whole or not at all, never changing it; the old desktop files and shortcut path |
 | `window.py` | The window: mic state, name and level; Hold to talk, Cleanup, Cleanup model and Compare controls; change view, copy, settings errors, Quit; hosts the compare pane |
-| `stt_stream.py` | Server address and key; one stream: microphone capture, WebSocket protocol, flush |
+| `stt_stream.py` | One stream: microphone capture, WebSocket protocol, flush |
 | `dictation.py` | The mic switch: a new stream per mic-on; input method activated before, restored after |
 | `ibus_engine.py` | IBus input method: activate, commit words, restore. Passes every key through; keys are only compared (releases with Super and z; presses with modifiers and the shortcut, to know the box may have changed) |
-| `ibus_restore.py` | Short-lived helper that sets the previous engine after Nerd-Dock exits |
+| `ibus_restore.py` | Short-lived helper that sets the previous engine after SaySo exits |
 | `restart.py` | Asks a running instance to quit and waits, before `make run` reinstalls |
 
 ## State
@@ -24,7 +28,7 @@ after the mic goes off, until the next start.
 
 A `StreamingSTT` is one mic-on period with its own server connection: `RECORDING`, then
 `STOPPING` (mic closed, last words arriving), then `STOPPED`. Connecting takes about 20 ms on
-the LAN; the connection is released after the final-word flush.
+a local network; the connection is released after the final-word flush.
 Rapid restarts queue until the previous stream reaches `STOPPED`, which follows
 socket close and receiver join. Hold release or another toggle cancels a queued
 start. This bounds speech-server concurrency to one connection per app.
@@ -49,27 +53,27 @@ display. `main.py` wires these additions:
 | `voice_command.py` | Modes (`CLEANUP`, `PROMPT`, `FIX`), fail-closed `validate_mode()` (a model may be given `CLEANUP` or `PROMPT` only, never `FIX`), which modes send context, and anchored linear-time `parse_command()` |
 | `prompt_command.py` | Static tool-less `PROMPT_INSTRUCTIONS` |
 | `fix_match.py` | `fix OLD to NEW`, standard library only and pure: `parse_request()`, `find_replace()` returning an `Edit(start, end, new)` (`difflib` ratio at least 0.75, words under 4 characters exact, 1 to 3 word runs, best score then nearest the end then shorter, 32,000-character cap) |
-| `box_memory.py` | In memory only: what Nerd-Dock typed, the app's report and the last dictation; picks what a `fix` searches; after a replacement, `kept_before()` puts the untouched text before the edit back in front of what was typed |
+| `box_memory.py` | In memory only: what SaySo typed, the app's report and the last dictation; picks what a `fix` searches; after a replacement, `kept_before()` puts the untouched text before the edit back in front of what was typed |
 | `fix_delivery.py` | One outcome per `fix`, computed at once: `decide()` returns the `Edit` or why the words are kept (bare, no request, old over three words, case only, no match, nothing to fix); `deliver()` settles an edit as sent, uncertain or pasted |
 | `field_replace.py` | The only code that removes committed text and holds the input method for it. BackSpace runs only from the cursor back to the match start (`removed = text[start:]`), then waits and commits `typed = new + text[end:]`; refusals look at that stretch only. On: `ENABLED = True` (owner's acceptance in `agents/switch/accepted-risks.json`) |
 | `text_diff.py` | Character-level changes between original and cleaned text |
 | `other_models.py` | Tool-less one-shot Claude CLI call |
 | `cleanup_error.py` | `CleanupError`, the user-visible reason any cleanup step raises (`cleanup.py` re-exports it) |
 | `codex_server.py` | Warm, tool-less `codex app-server`, fresh thread per passage |
-| `tinker_cleanup.py` | Inkling-2-Small on Tinker through the `openai` client; no tools offered, key from `~/.config/nerd-dock/tinker.env`, transcript, context and names leave the machine |
+| `tinker_cleanup.py` | Inkling-2-Small on Tinker through the `openai` client; no tools offered, key from `~/.config/sayso/tinker.env`, transcript, context and names leave the machine |
 | `model_choice.py` | Saved cleanup model; forwards to that adapter |
 | `comparison.py` | Opt-in side-by-side results, one box per model, memory only |
 | `best_cleanup.py` | Opt-in `Best (Jev)` choice: Jev picks among the checked models' answers; a Jev failure keeps the original |
 | `first_cleanup.py` | Opt-in `First` choice: the first good answer from the checked models |
 | `model_race.py` | Ask several models at once; shared by `Best` and `First` |
-| `jev_judge.py` | One TypeSafe Jev `Choice` over unnamed candidates; key from `~/.config/nerd-dock/typesafe.env`; transcript, context, names, rubric and answers leave the machine. The base URL is fixed in code and the SDK logger is held at WARNING |
+| `jev_judge.py` | One TypeSafe Jev `Choice` over unnamed candidates; key from `~/.config/sayso/typesafe.env`; transcript, context, names, rubric and answers leave the machine. The base URL is fixed in code and the SDK logger is held at WARNING |
 | `model_switches.py` | Saved set of unchecked models; unreadable means none is checked and nothing is overwritten |
 | `rubric.py` | The built-in ranked cleanup rules, shared by the cleanup models and Jev |
-| `rules_file.py` | The rules in use: the owner's `~/.config/nerd-dock/rules.txt`, else `rubric.py`; the data and no-tools guards stay outside it |
+| `rules_file.py` | The rules in use: the owner's `~/.config/sayso/rules.txt`, else `rubric.py`; the data and no-tools guards stay outside it |
 | `settings_window.py` | **Settings**: edit the rules and names |
 | `text_file.py` | Read settings files whole; write them atomically and owner-only |
 | `text_box.py` | The framed, scrolling text view used by **Output text** and **Settings** |
-| `names.py` | The owner's names list from `~/.config/nerd-dock/names.txt`, sent with every cleanup request; only a missing file means no names |
+| `names.py` | The owner's names list from `~/.config/sayso/names.txt`, sent with every cleanup request; only a missing file means no names |
 | `keyed_client.py` | Shared key lookup, lazy construction and close for the Inkling and Jev clients |
 | `mic_name.py` | Name of the system default microphone |
 | `transcript.py` | Dictated text kept in memory for copying; `CleanupMode` fills it as words are drained, skipping private fields |
@@ -167,10 +171,10 @@ adapters), 64k result characters and 512k received bytes per protocol call, with
 request deadline including lock/preparation wait. Timeout or Quit kills the owned
 process group; cancellation rechecks spawn registration races and cannot respawn. After
 32 sessions the server is retired to bound closed-session caches/records. Permission
-rules are not an OS sandbox. See the warm-ACP receipt in `agents/neo/`.
+rules are not an OS sandbox. See the warm-ACP receipt in `agents/neo/agy_warm_spike.md`.
 
 The process cwd/profile/log and records live in an owned mode-0700 temporary
-`~/.gemini/nerd-dock-cleanup-*` namespace. Records can remain until process retirement
+`~/.gemini/sayso-cleanup-*` namespace. Records can remain until process retirement
 or Quit; teardown removes only that namespace, best effort. Crash residue and Google
 service-side retention remain explicit limits; other CLI conversations, settings and
 authentication are untouched. One observed warm process used 260,920 kB resident memory
@@ -210,7 +214,7 @@ preview once, and reports why.
     and bounds `_io_lock` to the request deadline.
   - **Gemini (`cleanup.py`, `AgyCleaner`):** tracks the full written profile
     (`_profile_text(mode)` with mode-specific frontmatter description and `instructions(mode)`)
-    and resets the owned process group and temporary `~/.gemini/nerd-dock-cleanup-*`
+    and resets the owned process group and temporary `~/.gemini/sayso-cleanup-*`
     namespace whenever mode or rules change, while keeping consecutive same-mode calls
     warm (`_reset()` clears `_profile`); pre-validates `request_text()` before touching
     the warm server.
@@ -260,7 +264,7 @@ the owner did not mean to change; **Copy old text** is the recovery.
 ### Data and diagnostics
 
 Transcripts and prompts leave the machine only for enabled, nonempty, non-sensitive
-completed sessions within the limit, to the providers in use (ADR-0009). Nerd-Dock
+completed sessions within the limit, to the providers in use (ADR-0009). SaySo
 saves no transcript history (**Output text** is memory only and cleared on Quit) and
 logs no transcript, prompt, or model bodies. Logs carry
 phases, mode (`cleanup`, `prompt` or `fix`), lengths, model names, durations, Jev's winning

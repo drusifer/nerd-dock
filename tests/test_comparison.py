@@ -5,12 +5,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from nerd_dock.cleanup import CleanupError, request_text
-from nerd_dock.comparison import Comparison, _group_result
-from nerd_dock.model_race import Candidate
-from nerd_dock.other_models import ClaudeCleaner
-from nerd_dock.text_diff import SAME, changes
-from nerd_dock.voice_command import CLEANUP, PROMPT
+from sayso.cleanup import CleanupError, request_text
+from sayso.comparison import Comparison, _group_result
+from sayso.model_race import Candidate
+from sayso.other_models import ClaudeCleaner
+from sayso.text_diff import SAME, changes
+from sayso.voice_command import CLEANUP, PROMPT
 
 
 class TestComparison(unittest.TestCase):
@@ -80,7 +80,7 @@ class TestComparison(unittest.TestCase):
         self.good.clean.return_value = "  echo hello  "
         self.comparison.set_enabled(True)
         with patch(
-            "nerd_dock.comparison.changes",
+            "sayso.comparison.changes",
             side_effect=AssertionError("changes() must not run in prompt mode"),
         ):
             report = self.comparison.start(
@@ -123,7 +123,7 @@ class TestGroupBoxes(unittest.TestCase):
         )
         comparison.set_enabled(True)
         comparison.start("one", "")(1.0, "One.", None)
-        with patch("nerd_dock.comparison.changes", wraps=changes) as diff:
+        with patch("sayso.comparison.changes", wraps=changes) as diff:
             first = comparison.results
             for _ in range(3):
                 self.assertEqual(comparison.results, first)
@@ -164,12 +164,10 @@ class TestGroupBoxes(unittest.TestCase):
         comparison.start("explain TCP", "secret", mode=PROMPT)(1.0, "Answer A", None)
         with (
             patch(
-                "nerd_dock.comparison.changes",
+                "sayso.comparison.changes",
                 side_effect=AssertionError("changes() must not run in prompt mode"),
             ),
-            patch(
-                "nerd_dock.comparison._group_result", wraps=_group_result
-            ) as build_box,
+            patch("sayso.comparison._group_result", wraps=_group_result) as build_box,
         ):
             first = comparison.results
             for _ in range(3):
@@ -189,12 +187,10 @@ class TestCliCleaners(unittest.TestCase):
     def test_text_goes_through_stdin_with_tools_off(self):
         process = MagicMock(returncode=0)
         with (
-            patch("nerd_dock.other_models.shutil.which", return_value="/fake/x"),
+            patch("sayso.other_models.shutil.which", return_value="/fake/x"),
+            patch("sayso.other_models.subprocess.Popen", return_value=process) as popen,
             patch(
-                "nerd_dock.other_models.subprocess.Popen", return_value=process
-            ) as popen,
-            patch(
-                "nerd_dock.other_models._communicate_bounded",
+                "sayso.other_models._communicate_bounded",
                 return_value=b"Hello.\n",
             ) as communicate,
         ):

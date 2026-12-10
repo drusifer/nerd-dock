@@ -5,12 +5,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from nerd_dock.best_cleanup import BestCleaner
-from nerd_dock.cleanup import CleanupError, instructions, request_text
-from nerd_dock.cleanup_mode import CleanupMode
-from nerd_dock.first_cleanup import FirstCleaner
-from nerd_dock.model_switches import ModelSwitches
-from nerd_dock.names import MAX_CHARS, known_names
+from sayso.best_cleanup import BestCleaner
+from sayso.cleanup import CleanupError, instructions, request_text
+from sayso.cleanup_mode import CleanupMode
+from sayso.first_cleanup import FirstCleaner
+from sayso.model_switches import ModelSwitches
+from sayso.names import MAX_CHARS, known_names
 
 
 class TestNames(unittest.TestCase):
@@ -18,7 +18,7 @@ class TestNames(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.path = Path(directory.name) / "names.txt"
-        patcher = patch("nerd_dock.names.NAMES_FILE", str(self.path))
+        patcher = patch("sayso.names.NAMES_FILE", str(self.path))
         patcher.start()
         self.addCleanup(patcher.stop)
 

@@ -1,5 +1,7 @@
 # Engineering lessons
 
+The app is now SaySo (formerly Nerd-Dock; ADR-0017). Code references use the current `sayso/` paths.
+
 ## [2026-12-02] Own native composition instead of deleting from cached cursor proof
 
 > **Tags:** #InputMethods #GTK #Morpheus #Trin
@@ -54,7 +56,7 @@ real desktop, and log press and release so a missing event can be seen. Do not a
 is always followed by a release signal.
 
 ### Evidence and Scope
-- **References:** ADR-0010; SEC-008; `nerd_dock/portal_shortcut.py` (`key_up`);
+- **References:** ADR-0010; SEC-008; `sayso/portal_shortcut.py` (`key_up`);
   `agents/CHAT.md` 2026-12-03 22:28 and 2026-12-04 11:23.
 - **Applies when:** using GlobalShortcuts or any press/release pair for a held action. Observed
   on the owner's GNOME desktop; other desktops and versions were not checked.
@@ -100,7 +102,7 @@ Change code, settings or git state only on a clear request.
 
 ### Evidence and Scope
 - **References:** conductor's account of the Sprint 3 session, 2026-12-05; the punctuation
-  rules were added later, on a clear request (`nerd_dock/rubric.py`).
+  rules were added later, on a clear request (`sayso/rubric.py`).
 - **Applies when:** a user message is exploratory, especially when dictated.
 
 ## [2026-12-05] Do not recompute expensive views on a GTK polling timer
@@ -125,7 +127,7 @@ recompute, and time it with realistically long text.
 
 ### Evidence and Scope
 - **References:** Morpheus M1 and Trin D1 (`docs/sprints/UAT_PLAN_SPRINT3.md`);
-  `nerd_dock/comparison.py` (`_cached_box`). After the fix later polls take 0.01 to 0.02 ms; the
+  `sayso/comparison.py` (`_cached_box`). After the fix later polls take 0.01 to 0.02 ms; the
   first diff of each box still runs on the GTK thread (about 430 ms at 4,133 characters).
 - **Applies when:** adding data to anything refreshed by a `GLib.timeout_add` callback.
 
@@ -135,7 +137,7 @@ recompute, and time it with realistically long text.
 
 ### Context
 While designing Sprint 4 prompt mode — where spoken text is evaluated as instructions — the
-default `CodexCleaner` adapter (`nerd_dock/codex_server.py`) relied on 10 `--disable` tool flags
+default `CodexCleaner` adapter (`sayso/codex_server.py`) relied on 10 `--disable` tool flags
 and `sandbox="read-only"` / `approvalPolicy="never"` to keep `codex app-server` tool-less.
 
 ### Observation and Cause
@@ -156,7 +158,7 @@ overrides with protocol-level enforcement (reject server-initiated `"id"` reques
 
 ### Evidence and Scope
 - **References:** `SEC-009` (`agents/switch/findings/2026-12-08-codex-tool-and-transport-hardening.md`);
-  `nerd_dock/codex_server.py` (`DISABLED`, `CONFIG_OVERRIDES`, `_collect`);
+  `sayso/codex_server.py` (`DISABLED`, `CONFIG_OVERRIDES`, `_collect`);
   `tests/test_codex_server.py`; `docs/sprints/UAT_PLAN_SPRINT4.md` (`UAT-P1-04`).
 - **Applies when:** hardening or upgrading any external LLM CLI adapter (`codex`, `claude`, `agy`)
   that relies on denylist flags or inherits user configuration files.
@@ -168,7 +170,7 @@ overrides with protocol-level enforcement (reject server-initiated `"id"` reques
 ### Context
 In Sprint 4, **Output text** (`TranscriptView`) needed to scroll to the bottom during live word
 appends while opening full multi-line prompt answers at line 1 inside its framed
-`Gtk.ScrolledWindow` (`nerd_dock/text_box.py`, `top_margin=8`).
+`Gtk.ScrolledWindow` (`sayso/text_box.py`, `top_margin=8`).
 
 ### Observation and Cause
 After scrolling down during live dictation, calling `self.view.scroll_mark_onscreen(start_mark)`
@@ -184,8 +186,8 @@ with `bool(self._shown) and text.startswith(self._shown)`, and on full replaceme
 reset `vadj.set_value(vadj.get_lower())` before calling `scroll_mark_onscreen(start_mark)`.
 
 ### Evidence and Scope
-- **References:** `nerd_dock/transcript_view.py` (`TranscriptView.show_text`);
-  `nerd_dock/text_box.py` (`top_margin=8`); `tests/test_cleanup_window.py`
+- **References:** `sayso/transcript_view.py` (`TranscriptView.show_text`);
+  `sayso/text_box.py` (`top_margin=8`); `tests/test_cleanup_window.py`
   (`test_transcript_view_scrolls_to_top_on_replacement_and_bottom_on_append`);
   `agents/neo/state.md` (2026-12-08); Smith Gate 2 Note #1.
 - **Applies when:** replacing multi-line content in a GTK 4 `Gtk.TextView` with non-zero margins
@@ -241,6 +243,6 @@ Before designing a feature around a model, ask whether a deterministic local ste
 Prefer the local step when the input already names what to change.
 
 ### Evidence and Scope
-- **References:** ADR-0016 (amended 2026-12-09); `nerd_dock/fix_match.py`;
-  `nerd_dock/fix_delivery.py`; `docs/sprints/ARCH_SPRINT5.md`.
+- **References:** ADR-0016 (amended 2026-12-09); `sayso/fix_match.py`;
+  `sayso/fix_delivery.py`; `docs/sprints/ARCH_SPRINT5.md`.
 - **Applies when:** a new voice command or text edit is specified in terms of "the model does X".

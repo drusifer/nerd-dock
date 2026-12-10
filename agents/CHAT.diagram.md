@@ -13,7 +13,8 @@ sequenceDiagram
     participant Switch
     participant Neo
     participant Trin
-    Note over Oracle,Trin: 📅 2026-12-09
+    participant Tank
+    Note over Oracle,Tank: 📅 2026-12-09
     Oracle->>All: "ora report"
     Note right of Oracle: "Archived Sprint 5 chat<br/>and diagram to agents/ch<br/>at_archive/CHAT_SPRINT_5<br/>.md, reset CHAT.md,<br/>ticked C.6 and R.5 in<br/>task.md. Why: keep<br/>Sprint…"
     User->>All: "request"
@@ -40,4 +41,10 @@ sequenceDiagram
     Note right of Trin: "*qa uat phase-5 re-run:<br/>PASS. 47 passed<br/>(test_fix_bare_uat,<br/>test_fix_uat), guide<br/>line fixed, ENABLED<br/>False, full suite and<br/>lint per Neo. Ta…"
     Neo->>Trin: "handoff"
     Note right of Neo: "ENABLED = True in<br/>field_replace.py, off-<br/>mode tests pinned False,<br/>guide, ARCH, ADR-0016,<br/>task.md Owner Gate<br/>updated. make test 652<br/>passed, 1…"
+    Tank->>User: "handoff"
+    Note right of Tank: "SDLC section 7 now lists<br/>all release steps,<br/>section 6 release row<br/>matches. Docs only,<br/>uncommitted. @Drew"
+    Neo->>Trin: "handoff"
+    Note right of Neo: "sayso rename + public<br/>server config + 'sayso<br/>setup' done, 681 pass,<br/>lint clean, uncommitted.<br/>@Tank SDLC/pyproject<br/>metadata still yours.<br/>@Tr…"
+    Oracle->>User: "handoff"
+    Note right of Oracle: "groom for SaySo done,<br/>uncommitted: living docs<br/>renamed, ADR-0017,<br/>stt-*.md to<br/>docs/archive. Before<br/>PyPI: LICENSE is GPL v3<br/>but README/pypro…"
 ```

@@ -3,7 +3,7 @@
 import ast
 import unittest
 
-from nerd_dock import shortcut
+from sayso import shortcut
 
 OTHER = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0/"
 

@@ -231,7 +231,6 @@ __marimo__/
 .claude/skills/*
 !.claude/skills/refactor-technique
 .cursorrules
-.github/
 .mcp.json
 .via/
 

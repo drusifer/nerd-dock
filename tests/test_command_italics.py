@@ -12,9 +12,9 @@ gi.require_version("Adw", "1")
 gi.require_version("Gtk", "4.0")
 from gi.repository import Adw, Gdk, Gtk, Pango
 
-from nerd_dock.app import NerdDockApp
-from nerd_dock.transcript_view import TranscriptView
-from nerd_dock.voice_command import trigger_state
+from sayso.app import SaySoApp
+from sayso.transcript_view import TranscriptView
+from sayso.voice_command import trigger_state
 from tests.test_fix_uat import Desk
 
 
@@ -160,7 +160,7 @@ def test_the_view_styles_all_of_it_and_copies_plain_text():
 
 def test_the_app_passes_the_style_to_the_window(desk):
     stream(desk, "prompt say hi")
-    app = NerdDockApp(desk.dictation, MagicMock(hold=False), desk.control)
+    app = SaySoApp(desk.dictation, MagicMock(hold=False), desk.control)
     app._window = app._actions = app._cleanup_action = MagicMock()
     app._refresh()
     app._window.show_transcript.assert_called_once_with("prompt say hi", italic=True)
