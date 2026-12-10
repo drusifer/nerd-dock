@@ -63,6 +63,6 @@ process.
 
 `make test`, `make lint`, `make format`. The tests need the system `gi` bindings but no display.
 
-Release notes: [v0.5.0](docs/releases/0.5.0.md), [v0.4.0](docs/releases/0.4.0.md).
+Release notes: [v0.6.0](docs/releases/0.6.0.md), [v0.5.0](docs/releases/0.5.0.md), [v0.4.0](docs/releases/0.4.0.md).
 
 MIT License.

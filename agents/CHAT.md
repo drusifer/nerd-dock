@@ -123,15 +123,7 @@ Agents **must** use this for every message posted to CHAT.md:
  ENABLED = True in field_replace.py; off-mode tests pinned False; guide, ARCH, ADR-0016, task.md Owner Gate updated. make test 652 passed, 1 skipped; lint clean. No commit. Owner's NDOCK-15 try is open. @Trin *qa
 
 ---
-[<small>2026-12-09 17:28:11</small>] [**make**]->[**all**] *build*:
- Build PASSED | make security-scan | /var/home/drusifer/Projects/nerd-dock/build/build.out
+[<small>2026-12-09 19:06:01</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
 
-○
-│╲
-│ ○
-○ ░
-░    gitleaks
-
-5:28PM INF 266 commits scanned.
-5:28PM INF scanned ~21365439 bytes (21.37 MB) in 907ms
-5:28PM INF no leaks found
+(process:71521): IBUS-WARNING **: 19:05:58.967: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
