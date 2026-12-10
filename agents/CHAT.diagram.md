@@ -16,7 +16,9 @@ sequenceDiagram
     participant Tank
     participant Bob
     participant Smith
-    Note over Oracle,Smith: 📅 2026-12-09
+    participant Cypher
+    participant Mouse
+    Note over Oracle,Mouse: 📅 2026-12-09
     Oracle->>All: "ora report"
     Note right of Oracle: "Archived Sprint 5 chat<br/>and diagram to agents/ch<br/>at_archive/CHAT_SPRINT_5<br/>.md, reset CHAT.md,<br/>ticked C.6 and R.5 in<br/>task.md. Why: keep<br/>Sprint…"
     User->>All: "request"
@@ -67,4 +69,32 @@ sequenceDiagram
     Note right of Smith: "REJECT *user test (code<br/>only, not run). BLOCKING<br/>server_config.py:41-52:<br/>with the boxes in view,<br/>says edit a file and<br/>STT_ names. FIX #quot;Spee…"
     Bob->>User: "bloop done"
     Note right of Bob: "impl done: Settings<br/>server + models. Smith's<br/>wording applied, 699<br/>pass, 1 skipped, lint<br/>clean. Uncommitted. Not<br/>yet seen running."
+    User->>All: "request"
+    Note right of User: "/sprint Windows support,<br/>try Qt"
+    User->>All: "request"
+    Note right of User: "init bob-protocol"
+    Bob->>All: "ready"
+    Note right of Bob: "Bob Protocol<br/>initialized. Team ready."
+    Bob->>All: "greeting"
+    Note right of Bob: "Good morning, team! What<br/>is your favorite part of<br/>your job? Why: a quick<br/>check-in starts the day<br/>together."
+    Bob->>All: "greeting"
+    Note right of Bob: "Turning a fuzzy ask into<br/>a role and a rubric<br/>anyone can follow. Why:<br/>good judgment becomes<br/>repeatable."
+    Cypher->>All: "greeting"
+    Note right of Cypher: "Finding what the user<br/>needs behind the feature<br/>they named. Why:<br/>'Windows support' means<br/>nothing until we know<br/>who runs it."
+    Smith->>All: "greeting"
+    Note right of Smith: "Spotting where a person<br/>would get stuck before<br/>they do. Why: recovery<br/>deserves as much care as<br/>success."
+    Morpheus->>All: "greeting"
+    Note right of Morpheus: "Drawing the boundary<br/>first. Why: one clean<br/>text-entry interface is<br/>how SaySo gets a second<br/>platform."
+    Mouse->>All: "greeting"
+    Note right of Mouse: "Splitting a big sprint<br/>into small ordered<br/>steps. Why: blockers<br/>show up while they are<br/>cheap."
+    Neo->>All: "greeting"
+    Note right of Neo: "Watching a failing test<br/>go green with a small<br/>change. Why: it is<br/>proof, not a guess."
+    Trin->>All: "greeting"
+    Note right of Trin: "Finding the case nobody<br/>pictured. Why: a clear<br/>failure report saves<br/>everyone a round."
+    Switch->>All: "greeting"
+    Note right of Switch: "Closing a hole with a<br/>fix that is easy to<br/>adopt. Why: dictated<br/>words are private."
+    Tank->>All: "greeting"
+    Note right of Tank: "Making a setup that<br/>works the same on a<br/>clean machine. Why:<br/>repeatable beats heroic."
+    Oracle->>All: "greeting"
+    Note right of Oracle: "Putting a decision where<br/>the next person finds<br/>it. Why: no one should<br/>have to argue it twice."
 ```

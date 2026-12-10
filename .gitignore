@@ -230,6 +230,7 @@ __marimo__/
 !.claude/skills/
 .claude/skills/*
 !.claude/skills/refactor-technique
+!.claude/agents
 .cursorrules
 .mcp.json
 .via/

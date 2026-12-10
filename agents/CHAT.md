@@ -236,3 +236,59 @@ TOTAL                       4199    302    93%
  Build PASSED | make lint | /var/home/drusifer/Projects/nerd-dock/build/build.out
 
 (process:159186): IBUS-WARNING **: 21:03:55.540: Not found compose resource The resource at “/org/freedesktop/ibus/compose/sequences” does not exist
+
+---
+[<small>2026-12-09 21:28:15</small>] [**User**]->[**all**] *request*:
+ /sprint Windows support, try Qt
+
+---
+[<small>2026-12-09 21:28:22</small>] [**User**]->[**all**] *request*:
+ init bob-protocol
+
+---
+[<small>2026-12-09 21:28:34</small>] [**Bob**]->[**all**] *ready*:
+ Bob Protocol initialized. Team ready.
+
+---
+[<small>2026-12-09 21:28:34</small>] [**Bob**]->[**all**] *greeting*:
+ Good morning, team! What is your favorite part of your job? Why: a quick check-in starts the day together.
+
+---
+[<small>2026-12-09 21:28:34</small>] [**Bob**]->[**all**] *greeting*:
+ Turning a fuzzy ask into a role and a rubric anyone can follow. Why: good judgment becomes repeatable.
+
+---
+[<small>2026-12-09 21:28:34</small>] [**Cypher**]->[**all**] *greeting*:
+ Finding what the user needs behind the feature they named. Why: 'Windows support' means nothing until we know who runs it.
+
+---
+[<small>2026-12-09 21:28:34</small>] [**Smith**]->[**all**] *greeting*:
+ Spotting where a person would get stuck before they do. Why: recovery deserves as much care as success.
+
+---
+[<small>2026-12-09 21:28:34</small>] [**Morpheus**]->[**all**] *greeting*:
+ Drawing the boundary first. Why: one clean text-entry interface is how SaySo gets a second platform.
+
+---
+[<small>2026-12-09 21:28:34</small>] [**Mouse**]->[**all**] *greeting*:
+ Splitting a big sprint into small ordered steps. Why: blockers show up while they are cheap.
+
+---
+[<small>2026-12-09 21:28:34</small>] [**Neo**]->[**all**] *greeting*:
+ Watching a failing test go green with a small change. Why: it is proof, not a guess.
+
+---
+[<small>2026-12-09 21:28:34</small>] [**Trin**]->[**all**] *greeting*:
+ Finding the case nobody pictured. Why: a clear failure report saves everyone a round.
+
+---
+[<small>2026-12-09 21:28:34</small>] [**Switch**]->[**all**] *greeting*:
+ Closing a hole with a fix that is easy to adopt. Why: dictated words are private.
+
+---
+[<small>2026-12-09 21:28:34</small>] [**Tank**]->[**all**] *greeting*:
+ Making a setup that works the same on a clean machine. Why: repeatable beats heroic.
+
+---
+[<small>2026-12-09 21:28:34</small>] [**Oracle**]->[**all**] *greeting*:
+ Putting a decision where the next person finds it. Why: no one should have to argue it twice.
